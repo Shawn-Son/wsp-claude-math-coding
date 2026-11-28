@@ -2,6 +2,8 @@ FROM python:3.11-slim
 WORKDIR /app
 ENV XDG_CACHE_HOME=/opt/cache PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN pip install --no-cache-dir 'evalplus==0.3.1'
+COPY scripts/patch_evalplus.py /app/
+RUN python patch_evalplus.py
 COPY protocol.json /app/
 COPY wsp /app/wsp/
 RUN python -c 'from wsp.data import human_tasks; assert len(human_tasks()) == 164'

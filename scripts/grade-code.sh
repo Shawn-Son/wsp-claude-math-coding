@@ -8,6 +8,6 @@ chmod 755 "$stage"
 cp "$bundle_dir/bundle.json" "$stage/bundle.json"
 chmod 644 "$stage/bundle.json"
 docker run --rm --network none --read-only --cap-drop ALL \
-  --security-opt no-new-privileges --pids-limit 128 --memory 2g --cpus 2 \
+  --security-opt no-new-privileges --pids-limit 128 --memory 3g --cpus 2 \
   --tmpfs /tmp:rw,nosuid,nodev,size=512m --shm-size 128m \
   --mount "type=bind,source=$stage,target=/input,readonly" "$image"

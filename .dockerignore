@@ -2,3 +2,5 @@
 !protocol.json
 !wsp/
 !wsp/*.py
+!scripts/
+!scripts/patch_evalplus.py

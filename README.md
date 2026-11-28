@@ -30,7 +30,7 @@ scripts/grade-code.sh runs/fixture/mbpp
 scripts/grade-code.sh runs/fixture/humaneval
 ```
 
-The HumanEval+ fixture uses canonical implementations plus one deliberate failure and one missing candidate. No benchmark model generation is required.
+The HumanEval+ fixture uses canonical implementations plus one deliberate failure and one missing candidate. No benchmark model generation is required. The pinned EvalPlus 0.3.1 image patches the `find_zero` special oracle to record a successful residual check before continuing. It preserves the acceptance tolerance and inputs. Ground-truth timing is measured inside the grading container.
 
 ## Formal baseline commands
 
