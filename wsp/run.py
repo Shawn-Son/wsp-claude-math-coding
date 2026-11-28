@@ -28,7 +28,8 @@ def run(args):
     official = args.dataset in {"math500", "humaneval"}
     if official != args.formal:
         raise ValueError("Evaluation data requires --formal; practice runs omit it.")
-    if official and (args.limit is not None or args.max_tokens is not None):
+    selected = getattr(args, "task_id", None)
+    if official and (args.limit is not None or args.max_tokens is not None or selected):
         raise ValueError("Formal runs cover the entire benchmark and use the locked token limit.")
     if args.batch < 1 or any(value is not None and value < 1 for value in (args.limit, args.max_tokens)):
         raise ValueError("Batch size, sample limit and token cap must be positive.")
@@ -36,7 +37,13 @@ def run(args):
     from vllm import LLM, SamplingParams, __version__
 
     data = load(args.data, args.dataset)
-    rows = data["rows"][:args.limit]
+    if selected:
+        by_id = {row["id"]: row for row in data["rows"]}
+        if args.limit is not None or len(set(selected)) != len(selected) or any(key not in by_id for key in selected):
+            raise ValueError("Select unique practice IDs and omit --limit.")
+        rows = [by_id[key] for key in selected]
+    else:
+        rows = data["rows"][:args.limit]
     sampling = dict(PROTOCOL["sampling"])
     if args.max_tokens is not None:
         sampling["max_tokens"] = args.max_tokens
@@ -94,6 +101,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--formal", action="store_true")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--task-id", action="append")
     parser.add_argument("--max-tokens", type=int)
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--checkpoint")
