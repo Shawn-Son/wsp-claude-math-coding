@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .editor import PracticeSession, editable, inspect_delta
+from .editor import PracticeSession, editable, export_checkpoint
 from .grade import candidate, math_grade
 from .io import PROTOCOL, write
 from .run import partition, render, seed_for
@@ -29,6 +29,7 @@ def serve(args):
     ).to("cuda").eval().requires_grad_(False)
     params = {key: value for key, value in model.named_parameters() if editable(key)}
     changed_revision = 0
+    changed_weights = set()
     closed = False
     server = MCPServer("wsp-practice")
 
@@ -65,6 +66,7 @@ def serve(args):
             if not torch.isfinite(replacement).all().item():
                 raise ValueError("Non-finite edit")
             weight[:, columns] = replacement
+        changed_weights.add(name)
         changed_revision += 1
         return changed_revision
 
@@ -128,9 +130,7 @@ def serve(args):
         if closed or output.exists():
             raise ValueError("This session already saved a checkpoint")
         closed = True
-        model.save_pretrained(output, safe_serialization=True)
-        tokenizer.save_pretrained(output)
-        delta = inspect_delta(args.original, output)
+        delta = export_checkpoint(args.original, output, {name: params[name] for name in changed_weights})
         write(args.session / "edits.json", delta)
         return delta
 

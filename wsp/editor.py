@@ -1,6 +1,8 @@
 """Trusted practice-only controller primitives used by a WSP editor adapter."""
 import fcntl
 import math
+import shutil
+import tempfile
 from pathlib import Path
 
 from .data import load
@@ -100,3 +102,43 @@ def inspect_delta(base, edited):
                     raise ValueError(f"Invalid edit norm: {key}")
                 changes.append({"tensor": key, "changed": count, "l2": norm})
     return {"changes": changes, "checksum": digest(changes)}
+
+
+
+def export_checkpoint(base, output, replacements):
+    """Keep the original HF file layout and only replace verified internal tensors."""
+    from safetensors import safe_open
+    from safetensors.torch import load_file, save_file
+
+    base, output = Path(base), Path(output)
+    if output.exists():
+        raise FileExistsError(output)
+    if any(not editable(name) for name in replacements):
+        raise ValueError("Forbidden tensor in edit")
+    with tempfile.TemporaryDirectory(prefix=".checkpoint-", dir=output.parent) as directory:
+        staging = Path(directory) / "snapshot"
+        staging.mkdir()
+        remaining = dict(replacements)
+        for source in sorted(path for path in base.iterdir() if path.is_file()):
+            target = staging / source.name
+            if source.suffix != ".safetensors":
+                shutil.copy2(source, target)
+                continue
+            with safe_open(source, framework="pt", device="cpu") as shard:
+                selected = set(shard.keys()) & remaining.keys()
+                metadata = shard.metadata()
+            if not selected:
+                shutil.copy2(source, target)
+                continue
+            tensors = load_file(source, device="cpu")
+            for name in selected:
+                edited = remaining.pop(name)
+                if edited.shape != tensors[name].shape or edited.dtype != tensors[name].dtype:
+                    raise ValueError(f"Edited tensor differs in shape or dtype: {name}")
+                tensors[name] = edited.detach().to("cpu").contiguous()
+            save_file(tensors, target, metadata=metadata)
+        if remaining:
+            raise ValueError(f"Edited tensors absent in original checkpoint: {sorted(remaining)}")
+        result = inspect_delta(base, staging)
+        staging.rename(output)
+    return result
