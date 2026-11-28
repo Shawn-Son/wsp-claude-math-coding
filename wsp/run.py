@@ -10,7 +10,7 @@ from .io import PROTOCOL, digest, read, write
 
 def partition(text):
     reasoning, marker, final = text.rpartition("</think>")
-    return (reasoning, final.removesuffix("<|im_end|>").strip()) if marker else (text, "")
+    return (reasoning, final.strip().removesuffix("<|im_end|>").rstrip()) if marker else (text, "")
 
 
 def render(row, name):
