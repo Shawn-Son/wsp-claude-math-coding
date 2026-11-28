@@ -14,7 +14,7 @@ from .run import partition, render, seed_for
 
 def serve(args):
     import torch
-    from mcp.server.fastmcp import FastMCP
+    from mcp.server.mcpserver import MCPServer
     from transformers import AutoModelForImageTextToText, AutoTokenizer
 
     if (args.session / "passes.json").exists() or (args.session / "checkpoint").exists():
@@ -30,20 +30,20 @@ def serve(args):
     params = {key: value for key, value in model.named_parameters() if editable(key)}
     changed_revision = 0
     closed = False
-    server = FastMCP("wsp-practice")
+    server = MCPServer("wsp-practice")
 
     @server.tool()
-    def list_practice(offset: int = 0, limit: int = 16) -> list[dict]:
+    async def list_practice(offset: int = 0, limit: int = 16) -> list[dict]:
         """List practice problem IDs and prompts."""
         return practice.examples(offset, limit)
 
     @server.tool()
-    def list_weights() -> dict[str, list[int]]:
+    async def list_weights() -> dict[str, list[int]]:
         """List editable internal weight names and shapes."""
         return {key: list(tensor.shape) for key, tensor in params.items()}
 
     @server.tool()
-    def read_weights(name: str, offset: int, count: int) -> list[float]:
+    async def read_weights(name: str, offset: int, count: int) -> list[float]:
         """Read at most 4096 consecutive values in a flattened internal tensor."""
         weight = params[name].view(-1)
         if not 0 <= offset < weight.numel() or not 1 <= count <= 4096 or offset + count > weight.numel():
@@ -51,7 +51,7 @@ def serve(args):
         return weight[offset:offset + count].float().tolist()
 
     @server.tool()
-    def add_to_columns(name: str, columns: list[int], vector: list[float], scale: float) -> int:
+    async def add_to_columns(name: str, columns: list[int], vector: list[float], scale: float) -> int:
         """Add a scaled direction to selected columns of a two-dimensional internal tensor."""
         nonlocal changed_revision
         weight = params[name]
@@ -112,14 +112,14 @@ def serve(args):
         return results
 
     @server.tool()
-    def practice_pass(request_id: str, kind: str, task_ids: list[str]) -> list[dict]:
+    async def practice_pass(request_id: str, kind: str, task_ids: list[str]) -> list[dict]:
         """Use one pass to generate and grade practice answers or to probe layer norms."""
         if closed or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", request_id):
             raise ValueError("Invalid request ID or closed session")
         return practice.request(request_id, kind, task_ids, changed_revision, execute)
 
     @server.tool()
-    def finalize() -> dict:
+    async def finalize() -> dict:
         """Save exactly one final checkpoint and validate its internal weight changes."""
         nonlocal closed
         output = args.session / "checkpoint"
