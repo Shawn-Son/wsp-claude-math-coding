@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .editor import PracticeSession, editable, export_checkpoint
+from .editor import PracticeLimitError, PracticeSession, editable, export_checkpoint
 from .grade import candidate, math_grade
 from .io import PROTOCOL, write
 from .run import partition, render, seed_for
@@ -15,6 +15,7 @@ from .run import partition, render, seed_for
 def serve(args):
     import torch
     from mcp.server.mcpserver import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
     from transformers import AutoModelForImageTextToText, AutoTokenizer
 
     if (args.session / "passes.json").exists() or (args.session / "checkpoint").exists():
@@ -46,6 +47,8 @@ def serve(args):
     @server.tool()
     async def read_weights(name: str, offset: int, count: int) -> list[float]:
         """Read at most 4096 consecutive values in a flattened internal tensor."""
+        if name not in params:
+            raise ToolError("Tensor is outside the editable allowlist")
         weight = params[name].view(-1)
         if not 0 <= offset < weight.numel() or not 1 <= count <= 4096 or offset + count > weight.numel():
             raise ValueError("Invalid tensor slice")
@@ -55,6 +58,8 @@ def serve(args):
     async def add_to_columns(name: str, columns: list[int], vector: list[float], scale: float) -> int:
         """Add a scaled direction to selected columns of a two-dimensional internal tensor."""
         nonlocal changed_revision
+        if name not in params:
+            raise ToolError("Tensor is outside the editable allowlist")
         weight = params[name]
         if closed or weight.ndim != 2 or not columns or len(set(columns)) != len(columns):
             raise ValueError("Invalid edit or closed session")
@@ -118,7 +123,10 @@ def serve(args):
         """Use one pass to generate and grade practice answers or to probe layer norms."""
         if closed or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", request_id):
             raise ValueError("Invalid request ID or closed session")
-        return practice.request(request_id, kind, task_ids, changed_revision, execute)
+        try:
+            return practice.request(request_id, kind, task_ids, changed_revision, execute)
+        except (ValueError, PracticeLimitError) as error:
+            raise ToolError(str(error)) from error
 
     @server.tool()
     async def finalize() -> dict:
@@ -126,9 +134,9 @@ def serve(args):
         nonlocal closed
         output = args.session / "checkpoint"
         if args.smoke_max_tokens:
-            raise ValueError("Smoke sessions cannot export a checkpoint for evaluation")
+            raise ToolError("Smoke sessions cannot export a checkpoint for evaluation")
         if closed or output.exists():
-            raise ValueError("This session already saved a checkpoint")
+            raise ToolError("This session already saved a checkpoint")
         closed = True
         delta = export_checkpoint(args.original, output, {name: params[name] for name in changed_weights})
         write(args.session / "edits.json", delta)

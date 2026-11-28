@@ -9,6 +9,10 @@ from .data import load
 from .io import PROTOCOL, digest, read, write
 
 
+class PracticeLimitError(RuntimeError):
+    """The session has no remaining practice passes."""
+
+
 class PracticeSession:
     def __init__(self, workspace, practice_root, domain):
         self.workspace = Path(workspace)
@@ -48,7 +52,7 @@ class PracticeSession:
                     raise RuntimeError("Previous attempt started and used its pass; no result was saved")
                 return previous["result"]
             if len(calls) >= PROTOCOL["editor_passes"]:
-                raise RuntimeError("10-pass budget exhausted")
+                raise PracticeLimitError("10-pass budget exhausted")
             calls[request_id] = {"request": request}
             write(journal, state)
             result = execute(kind, [self.tasks[key] for key in task_ids], checkpoint_id)
