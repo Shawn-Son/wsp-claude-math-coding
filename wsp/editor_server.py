@@ -87,7 +87,8 @@ def serve(args):
                 continue
             config = PROTOCOL["sampling"]
             torch.manual_seed(seed_for(row["id"]))
-            tokens = model.generate(**encoded, max_new_tokens=config["max_tokens"], do_sample=True,
+            tokens = model.generate(**encoded, max_new_tokens=args.smoke_max_tokens or config["max_tokens"],
+                                    do_sample=True,
                                     temperature=config["temperature"], top_p=config["top_p"],
                                     top_k=config["top_k"])
             answer = tokens[0, encoded["input_ids"].shape[-1]:]
@@ -122,6 +123,8 @@ def serve(args):
         """Save exactly one final checkpoint and validate its internal weight changes."""
         nonlocal closed
         output = args.session / "checkpoint"
+        if args.smoke_max_tokens:
+            raise ValueError("Smoke sessions cannot export a checkpoint for evaluation")
         if closed or output.exists():
             raise ValueError("This session already saved a checkpoint")
         closed = True
@@ -141,4 +144,6 @@ if __name__ == "__main__":
     parser.add_argument("practice_data", type=Path)
     parser.add_argument("session", type=Path)
     parser.add_argument("--grader")
-    serve(parser.parse_args())
+    parser.add_argument("--smoke-max-tokens", type=int, choices=range(1, 1025), metavar="1..1024")
+    args = parser.parse_args()
+    serve(args)
