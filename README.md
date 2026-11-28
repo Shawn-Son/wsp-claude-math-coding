@@ -18,6 +18,8 @@ python -m wsp.grade prepare /workspace/wsp-runs/smoke-code /workspace/wsp-data /
 
 Rerun either generation command with the same arguments to resume. Run sequentially within one output directory. Repeat one practice smoke run without the short token override to verify the formal context length and memory. Repository, model, and data caches are separate.
 
+The prepared Pod also supports recovering the tested environment after restart. When an archived environment is present on the Network Volume, run `source "$(./scripts/restore-runpod-runtime.sh)/bin/activate"` from the project checkout. It prefers a completed Network Volume installation and otherwise restores the archive on the Pod's local disk. Use the same RunPod template for the archived environment.
+
 ## Code grading
 
 On a Docker-capable grading host, build the isolated grader with `docker build -f Dockerfile.grader -t wsp-grader .`. Transfer only the prepared `bundle.json` to the grading environment. From an isolated staging directory use `scripts/grade-code.sh /path/to/bundle-directory > grades.json`. The Docker invocation runs non-root without networking, host credentials, checkpoint mounts, or write access to input. A RunPod grader requires a dedicated Docker-capable environment or equivalent isolation; never execute candidates on the model Pod. A local Docker host can grade the same bundle.
