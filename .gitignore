@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+runs/
+models/
+*.safetensors
+.env*
+datasci507_project_proposal_minhyeokson.pdf

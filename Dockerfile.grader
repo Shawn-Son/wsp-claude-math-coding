@@ -1,0 +1,10 @@
+FROM python:3.11-slim
+WORKDIR /app
+ENV XDG_CACHE_HOME=/opt/cache PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN pip install --no-cache-dir 'evalplus==0.3.1'
+COPY protocol.json /app/
+COPY wsp /app/wsp/
+RUN python -c 'from wsp.data import human_tasks; assert len(human_tasks()) == 164'
+USER 65534:65534
+ENV TMPDIR=/tmp XDG_CACHE_HOME=/tmp/cache PYTHONHASHSEED=0
+ENTRYPOINT ["python", "-m", "wsp.grade", "sandbox", "/input"]
