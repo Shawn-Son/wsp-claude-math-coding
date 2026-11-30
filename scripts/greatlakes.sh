@@ -5,7 +5,7 @@ script=$(realpath "$0")
 cd "$(dirname "$script")/.."
 
 usage() {
-  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
+  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
   exit 2
 }
 [[ $# -ge 2 ]] || usage
@@ -50,7 +50,7 @@ if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
   test -s "$image"
   options=(--cleanenv --bind "$root:$root" --bind "$PWD:$PWD:ro" --pwd "$PWD"
            --env "WSP_IN_CONTAINER=1,SLURM_JOB_ID=$SLURM_JOB_ID")
-  if [[ $action == smoke || $action == formal ]]; then
+  if [[ $action == smoke || $action == bench || $action == formal ]]; then
     options+=(--nv)
     if [[ -n ${CUDA_VISIBLE_DEVICES:-} ]]; then
       options+=(--env "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES")
@@ -63,6 +63,8 @@ export VLLM_NO_USAGE_STATS=1
 runtime="$root/inference-venv"
 python="$runtime/bin/python"
 smoke="$root/smoke"
+# Prompts per vLLM call. Fixed for every baseline and edited-checkpoint run on Great Lakes.
+batch=${WSP_BATCH:-4}
 
 case "$action" in
   setup)
@@ -110,11 +112,30 @@ PY
     for dataset in gsm8k mbpp; do
       run="$smoke/$dataset"
       for attempt in 1 2; do
-        "$python" -m wsp.run "$dataset" "$data" "$run" --limit 1 --evaluation-sampling
+        "$python" -m wsp.run "$dataset" "$data" "$run" --limit 1 --evaluation-sampling --batch "$batch"
       done
       "$python" -m wsp.grade prepare "$run" "$data" "$run/grades"
     done
     "$python" -m wsp.grade summarize "$smoke/gsm8k" "$smoke/gsm8k/grades"
+    ;;
+  bench)
+    [[ $# -ge 1 ]] || usage
+    export HF_HUB_OFFLINE=1
+    # Generation throughput at full context for each batch size, using practice items only.
+    for size in "$@"; do
+      run="$root/bench/batch-$size"
+      "$python" -m wsp.run gsm8k "$data" "$run" --limit "$size" --evaluation-sampling --batch "$size"
+      "$python" - "$run" "$size" <<'PY'
+import json, sys
+from pathlib import Path
+records = [json.loads(path.read_text()) for path in Path(sys.argv[1], "outputs").glob("*.json")]
+tokens = sum(sample["tokens"] for record in records for sample in record["samples"])
+hits = sum(sample["finish_reason"] == "length" for record in records for sample in record["samples"])
+seconds = records[0]["batch_seconds"]
+print(f"batch={sys.argv[2]} responses={3 * len(records)} tokens={tokens} length_hits={hits} "
+      f"seconds={seconds:.0f} tokens_per_second={tokens / seconds:.0f}")
+PY
+    done
     ;;
   formal)
     [[ $# -ge 2 && $# -le 3 ]] || usage
@@ -126,7 +147,7 @@ PY
     if [[ $# -eq 3 ]]; then
       checkpoint=(--checkpoint "$(realpath -e "$3")")
     fi
-    "$python" -m wsp.run "$dataset" "$data" "$run" --formal "${checkpoint[@]}"
+    "$python" -m wsp.run "$dataset" "$data" "$run" --formal --batch "$batch" "${checkpoint[@]}"
     "$python" -m wsp.grade prepare "$run" "$data" "$run/grades"
     if [[ $dataset == math500 ]]; then
       "$python" -m wsp.grade summarize "$run" "$run/grades"

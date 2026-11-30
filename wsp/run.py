@@ -83,7 +83,7 @@ def run(args):
         model = args.checkpoint or PROTOCOL["model"][0]
         llm = LLM(model=model, revision=None if args.checkpoint else revision, seed=0,
                   dtype="bfloat16", max_model_len=sampling["max_tokens"] + 4096,
-                  max_num_seqs=args.batch, gpu_memory_utilization=0.85)
+                  max_num_seqs=args.batch * sample_count, gpu_memory_utilization=0.85)
         tokenizer = llm.get_tokenizer()
         for index in range(0, len(pending), args.batch):
             batch = pending[index:index + args.batch]

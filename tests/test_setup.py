@@ -86,10 +86,11 @@ class SetupTests(unittest.TestCase):
 
     def test_three_samples_survive_resume_and_grading(self):
         calls = []
+        limits = []
 
         class Engine:
-            def __init__(self, **_):
-                pass
+            def __init__(self, **options):
+                limits.append(options["max_num_seqs"])
 
             def get_tokenizer(self):
                 return SimpleNamespace(apply_chat_template=lambda messages, **_: messages[0]["content"])
@@ -114,6 +115,7 @@ class SetupTests(unittest.TestCase):
             run(args)
             run(args)
             self.assertEqual(calls, [[(0, 3)]])
+            self.assertEqual(limits, [3])
             prepare(args.output, args.data, root / "grades")
             self.assertEqual(read(root / "grades/sample-2/grades.json"), {"fixture": "no_answer"})
             report = summarize(args.output, root / "grades")
