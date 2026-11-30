@@ -28,9 +28,11 @@ fi
 
 image="$root/vllm-0.34.0.sif"
 if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
-  if ! command -v singularity >/dev/null; then
-    module load singularity
+  # /usr/local/bin/singularity on Great Lakes is a stub that prints a notice and exits 0.
+  if ! singularity --version 2>/dev/null | grep -q '^singularity'; then
+    module load singularity/4.4.1
   fi
+  singularity --version | grep -q '^singularity' || { echo 'Singularity is unavailable.' >&2; exit 1; }
   if [[ $action == image ]]; then
     [[ $# -eq 0 ]] || usage
     export SINGULARITY_CACHEDIR="$root/singularity-cache"
