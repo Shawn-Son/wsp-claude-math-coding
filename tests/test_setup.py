@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from wsp.editor import PracticeSession, editable
-from wsp.grade import candidate, math_grade
-from wsp.io import digest, write
+from wsp.grade import candidate, math_grade, prepare, summarize
+from wsp.io import digest, read, write
 from wsp.run import partition, run, seed_for
 
 
@@ -83,3 +83,38 @@ class SetupTests(unittest.TestCase):
             run(args)
             self.assertEqual(calls, ["first", "second"])
             self.assertEqual(len(list((args.output / "outputs").glob("*.json"))), 2)
+
+    def test_three_samples_survive_resume_and_grading(self):
+        calls = []
+
+        class Engine:
+            def __init__(self, **_):
+                pass
+
+            def get_tokenizer(self):
+                return SimpleNamespace(apply_chat_template=lambda messages, **_: messages[0]["content"])
+
+            def generate(self, prompts, params, **_):
+                calls.append([(param.seed, param.n) for param in params])
+                outputs = [SimpleNamespace(index=index, text=text, token_ids=[1], finish_reason=reason)
+                           for index, text, reason in [(2, "unfinished", "length"),
+                                                       (0, r"work</think> \boxed{2}", "stop"),
+                                                       (1, r"work</think> \boxed{3}", "stop")]]
+                return [SimpleNamespace(outputs=outputs) for _ in prompts]
+
+        torch = SimpleNamespace(version=SimpleNamespace(cuda="fixture"),
+                                cuda=SimpleNamespace(get_device_name=lambda _: "fixture"))
+        engine = SimpleNamespace(LLM=Engine, SamplingParams=SimpleNamespace, __version__="fixture")
+        with tempfile.TemporaryDirectory() as directory, patch.dict(sys.modules, {"torch": torch, "vllm": engine}):
+            root = Path(directory)
+            rows = [{"id": "fixture", "prompt": "2?", "answer": "2"}]
+            write(root / "data/evaluation/math500.json", {"rows": rows, "checksum": digest(rows)})
+            args = SimpleNamespace(dataset="math500", formal=True, limit=None, max_tokens=None, batch=1,
+                                   data=root / "data", output=root / "run", checkpoint=None)
+            run(args)
+            run(args)
+            self.assertEqual(calls, [[(0, 3)]])
+            prepare(args.output, args.data, root / "grades")
+            self.assertEqual(read(root / "grades/sample-2/grades.json"), {"fixture": "no_answer"})
+            report = summarize(args.output, root / "grades")
+            self.assertEqual((report["correct"], report["total"], report["token_limit_hits"]), (1, 3, 1))
