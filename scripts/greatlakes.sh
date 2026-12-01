@@ -65,8 +65,9 @@ export VLLM_NO_USAGE_STATS=1
 runtime="$root/inference-venv"
 python="$runtime/bin/python"
 smoke="$root/smoke"
-# Prompts per vLLM call. Fixed for every baseline and edited-checkpoint run on Great Lakes.
-batch=${WSP_BATCH:-4}
+# Prompts per vLLM call (three sequences each). Fixed for every baseline and edited-checkpoint run
+# on Great Lakes. Measured on one A40 at full context: 4 -> 1290, 16 -> 1863, 32 -> 1908 tokens/s.
+batch=${WSP_BATCH:-16}
 
 case "$action" in
   setup)
