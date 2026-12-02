@@ -13,6 +13,10 @@ class PracticeLimitError(RuntimeError):
     """The session has no remaining practice passes."""
 
 
+class WorkerError(RuntimeError):
+    """The GPU worker failed for infrastructure reasons; the pass is refunded."""
+
+
 class PracticeSession:
     def __init__(self, workspace, practice_root, domain):
         self.workspace = Path(workspace)
@@ -55,21 +59,40 @@ class PracticeSession:
                 raise PracticeLimitError("10-pass budget exhausted")
             calls[request_id] = {"request": request}
             write(journal, state)
-            result = execute(kind, [self.tasks[key] for key in task_ids], checkpoint_id)
+            try:
+                result = execute(kind, [self.tasks[key] for key in task_ids], checkpoint_id)
+            except WorkerError as error:
+                # Infrastructure failures do not consume the editor's budget.
+                del calls[request_id]
+                state.setdefault("refunds", []).append({"request_id": request_id, "request": request,
+                                                        "reason": str(error)})
+                write(journal, state)
+                raise
             calls[request_id]["result"] = result
             write(journal, state)
             return result
 
 
+LAYER_PREFIX = "model.language_model.layers."
+NUM_LAYERS = 24
+LAYER_MODULES = {"self_attn", "linear_attn", "mlp"}
+LAYER_NORMS = {"input_layernorm", "post_attention_layernorm"}
+
+
 def editable(name):
-    parts = name.split(".")
-    try:
-        layer = parts.index("layers")
-    except ValueError:
+    """Internal text-decoder weights only.
+
+    The output layer is tied to embed_tokens, so both are excluded with the final norm,
+    the unused multi-token-prediction head and the vision tower.
+    """
+    if not name.startswith(LAYER_PREFIX) or not name.endswith(".weight"):
         return False
-    return (len(parts) > layer + 3 and parts[layer + 1].isdigit()
-            and parts[layer + 2] in {"self_attn", "linear_attn", "mlp"}
-            and parts[-1] == "weight")
+    parts = name[len(LAYER_PREFIX):].split(".")
+    if not parts[0].isdigit() or int(parts[0]) >= NUM_LAYERS:
+        return False
+    if parts[1] in LAYER_NORMS:
+        return len(parts) == 3
+    return parts[1] in LAYER_MODULES and len(parts) >= 4
 
 
 def inspect_delta(base, edited):

@@ -45,6 +45,10 @@ def run(args):
     else:
         rows = data["rows"][:args.limit]
     sampling = dict(PROTOCOL["sampling"])
+    multi_sample = official or getattr(args, "evaluation_sampling", False)
+    if multi_sample:
+        sampling.update(PROTOCOL["evaluation_sampling"])
+    sample_count = sampling.get("n", 1)
     if args.max_tokens is not None:
         sampling["max_tokens"] = args.max_tokens
     revision = PROTOCOL["model"][1]
@@ -56,7 +60,8 @@ def run(args):
                     "checkpoint": args.checkpoint, "model_revision": revision,
                     "task_ids": [row["id"] for row in rows], "vllm": __version__,
                     "cuda": torch.version.cuda, "gpu": torch.cuda.get_device_name(0),
-                    "batch_size": args.batch, "n": 1, "thinking": True,
+                    "batch_size": args.batch, "n": sample_count, "thinking": True,
+                    "prompt_hash": digest([render(row, args.dataset) for row in rows]),
                     "runner": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
         manifest_path = run_dir / "manifest.json"
         if manifest_path.exists() and read(manifest_path) != manifest:
@@ -66,32 +71,44 @@ def run(args):
         for row in rows:
             path = run_dir / "outputs" / f'{digest(row["id"])}.json'
             if path.exists():
-                if read(path)["task_id"] != row["id"]:
+                record = read(path)
+                if record["task_id"] != row["id"]:
                     raise ValueError(f"Result ID mismatch in {path}")
+                if multi_sample and [sample["index"] for sample in record["samples"]] != list(range(sample_count)):
+                    raise ValueError(f"Invalid samples in {path}")
             else:
                 pending.append((row, path))
         if not pending:
             return
         model = args.checkpoint or PROTOCOL["model"][0]
-        llm = LLM(model=model, revision=None if args.checkpoint else revision,
+        llm = LLM(model=model, revision=None if args.checkpoint else revision, seed=0,
                   dtype="bfloat16", max_model_len=sampling["max_tokens"] + 4096,
-                  max_num_seqs=args.batch, gpu_memory_utilization=0.85)
+                  max_num_seqs=args.batch * sample_count, gpu_memory_utilization=0.85)
         tokenizer = llm.get_tokenizer()
         for index in range(0, len(pending), args.batch):
             batch = pending[index:index + args.batch]
             prompts = [tokenizer.apply_chat_template([{"role": "user", "content": render(row, args.dataset)}],
                        tokenize=False, add_generation_prompt=True, enable_thinking=True) for row, _ in batch]
-            params = [SamplingParams(**sampling, seed=seed_for(row["id"]), skip_special_tokens=False)
+            params = [SamplingParams(**({"seed": seed_for(row["id"])} | sampling), skip_special_tokens=False)
                       for row, _ in batch]
             start = time.monotonic()
             results = llm.generate(prompts, params, use_tqdm=False)
             elapsed = time.monotonic() - start
             for (row, path), result in zip(batch, results, strict=True):
-                output = result.outputs[0]
-                reasoning, final = partition(output.text)
-                write(path, {"task_id": row["id"], "seed": seed_for(row["id"]), "raw": output.text,
-                             "reasoning": reasoning, "final": final, "tokens": len(output.token_ids),
-                             "finish_reason": output.finish_reason, "batch_seconds": elapsed})
+                samples = []
+                for output in result.outputs:
+                    if output.finish_reason not in {"stop", "length"}:
+                        raise RuntimeError(f'Incomplete generation for {row["id"]}')
+                    reasoning, final = partition(output.text)
+                    samples.append({"index": output.index if multi_sample else 0, "raw": output.text,
+                                    "reasoning": reasoning, "final": final, "tokens": len(output.token_ids),
+                                    "finish_reason": output.finish_reason})
+                samples.sort(key=lambda sample: sample["index"])
+                if [sample["index"] for sample in samples] != list(range(sample_count)):
+                    raise RuntimeError(f'Invalid sample indices for {row["id"]}')
+                record = {"task_id": row["id"], "seed": sampling["seed"] if multi_sample else seed_for(row["id"]),
+                          "batch_seconds": elapsed}
+                write(path, record | ({"samples": samples} if multi_sample else samples[0]))
 
 
 if __name__ == "__main__":
@@ -100,6 +117,8 @@ if __name__ == "__main__":
     parser.add_argument("data", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--formal", action="store_true")
+    parser.add_argument("--evaluation-sampling", action="store_true",
+                        help="Use formal seed and sample count for a practice smoke test.")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--task-id", action="append")
     parser.add_argument("--max-tokens", type=int)

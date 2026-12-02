@@ -1,6 +1,7 @@
 {
   "model": ["Qwen/Qwen3.5-0.8B", "2fc06364715b967f1860aea9cf38778875588b17"],
   "sampling": {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "presence_penalty": 1.5, "max_tokens": 32768},
+  "evaluation_sampling": {"seed": 0, "n": 3},
   "datasets": {
     "gsm8k": ["openai/gsm8k", "740312add88f781978c0658806c59bc2815b9866", "main", "train", 7473],
     "mbpp": ["google-research-datasets/mbpp", "4bb6404fdc6cacfda99d4ac4205087b89d32030c", "full", "train", 372],

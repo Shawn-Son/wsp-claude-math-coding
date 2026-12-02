@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+script=$(realpath "$0")
+cd "$(dirname "$script")/.."
+
+usage() {
+  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|hold|worker SESSION [MAX_TOKENS]|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
+  exit 2
+}
+[[ $# -ge 2 ]] || usage
+root=$(realpath -m "$1")
+action=$2
+shift 2
+[[ -n ${SLURM_JOB_ID:-} ]] || { echo 'Run within a Great Lakes Slurm allocation.' >&2; exit 1; }
+mkdir -p "$root"
+export HF_HOME="$root/hf"
+export PIP_CACHE_DIR="$root/pip-cache"
+export XDG_CACHE_HOME="$root/cache"
+data="$root/data"
+if [[ $action == data ]]; then
+  [[ $# -eq 0 ]] || usage
+  python3 -m venv "$root/data-venv"
+  "$root/data-venv/bin/python" -m pip install -r requirements.txt
+  "$root/data-venv/bin/python" -m wsp.data "$data"
+  exit 0
+fi
+
+image="$root/vllm-0.34.0.sif"
+if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
+  # /usr/local/bin/singularity on Great Lakes is a stub that prints a notice and exits 0.
+  if ! singularity --version 2>/dev/null | grep -q '^singularity'; then
+    module load singularity/4.4.1
+  fi
+  singularity --version | grep -q '^singularity' || { echo 'Singularity is unavailable.' >&2; exit 1; }
+  if [[ $action == image ]]; then
+    [[ $# -eq 0 ]] || usage
+    export SINGULARITY_CACHEDIR="$root/singularity-cache"
+    if [[ ! -s $image ]]; then
+      mkdir -p "$SINGULARITY_CACHEDIR"
+      SINGULARITY_TMPDIR=$(mktemp -d "${SLURM_TMPDIR:-${TMPDIR:-/tmp}}/wsp-singularity.XXXXXXXX")
+      export SINGULARITY_TMPDIR
+      staged="$root/vllm-0.34.0.$SLURM_JOB_ID.sif"
+      (umask 022; singularity pull --force "$staged" \
+        docker://vllm/vllm-openai@sha256:cf5b2fdd087eb4f6d261736967cc5cde974bd22ff4df50365f8fa419b6b4c484)
+      chmod 600 "$staged"
+      mv "$staged" "$image"
+      rmdir "$SINGULARITY_TMPDIR"
+    fi
+    exit 0
+  fi
+  if [[ $action == hold ]]; then
+    # Keep the GPU allocation alive for editor-worker steps (srun --jobid=... --overlap).
+    [[ $# -eq 0 ]] || usage
+    exec sleep infinity
+  fi
+  test -s "$image"
+  options=(--cleanenv --bind "$root:$root" --bind "$PWD:$PWD:ro" --pwd "$PWD"
+           --env "WSP_IN_CONTAINER=1,SLURM_JOB_ID=$SLURM_JOB_ID")
+  if [[ $action == smoke || $action == bench || $action == formal || $action == worker ]]; then
+    options+=(--nv)
+    if [[ -n ${CUDA_VISIBLE_DEVICES:-} ]]; then
+      options+=(--env "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES")
+    fi
+  fi
+  exec singularity exec "${options[@]}" "$image" bash "$script" "$root" "$action" "$@"
+fi
+
+export VLLM_NO_USAGE_STATS=1
+runtime="$root/inference-venv"
+python="$runtime/bin/python"
+smoke="$root/smoke"
+# Prompts per vLLM call (three sequences each). Fixed for every baseline and edited-checkpoint run
+# on Great Lakes. Measured on one A40 at full context: 4 -> 1290, 16 -> 1863, 32 -> 1908 tokens/s.
+batch=${WSP_BATCH:-16}
+
+case "$action" in
+  setup)
+    [[ $# -eq 0 ]] || usage
+    if ! "$python" -m pip --version >/dev/null 2>&1; then
+      python3 -m venv --system-site-packages --without-pip "$runtime"
+    fi
+    # EvalPlus has its own dependency stack. Generation only needs the other packages.
+    sed '/^datasets==/d; /^evalplus==/d' requirements.txt > "$root/inference-requirements.txt"
+    "$python" -m pip install -r "$root/inference-requirements.txt"
+    "$python" - "$data" <<'PY'
+from importlib.metadata import version
+from pathlib import Path
+import sys
+
+from huggingface_hub import snapshot_download
+from wsp.data import load
+from wsp.io import PROTOCOL
+
+assert version('vllm') == '0.34.0'
+root = Path(sys.argv[1])
+for name in (*PROTOCOL['datasets'], 'humaneval'):
+    manifest = load(root, name)
+    print(name, len(manifest['rows']), manifest['checksum'])
+model, revision = PROTOCOL['model']
+print(snapshot_download(model, revision=revision))
+PY
+    mkdir -p "$root/practice-only/practice"
+    cp "$data/practice/"*.json "$root/practice-only/practice/"
+    "$python" -m unittest discover -s tests -v
+    "$python" -m pip freeze > "$root/requirements-installed.txt"
+    ;;
+  smoke)
+    [[ $# -eq 0 ]] || usage
+    export HF_HUB_OFFLINE=1
+    "$python" - <<'PY'
+import torch
+import vllm
+from mcp.server.mcpserver import MCPServer
+from transformers import AutoModelForImageTextToText
+assert torch.cuda.device_count() == 1 and torch.cuda.is_bf16_supported()
+print(torch.cuda.get_device_name(0), torch.version.cuda, vllm.__version__)
+PY
+    # Keep the formal context allocation and n=3, using practice items only.
+    for dataset in gsm8k mbpp; do
+      run="$smoke/$dataset"
+      for attempt in 1 2; do
+        "$python" -m wsp.run "$dataset" "$data" "$run" --limit 1 --evaluation-sampling --batch "$batch"
+      done
+      "$python" -m wsp.grade prepare "$run" "$data" "$run/grades"
+    done
+    "$python" -m wsp.grade summarize "$smoke/gsm8k" "$smoke/gsm8k/grades"
+    ;;
+  bench)
+    [[ $# -ge 1 ]] || usage
+    export HF_HUB_OFFLINE=1
+    # Generation throughput at full context for each batch size, using practice items only.
+    for size in "$@"; do
+      run="$root/bench/batch-$size"
+      "$python" -m wsp.run gsm8k "$data" "$run" --limit "$size" --evaluation-sampling --batch "$size"
+      "$python" - "$run" "$size" <<'PY'
+import json, sys
+from pathlib import Path
+records = [json.loads(path.read_text()) for path in Path(sys.argv[1], "outputs").glob("*.json")]
+tokens = sum(sample["tokens"] for record in records for sample in record["samples"])
+hits = sum(sample["finish_reason"] == "length" for record in records for sample in record["samples"])
+seconds = records[0]["batch_seconds"]
+print(f"batch={sys.argv[2]} responses={3 * len(records)} tokens={tokens} length_hits={hits} "
+      f"seconds={seconds:.0f} tokens_per_second={tokens / seconds:.0f}")
+PY
+    done
+    ;;
+  formal)
+    [[ $# -ge 2 && $# -le 3 ]] || usage
+    [[ $1 == math500 || $1 == humaneval ]] || usage
+    export HF_HUB_OFFLINE=1
+    dataset=$1
+    run=$(realpath -m "$2")
+    checkpoint=()
+    if [[ $# -eq 3 ]]; then
+      checkpoint=(--checkpoint "$(realpath -e "$3")")
+    fi
+    "$python" -m wsp.run "$dataset" "$data" "$run" --formal --batch "$batch" "${checkpoint[@]}"
+    "$python" -m wsp.grade prepare "$run" "$data" "$run/grades"
+    if [[ $dataset == math500 ]]; then
+      "$python" -m wsp.grade summarize "$run" "$run/grades"
+    fi
+    ;;
+  worker)
+    # Editor-session GPU worker: JSON lines on stdin/stdout. Optional token cap for smoke sessions.
+    [[ $# -ge 1 && $# -le 2 ]] || usage
+    export HF_HUB_OFFLINE=1
+    mkdir -p "$1"
+    "$python" -m wsp.worker "$1" ${2:+--max-tokens "$2"}
+    ;;
+  *) usage ;;
+esac
