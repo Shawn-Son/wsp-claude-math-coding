@@ -5,7 +5,7 @@ script=$(realpath "$0")
 cd "$(dirname "$script")/.."
 
 usage() {
-  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
+  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|hold|worker SESSION [MAX_TOKENS]|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
   exit 2
 }
 [[ $# -ge 2 ]] || usage
@@ -49,10 +49,15 @@ if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
     fi
     exit 0
   fi
+  if [[ $action == hold ]]; then
+    # Keep the GPU allocation alive for editor-worker steps (srun --jobid=... --overlap).
+    [[ $# -eq 0 ]] || usage
+    exec sleep infinity
+  fi
   test -s "$image"
   options=(--cleanenv --bind "$root:$root" --bind "$PWD:$PWD:ro" --pwd "$PWD"
            --env "WSP_IN_CONTAINER=1,SLURM_JOB_ID=$SLURM_JOB_ID")
-  if [[ $action == smoke || $action == bench || $action == formal ]]; then
+  if [[ $action == smoke || $action == bench || $action == formal || $action == worker ]]; then
     options+=(--nv)
     if [[ -n ${CUDA_VISIBLE_DEVICES:-} ]]; then
       options+=(--env "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES")
@@ -155,6 +160,13 @@ PY
     if [[ $dataset == math500 ]]; then
       "$python" -m wsp.grade summarize "$run" "$run/grades"
     fi
+    ;;
+  worker)
+    # Editor-session GPU worker: JSON lines on stdin/stdout. Optional token cap for smoke sessions.
+    [[ $# -ge 1 && $# -le 2 ]] || usage
+    export HF_HUB_OFFLINE=1
+    mkdir -p "$1"
+    "$python" -m wsp.worker "$1" ${2:+--max-tokens "$2"}
     ;;
   *) usage ;;
 esac

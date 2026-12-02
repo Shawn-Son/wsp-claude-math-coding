@@ -85,7 +85,22 @@ python -m wsp.grade summarize RUN_DIR GRADE_DIR
 
 The summary reports the score and token-limit rate across all responses and the score for each sample index. The full denominators are 1,500 for MATH-500 and 492 for HumanEval+. The edited model uses the same runner with a separate run directory and `--checkpoint`.
 
-## Editor integration
+## Editing sessions (Great Lakes worker, Mac controller)
+
+Design: `docs/superpowers/specs/2026-12-01-wsp-editing-prep-design.md`. The editor is a headless Claude Code session whose only tools come from `wsp.controller`, an MCP server on the Mac. The controller keeps the 10-pass journal, the edit log, every generation and the tool-call log under `runs/editing/<editor>-<domain>-r<N>/`, grades math with Math-Verify and MBPP in the local Docker grader, and drives `wsp.worker` on a held Great Lakes A40 over the SSH control socket. The worker keeps the master weights in an HF model (also used for probes) and pushes every edit into a vLLM engine, so practice generation uses the evaluation sampling settings. If the worker dies, the pass is refunded and the controller restarts it and replays the edits.
+
+```bash
+ssh -M -S ~/.ssh/cm-greatlakes -o ControlPersist=24h greatlakes.arc-ts.umich.edu   # Duo once
+scripts/gl-sync.sh
+ssh -S ~/.ssh/cm-greatlakes greatlakes.arc-ts.umich.edu \
+  'sbatch -A si650f26_class -p spgpu --gres=gpu:1 -c 8 --mem=64G -t 08:00:00 -J wsp-edit \
+   --wrap "bash ~/wsp-greatlakes/scripts/greatlakes.sh /scratch/stats_dept_root/stats_dept1/minhyeok/wsp hold"'
+python -m wsp.launch_editor opus math 1 --job JOBID
+```
+
+`--smoke-max-tokens N` runs a capped session that cannot export. The final checkpoint is written on Great Lakes under `editing/<session>/checkpoint`; evaluate it with the unchanged `formal` action. `scripts/gl-gate.sh JOBID` reruns the worker equivalence, export and timing gates.
+
+## Editor integration (earlier single-host server)
 
 `wsp.editor.PracticeSession` records practice-only calls with a 10-pass cap, validates practice IDs and batch limits, and makes retried request IDs idempotent. `inspect_delta` audits tensor changes against an original checkpoint. Use these as trusted controller code. A live Claude adapter must expose narrow practice tools and keep evaluation files, scores, and shell access outside the editor context.
 
