@@ -37,6 +37,10 @@ MAX_TURNS = LIMITS["max_turns"]
 HOURS = LIMITS["hours"]
 GL_ROOT = "/scratch/stats_dept_root/stats_dept1/minhyeok/wsp"
 POOLS = {"math": "gsm8k", "coding": "mbpp"}
+# One pinned Claude Code build for every editor: the copy under runs/claude-cli when present
+# (Fable 5.2 needs 2.1.290 or newer), else WSP_CLAUDE, else the one on PATH.
+PINNED = REPO / "runs/claude-cli/claude.app/Contents/MacOS/claude"
+CLAUDE = os.environ.get("WSP_CLAUDE") or (str(PINNED) if PINNED.exists() else "claude")
 
 
 def label(editor, domain, repeat, smoke):
@@ -64,7 +68,7 @@ def build(editor, domain, repeat, job, smoke=None, max_turns=MAX_TURNS, hours=HO
     config = {"mcpServers": {"wsp": {"command": controller[0], "args": controller[1:],
                                      "env": {"PYTHONPATH": str(REPO)}}}}
     # The editor brief replaces Claude Code's default (software-engineering) system prompt.
-    command = ["claude", "-p", START, "--system-prompt", prompt(domain, max_turns, hours), "--model", MODELS[editor],
+    command = [CLAUDE, "-p", START, "--system-prompt", prompt(domain, max_turns, hours), "--model", MODELS[editor],
                "--strict-mcp-config", "--mcp-config", "<config>", "--tools", "",
                "--allowedTools", "mcp__wsp__*", "--setting-sources", "", "--effort", LIMITS["effort"],
                "--output-format", "stream-json", "--verbose", "--max-turns", str(max_turns)]
@@ -100,7 +104,8 @@ def main():
     commit = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "wsp", "prompts", "scripts",
                                  "protocol.json"], capture_output=True, text=True).stdout.strip())
-    record = {"editor": args.editor, "effort": LIMITS["effort"], "commit": commit, "uncommitted_changes": dirty,
+    version = subprocess.run([CLAUDE, "--version"], capture_output=True, text=True).stdout.strip()
+    record = {"editor": args.editor, "claude_code": version, "effort": LIMITS["effort"], "commit": commit, "uncommitted_changes": dirty,
               "brief_sha256": hashlib.sha256(brief.encode()).hexdigest(), "model": command[command.index("--model") + 1], "domain": args.domain,
               "repeat": args.repeat, "job": args.job, "smoke_max_tokens": args.smoke_max_tokens,
               "max_turns": args.max_turns, "hours": args.hours, "workdir": str(workdir), "start": time.time(),
