@@ -29,7 +29,7 @@ Copy the three `$WSP_ROOT/smoke/mbpp/grades/sample-*/bundle.json` files to the l
 
 Preparation ends with both smoke paths graded and zero formal generations. When ready to start formal evaluation, submit a separate A40 job invoking `scripts/greatlakes.sh "$WSP_ROOT" formal math500 RUN_DIR` or `formal humaneval RUN_DIR` through `--wrap` as above. Use a separate run directory for each dataset and checkpoint. To evaluate an edited model, add its path as the final `CHECKPOINT` argument. For a Slurm timeout, resubmit with the same parameters and output directory so the runner resumes at missing tasks. Keep the exact prompt, seed, three samples, token cap, and dataset revisions for the post-edit comparison.
 
-The first editor pilot is a separate stage. Use only the staged practice tree and the proposal's 10-pass cap, and validate the live Claude connection before formal edits. The MCP probe currently reports layer norms at the input boundary. Diagnosing generation-time repetition at individual token positions would require richer activation probes and reversible edits. After edited evaluation, compare outcomes at the problem level, grouping the three samples together for paired bootstrap, and report token-limit rate, repetition, and MATH-500 difficulty alongside accuracy.
+After edited evaluation, compare outcomes at the problem level, grouping the three samples together for paired bootstrap, and report token-limit rate, repetition, and MATH-500 difficulty alongside accuracy.
 
 ## Set up the GPU Pod
 
@@ -85,27 +85,26 @@ python -m wsp.grade summarize RUN_DIR GRADE_DIR
 
 The summary reports the score and token-limit rate across all responses and the score for each sample index. The full denominators are 1,500 for MATH-500 and 492 for HumanEval+. The edited model uses the same runner with a separate run directory and `--checkpoint`.
 
-## Editing sessions (Great Lakes worker, Mac controller)
+## Editing sessions (Great Lakes worker and kernel, Mac controller)
 
-Design: `docs/superpowers/specs/2026-12-01-wsp-editing-prep-design.md`. The editor is a headless Claude Code session whose only tools come from `wsp.controller`, an MCP server on the Mac. The controller keeps the 10-pass journal, the edit log, every generation and the tool-call log under `runs/editing/<editor>-<domain>-r<N>/`, grades math with Math-Verify and MBPP in the local Docker grader, and drives `wsp.worker` on a held Great Lakes A40 over the SSH control socket. The worker keeps the master weights in an HF model (also used for probes) and pushes every edit into a vLLM engine, so practice generation uses the evaluation sampling settings. If the worker dies, the pass is refunded and the controller restarts it and replays the edits.
+Protocol: `docs/superpowers/specs/2026-12-01-wsp-editing-protocol-design.md`; analysis fixed in advance in `docs/analysis-plan.md`. The editor is a headless Claude Code session (`--effort max`) whose only tools come from `wsp.controller`, an MCP server on the Mac: `run_python` (a persistent CPU kernel for reading, analysing and replacing weight tensors), `forward_pass` (the only way to run the model: up to 256 generated answers per model or 1,024 teacher-forced texts per request, 10 requests per session), `status` and `finalize`. Limits are in `protocol.json` under `editor`.
+
+Inside one held A40 job the controller drives two processes over the SSH control socket. `wsp.kernel` runs in a container that sees only the model files, the practice pool and the session's `work/` folder, with no GPU and no network. `wsp.worker` holds a vLLM engine (practice generation with the evaluation sampling settings) and an HF model (teacher forcing) and makes both match `work/edits/` before every pass. Unedited-model answers for the practice pools are computed once (`greatlakes.sh ROOT pool`) and reused as the "original" side of paired comparisons. The controller keeps the pass journal, every code cell, the tool-call log and the grades under `runs/editing/<editor>-<domain>-r<N>/`; math is graded with Math-Verify and MBPP in the local Docker grader. A worker or kernel failure never costs a pass.
 
 ```bash
 ssh -M -S ~/.ssh/cm-greatlakes -o ControlPersist=24h greatlakes.arc-ts.umich.edu   # Duo once
+python -m wsp.pool data runs/practice-pool      # practice pools with reference solutions (once)
+rsync -a -e "ssh -S ~/.ssh/cm-greatlakes" runs/practice-pool/ greatlakes.arc-ts.umich.edu:ROOT/practice-pool/
 scripts/gl-sync.sh
 ssh -S ~/.ssh/cm-greatlakes greatlakes.arc-ts.umich.edu \
   'sbatch -A si650f26_class -p spgpu --gres=gpu:1 -c 8 --mem=64G -t 08:00:00 -J wsp-edit \
-   --wrap "bash ~/wsp-greatlakes/scripts/greatlakes.sh /scratch/stats_dept_root/stats_dept1/minhyeok/wsp hold"'
+   --wrap "bash ~/wsp-greatlakes/scripts/greatlakes.sh ROOT hold"'
 python -m wsp.launch_editor opus math 1 --job JOBID
+python scripts/audit_cells.py runs/editing/opus-math-r1
 ```
 
-`--smoke-max-tokens N` runs a capped session that cannot export. The final checkpoint is written on Great Lakes under `editing/<session>/checkpoint`; evaluate it with the unchanged `formal` action. `scripts/gl-gate.sh JOBID` reruns the worker equivalence, export and timing gates.
+`greatlakes.sh ROOT kernel-setup` installs the kernel's analysis libraries once. `scripts/gate_kernel.py JOBID` checks the kernel's isolation and `scripts/gate_worker.py JOBID --full` the edit path, both forward-pass types and throughput. `--smoke-max-tokens N` runs a capped session that cannot export. The final checkpoint is written on Great Lakes under `editing/<session>/checkpoint`; evaluate it with the unchanged `formal` action.
 
-## Editor integration (earlier single-host server)
+## Isolated grading from RunPod
 
-`wsp.editor.PracticeSession` records practice-only calls with a 10-pass cap, validates practice IDs and batch limits, and makes retried request IDs idempotent. `inspect_delta` audits tensor changes against an original checkpoint. Use these as trusted controller code. A live Claude adapter must expose narrow practice tools and keep evaluation files, scores, and shell access outside the editor context.
-
-A practice-only MCP service is available as `python -m wsp.editor_server DOMAIN ORIGINAL PRACTICE_ROOT SESSION [--grader GRADER_CLIENT]`. The GPU setup installs the pinned MCP SDK. Register the service as the Claude Code session's sole tool server and disable general-purpose editor tools. Point `PRACTICE_ROOT` at a separately staged tree containing only the `practice/` directory. The grader client takes a bundle directory argument and writes the isolated grader's JSON response to stdout. Keep the model and grader credentials in the trusted service. Practice generation uses Transformers so in-memory weight changes take effect immediately. Formal evaluation always uses vLLM.
-
-### Isolated grading from RunPod
-
-The GPU Pod can submit a coding bundle using `scripts/queue-code-grade.sh /path/to/bundle-directory`. Run `scripts/runpod-grading-bridge.sh root@POD_HOST POD_SSH_PORT [NUMBER_OF_BUNDLES]` on one separate Docker host. It retrieves the bundle over authenticated SSH, executes the offline grader, and sends back JSON grades. The GPU Pod never executes generated Python. Pass the absolute path to `queue-code-grade.sh` as the editor server's `--grader` argument for coding practice.
+The GPU Pod can submit a coding bundle using `scripts/queue-code-grade.sh /path/to/bundle-directory`. Run `scripts/runpod-grading-bridge.sh root@POD_HOST POD_SSH_PORT [NUMBER_OF_BUNDLES]` on one separate Docker host. It retrieves the bundle over authenticated SSH, executes the offline grader, and sends back JSON grades. The GPU Pod never executes generated Python.

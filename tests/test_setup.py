@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from wsp.editor import PracticeSession, WorkerError, editable
+from wsp.editor import editable
 from wsp.grade import candidate, math_grade, prepare, summarize
 from wsp.io import digest, read, write
 from wsp.run import partition, run, seed_for
@@ -25,21 +25,6 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(candidate("def f(:", "f")[0], "syntax_error")
         self.assertEqual(candidate("def other():\n return 1", "f")[0], "no_code")
 
-    def test_practice_isolation_and_budget(self):
-        with tempfile.TemporaryDirectory() as root:
-            path = Path(root)
-            rows = [{"id": "train", "prompt": "example"}]
-            write(path / "data/practice/gsm8k.json", {"rows": rows, "checksum": digest(rows)})
-            session = PracticeSession(path / "editor", path / "data", "math")
-            execute = lambda *_: {"ok": True}
-            with self.assertRaises(ValueError):
-                session.request("x", "generate", ["evaluation"], "base", execute)
-            for index in range(10):
-                session.request(str(index), "generate", ["train"], "base", execute)
-            self.assertEqual(session.request("9", "generate", ["train"], "base", execute), {"ok": True})
-            with self.assertRaises(RuntimeError):
-                session.request("10", "generate", ["train"], "base", execute)
-
     def test_tensor_allowlist(self):
         self.assertTrue(editable("model.language_model.layers.15.mlp.down_proj.weight"))
         self.assertFalse(editable("lm_head.weight"))
@@ -52,29 +37,6 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(editable("model.language_model.layers.0.linear_attn.in_proj_qkv.weight"))
         self.assertFalse(editable("model.language_model.layers.24.mlp.down_proj.weight"))
         self.assertFalse(editable("model.language_model.layers.3.linear_attn.A_log"))
-
-    def test_refund_frees_pass(self):
-        with tempfile.TemporaryDirectory() as root:
-            path = Path(root)
-            rows = [{"id": "train", "prompt": "example"}]
-            write(path / "data/practice/gsm8k.json", {"rows": rows, "checksum": digest(rows)})
-            session = PracticeSession(path / "editor", path / "data", "math")
-            ok = lambda *_: {"ok": True}
-
-            def broken(*_):
-                raise WorkerError("ssh dropped")
-
-            with self.assertRaises(WorkerError):
-                session.request("lost", "generate", ["train"], "base", broken)
-            for index in range(10):
-                session.request(str(index), "generate", ["train"], "base", ok)
-            with self.assertRaises(RuntimeError):
-                session.request("10", "generate", ["train"], "base", ok)
-            journal = read(path / "editor/passes.json")
-            self.assertEqual(journal["refunds"][0]["request_id"], "lost")
-            self.assertEqual(journal["refunds"][0]["reason"], "ssh dropped")
-            self.assertNotIn("lost", journal["calls"])
-
 
     def test_generation_resumes_only_missing_task(self):
         calls = []

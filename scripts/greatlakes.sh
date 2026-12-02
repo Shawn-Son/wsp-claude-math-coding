@@ -5,7 +5,7 @@ script=$(realpath "$0")
 cd "$(dirname "$script")/.."
 
 usage() {
-  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|hold|worker SESSION [MAX_TOKENS]|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
+  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|pool|hold|worker SESSION [MAX_TOKENS]|kernel-setup|kernel SESSION DATASET|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
   exit 2
 }
 [[ $# -ge 2 ]] || usage
@@ -55,9 +55,29 @@ if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
     exec sleep infinity
   fi
   test -s "$image"
+  if [[ $action == kernel ]]; then
+    # The editor's Python: CPU only, no network, and it sees nothing but the model files, its practice
+    # pool and its own work folder.
+    [[ $# -eq 2 && ( $2 == gsm8k || $2 == mbpp ) ]] || usage
+    work="$(realpath -m "$1")/work"
+    mkdir -p "$work"
+    snapshot=$(echo "$HF_HOME"/hub/models--Qwen--Qwen3.5-0.8B/snapshots/*)
+    test -d "$snapshot"
+    # Bind each model file on its own: the hub's shared blob store may hold other downloads.
+    binds=()
+    for file in "$snapshot"/*; do
+      binds+=(--bind "$(realpath -e "$file"):/model/$(basename "$file"):ro")
+    done
+    # unshare -rn (inside the container) gives the kernel an empty network namespace.
+    exec singularity exec --containall --no-home --cleanenv "${binds[@]}" \
+      --bind "$root/practice-pool/$2.json:/practice.json:ro" --bind "$PWD:/code:ro" \
+      --bind "$root/kernel-venv:$root/kernel-venv:ro" --bind "$work:/work" --pwd /work \
+      --env "PYTHONPATH=/code,OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8},PYTHONDONTWRITEBYTECODE=1" \
+      "$image" unshare -rn "$root/kernel-venv/bin/python" -m wsp.kernel /model /practice.json /work
+  fi
   options=(--cleanenv --bind "$root:$root" --bind "$PWD:$PWD:ro" --pwd "$PWD"
            --env "WSP_IN_CONTAINER=1,SLURM_JOB_ID=$SLURM_JOB_ID")
-  if [[ $action == smoke || $action == bench || $action == formal || $action == worker ]]; then
+  if [[ $action == smoke || $action == bench || $action == pool || $action == formal || $action == worker ]]; then
     options+=(--nv)
     if [[ -n ${CUDA_VISIBLE_DEVICES:-} ]]; then
       options+=(--env "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES")
@@ -144,6 +164,25 @@ print(f"batch={sys.argv[2]} responses={3 * len(records)} tokens={tokens} length_
       f"seconds={seconds:.0f} tokens_per_second={tokens / seconds:.0f}")
 PY
     done
+    ;;
+  kernel-setup)
+    # Analysis libraries for the editor's kernel, on top of the container's torch and numpy.
+    [[ $# -eq 0 ]] || usage
+    python3 -m venv --system-site-packages --without-pip "$root/kernel-venv"
+    "$python" -m pip --python "$root/kernel-venv/bin/python" install scipy scikit-learn pandas
+    "$root/kernel-venv/bin/python" -m pip freeze > "$root/kernel-requirements-installed.txt" 2>/dev/null || "$python" -m pip --python "$root/kernel-venv/bin/python" freeze > "$root/kernel-requirements-installed.txt"
+    "$root/kernel-venv/bin/python" -c 'import scipy, sklearn, pandas, torch, sympy, networkx, safetensors, tokenizers; print("kernel libraries ok")'
+    ;;
+  pool)
+    # Unedited-model answers for the editor practice pools (one sample per problem, per-problem seed).
+    # Editing sessions reuse these as the "original" side of paired practice comparisons.
+    [[ $# -eq 0 ]] || usage
+    export HF_HUB_OFFLINE=1
+    "$python" -m wsp.run mbpp "$data" "$root/pool/mbpp" --batch 48
+    "$python" -m wsp.grade prepare "$root/pool/mbpp" "$data" "$root/pool/mbpp/grades"
+    "$python" -m wsp.run gsm8k "$data" "$root/pool/gsm8k" --limit 1024 --batch 48
+    "$python" -m wsp.grade prepare "$root/pool/gsm8k" "$data" "$root/pool/gsm8k/grades"
+    "$python" -m wsp.grade summarize "$root/pool/gsm8k" "$root/pool/gsm8k/grades"
     ;;
   formal)
     [[ $# -ge 2 && $# -le 3 ]] || usage
