@@ -121,7 +121,7 @@ def main():
             controller.run_python(f"W = load('{NAME}'); u = torch.linalg.svd(W, full_matrices=False)[0][:, 0]\n"
                                   f"save_edit('{NAME}', W - 0.5 * torch.outer(u, u @ W))")
             text = controller.run_python(
-                "rows = [json.loads(l) for l in open(WORK / 'passes/01-full/generations.jsonl')]\n"
+                "import json\nrows = [json.loads(l) for l in open(WORK / 'passes/01-full/generations.jsonl')]\n"
                 "long = max((r for r in rows if r['model'] == 'original'), key=lambda r: r['tokens'])\n"
                 "open(WORK / 'long.txt', 'w').write(long['prompt'] + long['raw']); long['tokens'], long['cached']")
             report["k5_longest_cached"] = text["output"]

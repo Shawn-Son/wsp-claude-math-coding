@@ -164,7 +164,8 @@ def main():
     namespace = make_namespace(args.snapshot, args.pool, args.work)
     block_imports()
     serve({"ready": lambda: {"names": len(namespace["NAMES"])},
-           "run": lambda code: run_cell(namespace, code)}, sys.stdin, out)
+           "run": lambda code: run_cell(namespace, code),
+           "edited": lambda: namespace["edited"]()}, sys.stdin, out)
 
 
 if __name__ == "__main__":

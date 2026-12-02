@@ -5,7 +5,7 @@ script=$(realpath "$0")
 cd "$(dirname "$script")/.."
 
 usage() {
-  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|pool|hold|worker SESSION [MAX_TOKENS]|kernel-setup|kernel SESSION DATASET|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
+  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|pool|check RUN_DIR CHECKPOINT|hold|worker SESSION [MAX_TOKENS]|kernel-setup|kernel SESSION DATASET|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
   exit 2
 }
 [[ $# -ge 2 ]] || usage
@@ -77,7 +77,7 @@ if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
   fi
   options=(--cleanenv --bind "$root:$root" --bind "$PWD:$PWD:ro" --pwd "$PWD"
            --env "WSP_IN_CONTAINER=1,SLURM_JOB_ID=$SLURM_JOB_ID")
-  if [[ $action == smoke || $action == bench || $action == pool || $action == formal || $action == worker ]]; then
+  if [[ $action == smoke || $action == bench || $action == pool || $action == check || $action == formal || $action == worker ]]; then
     options+=(--nv)
     if [[ -n ${CUDA_VISIBLE_DEVICES:-} ]]; then
       options+=(--env "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES")
@@ -183,6 +183,15 @@ PY
     "$python" -m wsp.run gsm8k "$data" "$root/pool/gsm8k" --limit 1024 --batch 48
     "$python" -m wsp.grade prepare "$root/pool/gsm8k" "$data" "$root/pool/gsm8k/grades"
     "$python" -m wsp.grade summarize "$root/pool/gsm8k" "$root/pool/gsm8k/grades"
+    ;;
+  check)
+    # Gate: an exported checkpoint, loaded the way the formal runs load it, on the first 48 practice problems.
+    [[ $# -eq 2 ]] || usage
+    export HF_HUB_OFFLINE=1
+    run=$(realpath -m "$1")
+    "$python" -m wsp.run gsm8k "$data" "$run" --limit 48 --batch 48 --checkpoint "$(realpath -e "$2")"
+    "$python" -m wsp.grade prepare "$run" "$data" "$run/grades"
+    "$python" -m wsp.grade summarize "$run" "$run/grades"
     ;;
   formal)
     [[ $# -ge 2 && $# -le 3 ]] || usage
