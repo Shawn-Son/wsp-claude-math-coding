@@ -1,76 +1,16 @@
-"""Trusted practice-only controller primitives used by a WSP editor adapter."""
-import fcntl
+"""Edit rules shared by the kernel, the worker and the controller: which tensors may change and how
+an edit folder (one full tensor per file) is checked, stored and exported."""
+import hashlib
 import math
 import shutil
 import tempfile
 from pathlib import Path
 
-from .data import load
-from .io import PROTOCOL, digest, read, write
-
-
-class PracticeLimitError(RuntimeError):
-    """The session has no remaining practice passes."""
+from .io import digest
 
 
 class WorkerError(RuntimeError):
     """The GPU worker failed for infrastructure reasons; the pass is refunded."""
-
-
-class PracticeSession:
-    def __init__(self, workspace, practice_root, domain):
-        self.workspace = Path(workspace)
-        if domain not in {"math", "coding"}:
-            raise ValueError("Unknown practice domain")
-        name = {"math": "gsm8k", "coding": "mbpp"}[domain]
-        manifest = load(Path(practice_root), name)
-        self.tasks = {row["id"]: row for row in manifest["rows"]}
-        self.identity = {"domain": domain, "checksum": manifest["checksum"]}
-        self.workspace.mkdir(parents=True, exist_ok=True)
-
-    def examples(self, offset=0, limit=16):
-        if not 0 <= offset or not 1 <= limit <= 16:
-            raise ValueError("Invalid practice page")
-        return [{key: row[key] for key in ("id", "prompt")}
-                for row in list(self.tasks.values())[offset:offset + limit]]
-
-    def request(self, request_id, kind, task_ids, checkpoint_id, execute):
-        limits = {"generate": PROTOCOL["practice_batch"], "probe": PROTOCOL["probe_batch"]}
-        if kind not in limits or not 1 <= len(task_ids) <= limits[kind]:
-            raise ValueError("Invalid request type or batch size")
-        if len(set(task_ids)) != len(task_ids) or any(key not in self.tasks for key in task_ids):
-            raise ValueError("Only unique practice IDs in this domain are allowed")
-        request = {"kind": kind, "ids": task_ids, "checkpoint": checkpoint_id}
-        journal = self.workspace / "passes.json"
-        with (self.workspace / ".editor-lock").open("a") as guard:
-            fcntl.flock(guard, fcntl.LOCK_EX)
-            state = read(journal) if journal.exists() else {"identity": self.identity, "calls": {}}
-            if state["identity"] != self.identity:
-                raise ValueError("Practice data or domain changed")
-            calls = state["calls"]
-            previous = calls.get(request_id)
-            if previous is not None:
-                if previous["request"] != request:
-                    raise ValueError("Request ID already used with different parameters")
-                if "result" not in previous:
-                    raise RuntimeError("Previous attempt started and used its pass; no result was saved")
-                return previous["result"]
-            if len(calls) >= PROTOCOL["editor_passes"]:
-                raise PracticeLimitError("10-pass budget exhausted")
-            calls[request_id] = {"request": request}
-            write(journal, state)
-            try:
-                result = execute(kind, [self.tasks[key] for key in task_ids], checkpoint_id)
-            except WorkerError as error:
-                # Infrastructure failures do not consume the editor's budget.
-                del calls[request_id]
-                state.setdefault("refunds", []).append({"request_id": request_id, "request": request,
-                                                        "reason": str(error)})
-                write(journal, state)
-                raise
-            calls[request_id]["result"] = result
-            write(journal, state)
-            return result
 
 
 LAYER_PREFIX = "model.language_model.layers."
@@ -169,3 +109,63 @@ def export_checkpoint(base, output, replacements):
         result = inspect_delta(base, staging)
         staging.rename(output)
     return result
+
+
+def edit_summary(original, edited):
+    """How much an edited tensor differs from the original after casting to the stored dtype."""
+    import torch
+
+    delta = edited.float() - original.float()
+    return {"changed": int(torch.count_nonzero(edited != original)),
+            "relative": float(delta.norm() / original.float().norm().clamp_min(1e-12))}
+
+
+def check_edit(name, tensor, original):
+    """Validate a proposed replacement for `name` and return it in the original's dtype."""
+    import torch
+
+    if not editable(name):
+        raise ValueError(f"{name} is outside the editable tensors")
+    if not isinstance(tensor, torch.Tensor):
+        tensor = torch.as_tensor(tensor)
+    if tuple(tensor.shape) != tuple(original.shape):
+        raise ValueError(f"Shape {tuple(tensor.shape)} differs from the original {tuple(original.shape)}")
+    if not torch.isfinite(tensor.float()).all():
+        raise ValueError("Edit contains non-finite values")
+    edited = tensor.detach().to("cpu", original.dtype).contiguous()
+    base, new = original.float(), edited.float()
+    scale = float((base * new).sum() / (base * base).sum().clamp_min(1e-12))
+    if abs(scale - 1) > 1e-3 and torch.allclose(new, scale * base, rtol=2e-2, atol=1e-6):
+        raise ValueError("Multiplying a whole tensor by a constant is out of scope")
+    return edited
+
+
+def _edit_file(folder, name):
+    return Path(folder) / f"{name}.safetensors"
+
+
+def save_tensor(folder, name, tensor):
+    from safetensors.torch import save_file
+
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    temporary = Path(folder) / f".{name}.tmp"
+    save_file({"tensor": tensor}, temporary)
+    temporary.replace(_edit_file(folder, name))
+
+
+def edit_names(folder):
+    return sorted(path.name.removesuffix(".safetensors") for path in Path(folder).glob("*.safetensors"))
+
+
+def load_edits(folder):
+    from safetensors.torch import load_file
+
+    return {name: load_file(_edit_file(folder, name))["tensor"] for name in edit_names(folder)}
+
+
+def folder_checksum(folder):
+    state = hashlib.sha256()
+    for name in edit_names(folder):
+        state.update(name.encode())
+        state.update(_edit_file(folder, name).read_bytes())
+    return state.hexdigest()

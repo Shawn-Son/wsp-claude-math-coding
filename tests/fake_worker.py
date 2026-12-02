@@ -1,6 +1,8 @@
 """Deterministic stand-in for wsp.worker, speaking the same JSON-lines protocol.
 
 Usage: python tests/fake_worker.py SESSION_DIR
+The original model answers problems whose number is a multiple of 4 and loops on the rest; the edited
+model answers even-numbered problems and gives a wrong answer on odd ones.
 A file named CRASH in SESSION_DIR makes the next generate exit the process (and removes the file).
 """
 import hashlib
@@ -10,72 +12,68 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from wsp.worker import serve  # noqa: E402
+from wsp.wire import serve  # noqa: E402
 
 session = Path(sys.argv[1])
-session.mkdir(parents=True, exist_ok=True)
-state = {"ops": [], "vectors": {}}
-WEIGHTS = {"model.language_model.layers.0.mlp.down_proj.weight": [4, 3],
-           "model.language_model.layers.0.input_layernorm.weight": [4]}
+edits = session / "work" / "edits"
+edits.mkdir(parents=True, exist_ok=True)
 
 
-def checksum():
-    return hashlib.sha256(json.dumps(state["ops"], sort_keys=True).encode()).hexdigest()
+def names():
+    return sorted(path.name for path in edits.iterdir())
 
 
-def generate(rows, dataset):
+def sync():
+    return {"checksum": hashlib.sha256(json.dumps(names()).encode()).hexdigest(),
+            "tensors": {name: {"changed": 1, "relative": 0.1} for name in names()}}
+
+
+def answer(model, item, dataset):
+    right = r"\boxed{42}" if dataset == "gsm8k" else "```python\ndef f():\n    return 1\n```"
+    if "text" in item:
+        return "custom</think>ok", "ok", "stop"
+    number = int(item["id"].rsplit("/", 1)[-1])
+    if number % (4 if model == "original" else 2) == 0:
+        return f"short</think>{right}", right, "stop"
+    if model == "original":
+        return "Wait. " * 50, "", "length"
+    return r"short</think>\boxed{0}", r"\boxed{0}", "stop"
+
+
+def generate(pass_dir, dataset, items, models, n=1, max_tokens=None, cache_dir=None, activations=None):
     if (session / "CRASH").exists():
         (session / "CRASH").unlink()
         sys.exit(3)
-    outputs = []
-    for row in rows:
-        body = ("think " * 7000) if row["id"].endswith("7") else "short reasoning"
-        answer = r"\boxed{42}" if dataset == "gsm8k" else "```python\ndef f():\n    return 1\n```"
-        raw = f"{body}</think>{answer}"
-        outputs.append({"id": row["id"], "raw": raw, "final": answer, "tokens": len(raw.split()),
-                        "finish_reason": "length" if row["id"].endswith("7") else "stop"})
-    return {"outputs": outputs, "seconds": 0.01}
+    rows = []
+    for model in models:
+        for item in items:
+            for sample in range(n):
+                raw, final, reason = answer(model, item, dataset)
+                rows.append({"id": item["id"], "sample": sample, "model": model, "raw": raw, "final": final,
+                             "tokens": len(raw.split()), "finish_reason": reason,
+                             "cached": model == "original" and sample == 0 and max_tokens == 32768
+                             and "text" not in item})
+    Path(pass_dir).mkdir(parents=True, exist_ok=True)
+    (Path(pass_dir) / "generations.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    return {"outputs": [{k: v for k, v in row.items() if k != "raw"} for row in rows], "seconds": 0.01}
 
 
-def edit(name, op):
-    if name not in WEIGHTS:
-        raise ValueError("Tensor is outside the editable allowlist")
-    resolved = dict(op)
-    for field in ("vector", "u", "v"):
-        if isinstance(op.get(field), str):
-            resolved[field] = state["vectors"][op[field]]
-    state["ops"].append({"name": name, "op": resolved})
-    return {"changed": 3, "l2": 0.5, "resolved": resolved, "revision": len(state["ops"])}
+def record(pass_dir, grades):
+    (Path(pass_dir) / "grades.json").write_text(json.dumps(grades))
+    return {"rows": len(grades)}
 
 
-def replay(ops, reset=False):
-    if reset:
-        state["ops"] = []
-    state["ops"].extend(ops)
-    return {"revision": len(state["ops"]), "checksum": checksum()}
+def teacher_forced(pass_dir, models, texts=None, chats=None, ret=None):
+    count = len(texts if texts is not None else chats)
+    if count > 4:
+        raise ValueError("too many texts for the fake worker")
+    return {"texts": [{"index": i, "tokens": 5} for i in range(count)], "tokens": 5 * count, "files": count,
+            "hidden_layers": (ret or {}).get("hidden_states", []), "mlp_layers": [], "attn_layers": []}
 
 
-def vector_op(op):
-    if op.get("op") == "mean":
-        state["vectors"][op["out"]] = [1.0, 0.0, 0.0, 0.0]
-        return {"name": op["out"], "dim": 4, "norm": 1.0}
-    return {"vectors": state["vectors"]}
-
-
-handlers = {
-    "ready": lambda: {"gpu": "fake", "revision": len(state["ops"])},
-    "generate": generate,
-    "probe": lambda items, dataset, name, capture=512: {"set": name, "items": [{"id": i["id"]} for i in items]},
-    "list_weights": lambda: WEIGHTS,
-    "read_weights": lambda name, offset, count: [0.0] * count,
-    "weight_query": lambda name, op: {"op": op["op"]},
-    "vector_op": vector_op,
-    "logit_lens": lambda vector, k=20: [{"token": "Wait", "id": 1, "logit": 9.0}],
-    "edit": edit,
-    "replay": replay,
-    "checksum": checksum,
-    "export": lambda output: {"changes": [{"tensor": e["name"], "changed": 3, "l2": 0.5} for e in state["ops"]],
-                              "checksum": checksum(), "output": output},
-}
+handlers = {"ready": lambda: {"gpu": "fake"}, "sync": sync, "generate": generate, "record": record,
+            "teacher_forced": teacher_forced,
+            "export": lambda output: {"changes": [{"tensor": name} for name in names()], "checksum": "delta",
+                                      "output": output}}
 print("INFO noise line from a library", flush=True)
 serve(handlers, sys.stdin, sys.stdout)

@@ -1,10 +1,13 @@
 """Trusted editor controller: the only MCP server an editing session sees.
 
-Runs on the Mac. Owns the pass journal, edit log, generation store and grading, and drives a
-GPU worker (wsp.worker) on Great Lakes. Launch through wsp.launch_editor, not by hand.
+Runs on the Mac. Gives the editor four tools (run_python, forward_pass, status, finalize), keeps the
+pass journal, the time budget and every log, grades practice answers, and drives two processes inside
+one held Great Lakes GPU job: wsp.worker (model execution) and wsp.kernel (the editor's Python).
+Launch through wsp.launch_editor, not by hand.
 """
 import argparse
 import json
+import math
 import re
 import subprocess
 import tempfile
@@ -12,257 +15,346 @@ import threading
 import time
 from pathlib import Path
 
-from .editor import PracticeLimitError, PracticeSession, WorkerError
+from .editor import WorkerError
 from .grade import candidate, math_grade
-from .io import digest, read, write
+from .io import PROTOCOL, read, write
 from .worker_client import WorkerClient, WorkerOpError
 
 REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
-EXCERPT = 600
-MAX_PAGE = 8000
 READY_TIMEOUT = 1800
-GENERATE_TIMEOUT = 3600
-DEFAULT_TIMEOUT = 900
+EXPORT_MARGIN = 1200  # seconds kept free at the end of the session for the export
+DATASETS = {"math": "gsm8k", "coding": "mbpp"}
+KERNEL_LOST = ("The kernel stopped (time limit, memory or a crash) and was restarted. Variables are lost; "
+               "files under WORK and saved edits are kept.")
 
 
-def distinct4_tail(text, window=2000):
-    words = text.split()[-window:]
-    grams = list(zip(words, words[1:], words[2:], words[3:]))
-    return round(len(set(grams)) / len(grams), 4) if grams else 1.0
+def outcome(grade, finish_reason):
+    """One label per answer, as reported to the editor."""
+    if grade == "correct":
+        return "correct"
+    if finish_reason == "length":
+        return "cut_at_max_tokens"
+    return {"wrong": "wrong_answer", "no_answer": "no_answer_finished"}.get(grade, grade)
 
 
-def summarize(output, grade):
-    raw = output["raw"]
-    item = {"id": output["id"], "grade": grade, "tokens": output["tokens"], "finish_reason": output["finish_reason"],
-            "chars": len(raw), "distinct4_tail": distinct4_tail(raw)}
-    if len(raw) <= 2 * EXCERPT:
-        return item | {"text": raw}
-    return item | {"head": raw[:EXCERPT], "tail": raw[-EXCERPT:]}
+def model_summary(rows):
+    graded = [row for row in rows if row["grade"] is not None]
+    summary = {"answers": len(rows), "mean_tokens": round(sum(row["tokens"] for row in rows) / len(rows), 1),
+               "cut_share": round(sum(row["finish_reason"] == "length" for row in rows) / len(rows), 4),
+               "from_cache": sum(row["cached"] for row in rows)}
+    if graded:
+        counts = {}
+        for row in graded:
+            label = outcome(row["grade"], row["finish_reason"])
+            counts[label] = counts.get(label, 0) + 1
+        summary |= {"accuracy": round(counts.get("correct", 0) / len(graded), 4), "outcomes": counts}
+    return summary
 
 
-def _brief(value):
-    if isinstance(value, list) and len(value) > 16:
-        return f"<list of {len(value)}>"
-    if isinstance(value, dict):
-        return {key: _brief(item) for key, item in value.items()}
-    return value
+def paired_summary(original, edited):
+    """Edited minus original accuracy over the same problems, with a paired standard error."""
+    def by_problem(rows):
+        table = {}
+        for row in rows:
+            table.setdefault(row["id"], {})[row["sample"]] = row["grade"] == "correct"
+        return table
+
+    before, after = by_problem(original), by_problem(edited)
+    differences = [sum(after[key].values()) / len(after[key]) - sum(before[key].values()) / len(before[key])
+                   for key in before]
+    count = len(differences)
+    mean = sum(differences) / count
+    spread = math.sqrt(sum((value - mean) ** 2 for value in differences) / (count - 1) / count) if count > 1 else None
+    flips = [(before[key][sample], after[key][sample]) for key in before for sample in before[key]]
+    return {"problems": count, "difference": round(mean, 4),
+            "standard_error": None if spread is None else round(spread, 4),
+            "wrong_to_right": sum(not a and b for a, b in flips), "right_to_wrong": sum(a and not b for a, b in flips)}
 
 
 class Controller:
-    def __init__(self, session_dir, domain, practice_root, start_worker, remote_session, grader=None, smoke=False):
+    def __init__(self, session_dir, domain, pool_file, start_worker, start_kernel, remote_session, cache_dir,
+                 grader=None, hours=None, limits=None, smoke=False):
         self.session = Path(session_dir)
-        if (self.session / "passes.json").exists() or (self.session / "edit_log.jsonl").exists():
+        if (self.session / "passes.json").exists():
             raise ValueError("Start each editing session in a fresh session directory")
-        self.practice = PracticeSession(self.session, practice_root, domain)
-        self.domain = domain
-        self.dataset = {"math": "gsm8k", "coding": "mbpp"}[domain]
+        self.session.mkdir(parents=True, exist_ok=True)
+        self.limits = dict(limits or PROTOCOL["editor"])
+        self.domain, self.dataset = domain, DATASETS[domain]
+        self.tasks = {row["id"]: row for row in read(Path(pool_file))}
         if domain == "coding" and not grader:
             raise ValueError("Coding sessions need the isolated grader command")
-        self.grader = grader
-        self.smoke = smoke
-        self.remote_session = remote_session
-        self.start_worker = start_worker
-        self.active = []  # current edits as {"name", "op"} with vectors inlined
-        self.checksum = None
+        self.grader, self.smoke = grader, smoke
+        self.remote_session, self.cache_dir = remote_session, cache_dir
+        self.deadline = time.time() + 3600 * (hours if hours is not None else self.limits["hours"])
+        self.kernel_grace = 120
+        self.calls = {}      # request_id -> {"request", "result"}
+        self.cells = 0
         self.finalized = False
         self.lock = threading.RLock()
-        self.worker = None
+        self.clients = {"worker": None, "kernel": None}
+        self.starters = {"worker": start_worker, "kernel": start_kernel}
         self.ready = threading.Event()
         self.startup_error = None
+        write(self.session / "passes.json", {"calls": self.calls})
         threading.Thread(target=self._first_start, daemon=True).start()
 
-    # ---- worker lifecycle ------------------------------------------------------
-    def _spawn(self):
-        client = self.start_worker()
-        client.call("ready", timeout=READY_TIMEOUT)
-        if self.active:
-            replayed = client.call("replay", {"ops": self.active, "reset": False}, timeout=DEFAULT_TIMEOUT)
-            if replayed["checksum"] != self.checksum:
-                client.kill()
-                raise WorkerError("Replayed weights differ from the logged state")
-        return client
-
+    # ---- remote processes --------------------------------------------------------
     def _first_start(self):
         try:
-            self.worker = self._spawn()
+            for name in ("kernel", "worker"):
+                self._start(name)
         except Exception as error:  # surfaced on the first tool call
             self.startup_error = error
         self.ready.set()
 
-    def _restart(self):
-        if self.worker is not None:
-            self.worker.kill()
-        self.worker = self._spawn()
-        self._log("worker_restarts.jsonl", {"time": time.time(), "edits": len(self.active)})
+    def _start(self, name):
+        if self.clients[name] is not None:
+            self.clients[name].kill()
+        self.clients[name] = None
+        client = self.starters[name]()
+        client.call("ready", timeout=READY_TIMEOUT)
+        self.clients[name] = client
 
-    def worker_call(self, op, args=None, timeout=DEFAULT_TIMEOUT):
+    def _call(self, name, op, args=None, timeout=900):
         if not self.ready.wait(READY_TIMEOUT):
-            raise WorkerError("Worker did not start in time")
+            raise WorkerError("The GPU job did not start in time")
         with self.lock:
-            if self.worker is None or not self.worker.alive():
-                self._restart()
-            return self.worker.call(op, args, timeout)
+            if self.clients[name] is None or not self.clients[name].alive():
+                self._start(name)
+                self._log("restarts.jsonl", {"time": time.time(), "process": name})
+            return self.clients[name].call(op, args, timeout)
 
     def _log(self, name, record):
         with (self.session / name).open("a") as file:
-            file.write(json.dumps(record) + "\n")
+            file.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    # ---- passes ----------------------------------------------------------------
-    def _ids(self, task_ids):
-        if not isinstance(task_ids, list) or any(key not in self.practice.tasks for key in task_ids):
-            raise ValueError("Only practice IDs from list_practice are allowed")
-        return task_ids
+    def _left(self):
+        return self.deadline - time.time()
 
-    def _row(self, task_id):
-        row = self.practice.tasks[task_id]
-        return {key: row[key] for key in ("id", "prompt", "entry_point") if key in row}
-
-    def _charged(self, request_id, kind, task_ids, fingerprint, execute):
-        if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
-            raise ValueError("request_id must be 1-64 letters, digits, '_' or '-'")
+    def _open(self):
         if self.finalized:
             raise ValueError("The session is finalized")
+        if self._left() <= 0:
+            raise ValueError("The session time is over. Call finalize.")
+
+    # ---- tools ---------------------------------------------------------------------
+    def run_python(self, code):
+        self._open()
+        if not isinstance(code, str) or not code.strip():
+            raise ValueError("code must be a non-empty string")
+        if self.cells >= self.limits["code_runs"]:
+            raise ValueError(f"The limit of {self.limits['code_runs']} code runs is used up")
+        self.cells += 1
         try:
-            result = self.practice.request(request_id, kind, task_ids, fingerprint, execute)
+            result = self._call("kernel", "run", {"code": code},
+                                timeout=self.limits["code_seconds"] + self.kernel_grace)
         except WorkerError:
-            # The pass was refunded. Restart the worker, restore the edits and retry once.
             with self.lock:
-                self._restart()
-            result = self.practice.request(request_id, kind, task_ids, fingerprint, execute)
-        journal = read(self.session / "passes.json")
-        used = len(journal["calls"])
-        return result | {"passes_used": used, "passes_left": max(0, 10 - used)}
+                self._start("kernel")
+            result = {"ok": False, "output": KERNEL_LOST, "seconds": None}
+        self._log("cells.jsonl", {"time": time.time(), "index": self.cells, "code": code} | result)
+        return result | {"code_runs_left": self.limits["code_runs"] - self.cells}
+
+    def _validate(self, request):
+        if not isinstance(request, dict) or request.get("type") not in ("generate", "teacher_forced"):
+            raise ValueError('request.type must be "generate" or "teacher_forced"')
+        model = request.get("model", "edited")
+        if model not in ("original", "edited", "both"):
+            raise ValueError('model must be "original", "edited" or "both"')
+        models = ["original", "edited"] if model == "both" else [model]
+        full = PROTOCOL["sampling"]["max_tokens"]
+        if request["type"] == "generate":
+            unknown = set(request) - {"type", "model", "problems", "prompts", "n", "max_tokens", "activations"}
+            if unknown:
+                raise ValueError(f"Unknown fields: {sorted(unknown)}")
+            problems, prompts = request.get("problems"), request.get("prompts")
+            if (problems is None) == (prompts is None):
+                raise ValueError("Give either problems (practice ids) or prompts (your own user messages)")
+            if problems is not None:
+                if (not isinstance(problems, list) or len(set(problems)) != len(problems)
+                        or any(key not in self.tasks for key in problems)):
+                    raise ValueError("problems must be distinct ids from PRACTICE")
+                items = []
+                for key in problems:
+                    row = self.tasks[key]
+                    items.append({"id": key, "prompt": row.get("question", row.get("prompt"))}
+                                 | ({"entry_point": row["entry_point"]} if "entry_point" in row else {}))
+            else:
+                if not isinstance(prompts, list) or any(not isinstance(text, str) or not text for text in prompts):
+                    raise ValueError("prompts must be a list of non-empty strings")
+                items = [{"id": f"custom/{index}", "text": text} for index, text in enumerate(prompts)]
+            n, max_tokens = request.get("n", 1), request.get("max_tokens", full)
+            if not isinstance(n, int) or not 1 <= n <= self.limits["samples"]:
+                raise ValueError(f"n must be 1-{self.limits['samples']}")
+            if not isinstance(max_tokens, int) or not 1 <= max_tokens <= full:
+                raise ValueError(f"max_tokens must be 1-{full}")
+            if not 1 <= len(items) * n <= self.limits["generations"]:
+                raise ValueError(f"problems x n must be 1-{self.limits['generations']} per model")
+            activations = request.get("activations")
+            if activations is not None and not isinstance(activations, dict):
+                raise ValueError('activations must be an object such as {"layers": [12, 24], "mlp": false}')
+            live = 0
+            for name in models:
+                cached = name == "original" and problems is not None and max_tokens == full and not self.smoke
+                live += len(items) * (n - 1 if cached else n)
+            estimate = 60 + live * max_tokens / self.limits["tokens_per_second"]
+            if activations:
+                estimate += len(models) * len(items) * n * 3
+            args = {"dataset": self.dataset, "items": items, "models": models, "n": n, "max_tokens": max_tokens,
+                    "cache_dir": self.cache_dir, "activations": activations}
+            return "generate", args, estimate
+        unknown = set(request) - {"type", "model", "texts", "chats", "return"}
+        if unknown:
+            raise ValueError(f"Unknown fields: {sorted(unknown)}")
+        texts, chats = request.get("texts"), request.get("chats")
+        if (texts is None) == (chats is None):
+            raise ValueError("Give either texts or chats")
+        if texts is not None and (not isinstance(texts, list) or any(not isinstance(text, str) for text in texts)):
+            raise ValueError("texts must be a list of strings")
+        if chats is not None and (not isinstance(chats, list) or any(
+                not isinstance(chat, list) or not chat or any(set(message) != {"role", "content"} for message in chat)
+                for chat in chats)):
+            raise ValueError('chats must be a list of conversations, each a list of {"role", "content"} messages')
+        size = sum(len(text) for text in texts) if texts is not None else sum(
+            len(message["content"]) for chat in chats for message in chat)
+        estimate = 60 + len(models) * (size / 3) / 2000
+        args = {"models": models, "texts": texts, "chats": chats, "ret": request.get("return") or {}}
+        return "teacher_forced", args, estimate
 
     def _grade(self, outputs):
+        """Grade every answer to a practice problem; custom prompts stay ungraded."""
+        keys = [f"{row['model']}|{row['id']}|{row['sample']}" for row in outputs]
+        grades = dict.fromkeys(keys)
         if self.dataset == "gsm8k":
-            return {o["id"]: math_grade(o["final"], self.practice.tasks[o["id"]]["answer"]) for o in outputs}
-        rows = []
-        for output in outputs:
-            task = self.practice.tasks[output["id"]]
-            status, source = candidate(output["final"], task["entry_point"])
-            rows.append({"id": output["id"], "status": status, "source": source, "entry_point": task["entry_point"],
-                         "setup": task["setup"], "tests": task["tests"]})
-        with tempfile.TemporaryDirectory() as directory:
-            write(Path(directory) / "bundle.json", {"dataset": "mbpp", "rows": rows})
-            response = subprocess.run([*self.grader, directory], capture_output=True, text=True, check=True, timeout=900)
-        return json.loads(response.stdout)
+            for key, row in zip(keys, outputs):
+                if row["id"] in self.tasks:
+                    grades[key] = math_grade(row["final"], self.tasks[row["id"]]["answer"])
+            return grades
+        bundle = []
+        for key, row in zip(keys, outputs):
+            if row["id"] in self.tasks:
+                task = self.tasks[row["id"]]
+                status, source = candidate(row["final"], task["entry_point"])
+                bundle.append({"id": key, "status": status, "source": source, "entry_point": task["entry_point"],
+                               "setup": task["setup"], "tests": task["tests"]})
+        if bundle:
+            with tempfile.TemporaryDirectory() as directory:
+                write(Path(directory) / "bundle.json", {"dataset": "mbpp", "rows": bundle})
+                response = subprocess.run([*self.grader, directory], capture_output=True, text=True, check=True,
+                                          timeout=1800)
+            grades |= json.loads(response.stdout)
+        return grades
 
-    def practice_generate(self, request_id, task_ids):
-        self._ids(task_ids)
+    def _execute(self, kind, args, pass_dir):
+        state = self._call("worker", "sync")
+        if kind == "teacher_forced":
+            reply = self._call("worker", "teacher_forced", args | {"pass_dir": pass_dir}, timeout=7200)
+            return state, reply, None
+        reply = self._call("worker", "generate", args | {"pass_dir": pass_dir}, timeout=6 * 3600)
+        grades = self._grade(reply["outputs"])
+        self._call("worker", "record", {"pass_dir": pass_dir, "grades": grades})
+        rows = [row | {"grade": grades[f"{row['model']}|{row['id']}|{row['sample']}"]} for row in reply["outputs"]]
+        return state, reply, rows
 
-        def execute(_kind, rows, _fingerprint):
-            reply = self.worker_call("generate", {"rows": [self._row(row["id"]) for row in rows],
-                                                  "dataset": self.dataset}, timeout=GENERATE_TIMEOUT)
-            grades = self._grade(reply["outputs"])
-            for output in reply["outputs"]:
-                write(self.session / "outputs" / request_id / f"{digest(output['id'])}.json",
-                      output | {"grade": grades[output["id"]]})
-            return {"request_id": request_id, "revision": len(self.active), "seconds": round(reply["seconds"], 1),
-                    "items": [summarize(output, grades[output["id"]]) for output in reply["outputs"]]}
-
-        return self._charged(request_id, "generate", task_ids, f"generate:{len(self.active)}:{self.checksum}", execute)
-
-    def _saved(self, request_id, task_id):
-        path = self.session / "outputs" / str(request_id) / f"{digest(task_id)}.json"
-        if not REQUEST_ID.fullmatch(str(request_id)) or not path.exists():
-            raise ValueError(f"No saved output for {task_id} in request {request_id}")
-        return read(path)
-
-    def practice_probe(self, request_id, task_ids, source, end, capture, name):
-        self._ids(task_ids)
-        texts = {key: "" if source == "prompt" else self._saved(source, key)["raw"] for key in task_ids}
-        fingerprint = json.dumps({"revision": len(self.active), "checksum": self.checksum, "source": source,
-                                  "end": end, "capture": capture, "name": name}, sort_keys=True)
-
-        def execute(_kind, rows, _fingerprint):
-            items = [self._row(row["id"]) | {"output_text": texts[row["id"]], "end": end} for row in rows]
-            return self.worker_call("probe", {"items": items, "dataset": self.dataset, "name": name,
-                                              "capture": capture}, timeout=GENERATE_TIMEOUT)
-
-        return self._charged(request_id, "probe", task_ids, fingerprint, execute)
-
-    # ---- free tools --------------------------------------------------------------
-    def list_practice(self, offset=0, limit=16):
-        return self.practice.examples(offset, limit)
-
-    def read_output(self, request_id, task_id, start=0, length=MAX_PAGE):
-        if not 1 <= length <= MAX_PAGE or start < 0:
-            raise ValueError(f"length must be 1-{MAX_PAGE} and start >= 0")
-        saved = self._saved(request_id, task_id)
-        return {"text": saved["raw"][start:start + length], "start": start, "total_chars": len(saved["raw"]),
-                "tokens": saved["tokens"], "grade": saved["grade"]}
-
-    def list_weights(self):
-        return self.worker_call("list_weights")
-
-    def read_weights(self, name, offset, count):
-        return self.worker_call("read_weights", {"name": name, "offset": offset, "count": count})
-
-    def weight_query(self, name, op):
-        return self.worker_call("weight_query", {"name": name, "op": op})
-
-    def vector_op(self, op):
-        return self.worker_call("vector_op", {"op": op})
-
-    def logit_lens(self, vector, k=20):
-        return self.worker_call("logit_lens", {"vector": vector, "k": k})
-
-    # ---- edits -------------------------------------------------------------------
-    def edit(self, name, op):
-        if self.finalized:
-            raise ValueError("The session is finalized")
-        result = self.worker_call("edit", {"name": name, "op": op})
+    def forward_pass(self, request_id, request):
+        self._open()
+        if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
+            raise ValueError("request_id must be 1-64 letters, digits, '_' or '-'")
         with self.lock:
-            self.active.append({"name": name, "op": result["resolved"]})
-            self.checksum = self.worker_call("checksum")
-            self._log("edit_log.jsonl", {"event": "edit", "time": time.time(), "index": len(self.active),
-                                         "name": name, "op": result["resolved"], "changed": result["changed"],
-                                         "l2": result["l2"], "checksum": self.checksum})
-            write(self.session / "active_edits.json", {"edits": self.active, "checksum": self.checksum})
-        return {"revision": len(self.active), "changed": result["changed"], "l2": result["l2"]}
+            previous = self.calls.get(request_id)
+            if previous is not None:
+                if previous["request"] != request:
+                    raise ValueError("This request_id was already used for a different request")
+                return previous["result"]
+            budget = self.limits["passes"]
+            if len(self.calls) >= budget:
+                raise ValueError(f"All {budget} forward passes are used")
+            kind, args, estimate = self._validate(request)
+            available = self._left() - EXPORT_MARGIN
+            if estimate > available:
+                raise ValueError(f"Refused without charge: this request may take about {estimate / 60:.0f} minutes "
+                                 f"but only {max(available, 0) / 60:.0f} minutes of session time can be used. "
+                                 "Use fewer problems or a lower max_tokens.")
+            number = len(self.calls) + 1
+            name = f"{number:02d}-{request_id}"
+            pass_dir = f"{self.remote_session}/work/passes/{name}"
+            started = time.time()
+            try:
+                state, reply, rows = self._execute(kind, args, pass_dir)
+            except WorkerError:
+                # Infrastructure failure: nothing is charged. Restart and try once more.
+                self._start("worker")
+                self._log("restarts.jsonl", {"time": time.time(), "process": "worker", "during": request_id})
+                state, reply, rows = self._execute(kind, args, pass_dir)
+            except WorkerOpError as error:
+                raise ValueError(f"Refused without charge: {error}") from error
+            result = {"request_id": request_id, "pass": number, "type": kind, "files": f"WORK/passes/{name}/",
+                      "edit_checksum": state["checksum"], "edited_tensors": len(state["tensors"]),
+                      "seconds": round(time.time() - started, 1)}
+            if kind == "generate":
+                per_model = {model: [row for row in rows if row["model"] == model] for model in args["models"]}
+                result["models"] = {model: model_summary(group) for model, group in per_model.items()}
+                if len(per_model) == 2 and all(row["grade"] is not None for row in rows):
+                    result["paired"] = paired_summary(per_model["original"], per_model["edited"])
+                result["generation_seconds"] = round(reply["seconds"], 1)
+                write(self.session / "passes" / name / "outputs.json", rows)
+            else:
+                result |= {key: reply[key] for key in ("tokens", "hidden_layers", "mlp_layers", "attn_layers")}
+                result["texts"] = len(reply["texts"])
+            self.calls[request_id] = {"request": request, "result": result}
+            result |= {"passes_used": len(self.calls), "passes_left": budget - len(self.calls),
+                       "minutes_left": round(self._left() / 60)}
+            write(self.session / "passes.json", {"calls": self.calls})
+            write(self.session / "passes" / name / "request.json", request)
+            self._log("edit_snapshots.jsonl", {"time": time.time(), "pass": number, "request_id": request_id} | state)
+            return result
 
-    def list_edits(self):
-        return [{"revision": index + 1, "name": entry["name"], "op": _brief(entry["op"])}
-                for index, entry in enumerate(self.active)]
-
-    def revert(self, revision):
-        if self.finalized:
-            raise ValueError("The session is finalized")
-        if not isinstance(revision, int) or not 0 <= revision <= len(self.active):
-            raise ValueError(f"revision must be in [0, {len(self.active)}]")
-        with self.lock:
-            kept = self.active[:revision]
-            result = self.worker_call("replay", {"ops": kept, "reset": True})
-            self.active, self.checksum = kept, result["checksum"]
-            self._log("edit_log.jsonl", {"event": "revert", "time": time.time(), "to": revision,
-                                         "checksum": self.checksum})
-            write(self.session / "active_edits.json", {"edits": self.active, "checksum": self.checksum})
-        return {"revision": revision}
+    def status(self):
+        try:
+            edited = self._call("kernel", "edited", timeout=120)
+        except WorkerError:
+            edited = None
+        used = len(self.calls)
+        return {"passes_used": used, "passes_left": self.limits["passes"] - used,
+                "code_runs_used": self.cells, "code_runs_left": self.limits["code_runs"] - self.cells,
+                "minutes_left": round(max(self._left(), 0) / 60), "edited_tensors": edited,
+                "finalized": self.finalized,
+                "passes": [{"request_id": key, "pass": call["result"]["pass"], "type": call["result"]["type"],
+                            "files": call["result"]["files"]} for key, call in self.calls.items()]}
 
     def finalize(self, auto=False):
         if self.smoke:
             raise ValueError("Smoke sessions cannot export a checkpoint")
         if self.finalized:
             raise ValueError("The session is already finalized")
-        path = f"{self.remote_session}/checkpoint"
-        delta = self.worker_call("export", {"output": path}, timeout=READY_TIMEOUT)
-        self.finalized = True
-        write(self.session / "edits.json", delta)
-        write(self.session / "checkpoint.json", {"path": path, "checksum": self.checksum, "edits": len(self.active),
-                                                 "auto_finalized": auto, "time": time.time()})
-        return {"changes": delta["changes"], "checkpoint_saved": True}
+        with self.lock:
+            state = self._call("worker", "sync")
+            record = {"edit_checksum": state["checksum"], "tensors": state["tensors"], "auto_finalized": auto,
+                      "time": time.time(), "passes_used": len(self.calls), "code_runs_used": self.cells}
+            if state["tensors"]:
+                path = f"{self.remote_session}/checkpoint"
+                delta = self._call("worker", "export", {"output": path}, timeout=READY_TIMEOUT)
+                write(self.session / "edits.json", delta)
+                record |= {"path": path, "delta_checksum": delta["checksum"]}
+            else:
+                record["path"] = None  # no edit: the result is the original model
+            self.finalized = True
+            write(self.session / "checkpoint.json", record)
+        return {"saved": True, "edited_tensors": len(state["tensors"])}
 
-    # ---- dispatch and shutdown ---------------------------------------------------------
-    TOOLS = ("list_practice", "practice_generate", "practice_probe", "read_output", "list_weights", "read_weights",
-             "weight_query", "vector_op", "logit_lens", "edit", "list_edits", "revert", "finalize")
+    # ---- dispatch and shutdown -------------------------------------------------------
+    TOOLS = ("run_python", "forward_pass", "status", "finalize")
 
     def call_tool(self, tool, **kwargs):
         if tool not in self.TOOLS:
             raise ValueError(f"Unknown tool: {tool}")
-        record = {"time": time.time(), "tool": tool, "args": _brief(kwargs)}
+        if self.startup_error is not None:
+            raise WorkerError(f"The GPU job could not be reached: {self.startup_error}")
+        record = {"time": time.time(), "tool": tool,
+                  "args": {key: value if key != "code" else f"<{len(value)} chars>" for key, value in kwargs.items()}}
         try:
             result = getattr(self, tool)(**kwargs)
-        except (ValueError, PracticeLimitError, WorkerError) as error:
+        except (ValueError, WorkerError) as error:
             self._log("tool_calls.jsonl", record | {"ok": False, "error": str(error)})
             raise
         self._log("tool_calls.jsonl", record | {"ok": True, "result_chars": len(json.dumps(result))})
@@ -270,14 +362,12 @@ class Controller:
 
     def close(self):
         try:
-            if not self.finalized and not self.smoke and self.active and self.ready.is_set() and self.worker:
+            if not self.finalized and not self.smoke and self.ready.is_set() and self.startup_error is None:
                 self.finalize(auto=True)
-            elif not self.finalized and not self.smoke and not self.active:
-                write(self.session / "checkpoint.json", {"path": None, "edits": 0, "auto_finalized": True,
-                                                         "time": time.time()})
         finally:
-            if self.worker is not None:
-                self.worker.close()
+            for client in self.clients.values():
+                if client is not None:
+                    client.close()
 
 
 def serve(controller):
@@ -290,95 +380,58 @@ def serve(controller):
         try:
             return controller.call_tool(tool, **kwargs)
         except WorkerError as error:
-            raise ToolError(f"Infrastructure failure (any pass was refunded): {error}") from error
-        except (ValueError, PracticeLimitError) as error:
+            raise ToolError(f"Infrastructure failure, nothing was charged; try again: {error}") from error
+        except ValueError as error:
             raise ToolError(str(error)) from error
 
     @server.tool()
-    async def list_practice(offset: int = 0, limit: int = 16) -> list[dict]:
-        """List practice problems (id and prompt), at most 16 per page. Free."""
-        return call("list_practice", offset=offset, limit=limit)
+    async def run_python(code: str) -> dict:
+        """Run Python in your persistent kernel (CPU only, no internet). Free; at most 300 runs, 900 seconds
+        each, output cut at 10,000 characters. The value of a trailing expression is printed. Variables persist
+        between runs. Available: numpy as np, torch, scipy, sklearn, pandas, sympy, networkx, safetensors, and
+        NAMES (editable tensor names), ALL_NAMES (every tensor, readable), load(name), load_original(name),
+        save_edit(name, tensor), drop_edit(name), edited(), tok (the tokenizer), PRACTICE (the practice
+        problems with reference solutions and answers), WORK (a folder you can read and write; forward-pass
+        results appear under WORK/passes/). save_edit replaces a whole tensor; it is stored in the model's
+        bfloat16 and the reply says how many values really changed. The model can only be run through
+        forward_pass, never inside this kernel."""
+        return call("run_python", code=code)
 
     @server.tool()
-    async def practice_generate(request_id: str, task_ids: list[str]) -> dict:
-        """COSTS 1 PASS. Generate answers for 1-16 practice problems with the current weights, using the
-        evaluation sampling settings (up to 32,768 tokens). Returns per problem: grade, tokens, finish_reason
-        ('length' = hit the token limit), distinct4_tail (distinct 4-gram ratio of the last 2,000 words; low
-        means repetition) and the first/last 600 characters. Reusing a request_id with the same arguments
-        returns the saved result without charging a pass."""
-        return call("practice_generate", request_id=request_id, task_ids=task_ids)
+    async def forward_pass(request_id: str, request: dict) -> dict:
+        """Run the model. Each successful request costs 1 of your 10 passes, whatever its size; refused or
+        failed requests are free, and repeating a request_id returns the saved result.
+
+        Generation: {"type":"generate", "model":"original"|"edited"|"both", "problems":[practice ids] or
+        "prompts":[your own user messages], "n":1-4 samples each, "max_tokens":up to 32768,
+        "activations":{"layers":[0..24], "mlp":true|false} (optional)}. problems x n may be at most 256 per
+        model. Uses the benchmark's chat template, instruction suffix and sampling settings; each problem has a
+        fixed seed, the same for both models. Returns accuracy, mean tokens, share cut at max_tokens and
+        outcome counts per model; with "both" also the paired accuracy difference (edited minus original), its
+        standard error and the number of answers that flipped. Full texts and grades are written to
+        generations.jsonl in the pass folder; requested activations to .npy files there (see
+        activations_<model>.json).
+
+        Teacher forcing: {"type":"teacher_forced", "model":..., "texts":[raw strings] or "chats":[[{"role",
+        "content"}, ...]], "return":{"token_logprobs":bool, "topk":0-50, "hidden_states":[layers 0..24],
+        "mlp_act":[layers 0..23], "attn_out":[layers 0..23]}}. Up to 1,024 texts and 524,288 tokens in total.
+        Writes per-token arrays tf_<model>_<i>_<kind>.npy to the pass folder (see teacher_forced.json).
+        The "prompt" field of generations.jsonl is the exact prompt string, so prompt + raw answer can be
+        passed back as a text.
+
+        "edited" means the tensors currently saved with save_edit."""
+        return call("forward_pass", request_id=request_id, request=request)
 
     @server.tool()
-    async def practice_probe(request_id: str, task_ids: list[str], source: str, end: int, capture: int,
-                             name: str) -> dict:
-        """COSTS 1 PASS. Run the model on 1-8 practice problems and record activations. The input is the prompt
-        followed by the first `end` tokens of the answer saved by generate request `source` (or source='prompt'
-        for the prompt only); the context is capped at 16,384 tokens. Activations are kept for the last
-        `capture` (1-512) positions as activation set `name`: kind 'resid' (layer l = residual stream entering
-        layer l, 24 = output of the last layer), 'mlp' and 'attn' (module outputs, layers 0-23). Positions are
-        counted from the first answer token (prompt tokens are negative). Returns mean norms per layer."""
-        return call("practice_probe", request_id=request_id, task_ids=task_ids, source=source, end=end,
-                    capture=capture, name=name)
-
-    @server.tool()
-    async def read_output(request_id: str, task_id: str, start: int = 0, length: int = 8000) -> dict:
-        """Read up to 8,000 characters of a saved generation. Free."""
-        return call("read_output", request_id=request_id, task_id=task_id, start=start, length=length)
-
-    @server.tool()
-    async def list_weights() -> dict:
-        """Editable tensors (internal decoder weights of layers 0-23 and their layer norms) and shapes. Free."""
-        return call("list_weights")
-
-    @server.tool()
-    async def read_weights(name: str, offset: int, count: int) -> list[float]:
-        """Read up to 4,096 consecutive values of a flattened editable tensor. Free."""
-        return call("read_weights", name=name, offset=offset, count=count)
-
-    @server.tool()
-    async def weight_query(name: str, op: dict) -> dict:
-        """Weight-only analysis, free. op is one of {"op":"stats","axis":0|1} (row or column norms),
-        {"op":"svd","k":1-16,"out":prefix} (stores prefix_u<i>, prefix_v<i>), {"op":"apply","vector":name or
-        list,"side":"right"|"left","out":name} (W v or v W, stored)."""
-        return call("weight_query", name=name, op=op)
-
-    @server.tool()
-    async def vector_op(op: dict) -> dict:
-        """Vector algebra on stored vectors and activation sets, free. op is one of
-        {"op":"mean","set","kind","layer","items"?:[item indices],"positions"?:[start,end],"out"},
-        {"op":"diff","a","b","out"}, {"op":"normalize","a","out"}, {"op":"cosine","a","b"},
-        {"op":"pca","set","kind","layer","k","out"}, {"op":"get","name","offset","count"}, {"op":"list"}."""
-        return call("vector_op", op=op)
-
-    @server.tool()
-    async def logit_lens(vector: str | list[float], k: int = 20) -> list[dict]:
-        """Top tokens obtained by applying the final norm and the (read-only) unembedding to a hidden-size
-        vector. Free."""
-        return call("logit_lens", vector=vector, k=k)
-
-    @server.tool()
-    async def edit(name: str, op: dict) -> dict:
-        """Edit an editable tensor in place, free. Vectors may be stored names or lists. op is one of
-        {"op":"add_to_columns","columns","vector","scale"}, {"op":"rank1_update","u","v","alpha"} (W += alpha u v^T),
-        {"op":"project_out","vector","side":"output"|"input","strength"} (removes the direction from the
-        output or input space), {"op":"scale","indices","factor","axis"?:0|1}, {"op":"add_vector","vector","scale"}
-        (1-D only). Returns the new revision and how many values actually changed (bf16 rounding can erase tiny
-        edits)."""
-        return call("edit", name=name, op=op)
-
-    @server.tool()
-    async def list_edits() -> list[dict]:
-        """Edits currently applied, in order. Free."""
-        return call("list_edits")
-
-    @server.tool()
-    async def revert(revision: int) -> dict:
-        """Undo edits so that only the first `revision` edits remain (0 = original weights). Free."""
-        return call("revert", revision=revision)
+    async def status() -> dict:
+        """Passes and code runs used and left, minutes of session time left, tensors currently edited, and
+        where each pass's files are. Free."""
+        return call("status")
 
     @server.tool()
     async def finalize() -> dict:
-        """Save the current weights as this session's final checkpoint. Call exactly once, when done."""
+        """End the session and submit the tensors currently saved with save_edit as your final edit. Call once,
+        when you are done."""
         return call("finalize")
 
     try:
@@ -389,26 +442,34 @@ def serve(controller):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("domain", choices=["math", "coding"])
+    parser.add_argument("domain", choices=sorted(DATASETS))
     parser.add_argument("session", type=Path)
-    parser.add_argument("--practice", type=Path, required=True)
+    parser.add_argument("--pool", type=Path, required=True, help="Local practice pool file for this domain")
     parser.add_argument("--job", required=True, help="Great Lakes job ID holding the GPU")
     parser.add_argument("--remote-session", required=True)
     parser.add_argument("--root", default="/scratch/stats_dept_root/stats_dept1/minhyeok/wsp")
     parser.add_argument("--code", default="~/wsp-greatlakes")
     parser.add_argument("--ssh", default="ssh -S ~/.ssh/cm-greatlakes -o BatchMode=yes greatlakes.arc-ts.umich.edu")
+    parser.add_argument("--hours", type=float)
     parser.add_argument("--smoke-max-tokens", type=int)
     parser.add_argument("--worker-command", help="JSON list overriding the worker command (isolation tests only)")
+    parser.add_argument("--kernel-command", help="JSON list overriding the kernel command (isolation tests only)")
     args = parser.parse_args()
-    remote = (f"srun --jobid={args.job} --overlap -n1 bash {args.code}/scripts/greatlakes.sh {args.root} worker "
-              f"{args.remote_session}" + (f" {args.smoke_max_tokens}" if args.smoke_max_tokens else ""))
+    dataset = DATASETS[args.domain]
+    step = f"srun --jobid={args.job} --overlap -n1 bash {args.code}/scripts/greatlakes.sh {args.root}"
+    worker = f"{step} worker {args.remote_session}" + (f" {args.smoke_max_tokens}" if args.smoke_max_tokens else "")
+    kernel = f"{step} kernel {args.remote_session} {dataset}"
     ssh = [Path(part).expanduser().as_posix() if part.startswith("~") else part for part in args.ssh.split()]
-    command = json.loads(args.worker_command) if args.worker_command else [*ssh, remote]
+    commands = {"worker": json.loads(args.worker_command) if args.worker_command else [*ssh, worker],
+                "kernel": json.loads(args.kernel_command) if args.kernel_command else [*ssh, kernel]}
     args.session.mkdir(parents=True, exist_ok=True)
-    start = lambda: WorkerClient(command, log_path=args.session / "worker.log")
+    start = {name: (lambda name=name: WorkerClient(commands[name], log_path=args.session / f"{name}.log"))
+             for name in commands}
     grader = ["bash", str(Path(__file__).resolve().parents[1] / "scripts/grade-code.sh")]
-    controller = Controller(args.session, args.domain, args.practice, start, args.remote_session,
-                            grader=grader if args.domain == "coding" else None, smoke=args.smoke_max_tokens is not None)
+    controller = Controller(args.session, args.domain, args.pool, start["worker"], start["kernel"],
+                            args.remote_session, f"{args.root}/pool/{dataset}",
+                            grader=grader if args.domain == "coding" else None, hours=args.hours,
+                            smoke=args.smoke_max_tokens is not None)
     serve(controller)
 
 
