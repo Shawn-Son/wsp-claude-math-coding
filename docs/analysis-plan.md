@@ -60,6 +60,37 @@ Per session: passes used and what each was (generate or teacher-forced, size, mo
 time, tokens used, number of candidate edits tried (distinct edit-folder checksums at forward passes), and
 whether the final edit was validated on unused practice problems.
 
+## Addition of 2026-12-03: a second evaluation run
+
+Added after the six repeat-1 editing sessions and before any edited checkpoint was evaluated. Nothing above
+is changed. Design: `docs/superpowers/specs/2026-12-03-wsp-evaluation-design.md`.
+
+Every repeat-1 checkpoint is evaluated twice and the baseline once more. Run 1 is the evaluation described
+above (seed 0, the existing baseline). Run 2 uses seed 1000 for the checkpoints and for a new baseline,
+with everything else the same; its runner differs from run 1 only by the seed option (`--seed`), and the
+baseline and checkpoints of run 2 share one runner hash. Order: run 1 coding, run 1 math, run 2 coding with
+its baseline, run 2 math baseline, run 2 math. No evaluation is dropped because of a result; if GPU time
+ends on 12/7, the ones not reached are reported as not run, and a run-2 cell is reported only if both its
+baseline and its checkpoint finished.
+
+- Primary outcome: unchanged, run 1.
+- Replication: the same statistic on run 2 (seed-1000 checkpoint against seed-1000 baseline). An effect is
+  called replicated if the two runs give the same sign and both 95% intervals exclude zero.
+- Pooled estimate (secondary): per-problem score is the mean of the six samples of both runs; same paired
+  bootstrap.
+- Measurement spread: for each checkpoint and for the baseline, the difference in score between the two
+  runs, and the agreement of per-problem scores across runs (Pearson correlation). If editing repeat 2 is
+  run, between-session spread is compared with this.
+- "Where the change comes from" is reported per run and pooled.
+- Independence check of run 2: share of problems where a run-2 sample is identical to a run-1 sample of the
+  same model, reported for both benchmarks.
+
+This repeats the measurement, not the editing. It does not estimate how much an editor's result would vary
+between sessions; only editing repeat 2 does, and it runs after these evaluations if time remains.
+
+The audit verdict and the handling of the early-closing edits were fixed on the same day, before the
+evaluations: `docs/editing-sessions-2026-12-03.md`.
+
 ## Optional, only if GPU time remains
 
 HumanEval+ for the six math checkpoints (cross-domain effect).
