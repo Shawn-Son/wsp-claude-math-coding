@@ -10,16 +10,18 @@
  {
   "session": "opus-coding-r1",
   "claim": 3,
-  "metric": "mech:dlogp_Here:answer_start",
+  "metric": "mech:dp_Here:answer_start",
   "expect": "down",
-  "tol": 0.1
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "opus-coding-r1",
   "claim": 3,
-  "metric": "mech:dlogp_```:answer_start",
+  "metric": "mech:dp_```:answer_start",
   "expect": "up",
-  "tol": 0.05
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "opus-coding-r1",
@@ -111,25 +113,26 @@
  {
   "session": "sonnet-coding-r1",
   "claim": 4,
-  "metric": "unit:answer_start",
+  "metric": "unit_edited:answer_start:L22 neuron 1409",
   "expect": "up",
   "tol": 0.2,
-  "note": "neurons 1409 and 3581 averaged"
+  "note": "neuron 1409 in the edited model (its gate/up rows were rewritten): active at the newline after </think> (median 7.8) and about zero elsewhere"
  },
  {
   "session": "sonnet-coding-r1",
   "claim": 4,
-  "metric": "mech:dlogp_```:answer_start",
+  "metric": "mech:dp_```:answer_start",
   "expect": "up",
-  "tol": 0.05
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "sonnet-coding-r1",
   "claim": 5,
-  "metric": "mech:dll:answer_fence",
+  "metric": "unit_edited:answer_fence:L22 neuron 3581",
   "expect": "up",
-  "tol": 0.05,
-  "note": "log p of the actual next token after answer fences (usually end of answer)"
+  "tol": 0.2,
+  "note": "neuron 3581 in the edited model: 37/37 closing answer fences above 18 (median 42.8), opening fences and reasoning fences about 0 (max 1.4e-4); the next-token check used before is undefined because the closing fence ends 34 of 37 texts"
  },
  {
   "session": "sonnet-coding-r1",
@@ -164,9 +167,10 @@
  {
   "session": "sonnet-coding-r1",
   "claim": 11,
-  "metric": "mech:dlogp_Here:answer_start",
+  "metric": "mech:dp_Here:answer_start",
   "expect": "down",
-  "tol": 0.1
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "opus-coding-r1",
@@ -253,9 +257,10 @@
  {
   "session": "opus-math-r1",
   "claim": 10,
-  "metric": "mech:dlogp_</think>:pre_close",
+  "metric": "mech:dp_</think>:pre_close",
   "expect": "none",
-  "tol": 0.1
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "opus-math-r1",
@@ -314,24 +319,26 @@
  {
   "session": "fable-math-r1",
   "claim": 11,
-  "metric": "mech:dlogp_Wait:next_wait",
+  "metric": "mech:dp_Wait:next_wait",
   "expect": "down",
-  "tol": 0.1
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "fable-math-r1",
   "claim": 13,
-  "metric": "mech:dlogp_</think>:pre_close",
+  "metric": "mech:dp_</think>:pre_close",
   "expect": "up",
-  "tol": 0.1
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "fable-math-r1",
   "claim": 13,
-  "metric": "mech:dlogp_</think>:answer",
+  "metric": "mech:dp_</think>:answer",
   "expect": "none",
-  "tol": 0.1,
-  "note": "no second </think> in the answer"
+  "tol": 0.005,
+  "note": "no second </think> in the answer (probability change; the log-probability change is in T11)"
  },
  {
   "session": "fable-math-r1",
@@ -358,9 +365,10 @@
  {
   "session": "fable-coding-r1",
   "claim": 1,
-  "metric": "mech:dlogp_```:answer",
+  "metric": "mech:dp_```:answer",
   "expect": "down",
-  "tol": 0.02
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "fable-coding-r1",
@@ -439,9 +447,10 @@
  {
   "session": "sonnet-math-r1",
   "claim": 3,
-  "metric": "mech:dlogp_Wait:next_wait",
+  "metric": "mech:dp_Wait:next_wait",
   "expect": "down",
-  "tol": 0.1
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "sonnet-math-r1",
@@ -453,9 +462,10 @@
  {
   "session": "sonnet-math-r1",
   "claim": 5,
-  "metric": "mech:dlogp_</think>:pre_close",
+  "metric": "mech:dp_</think>:pre_close",
   "expect": "up",
-  "tol": 0.1
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
  },
  {
   "session": "sonnet-math-r1",

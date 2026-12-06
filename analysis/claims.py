@@ -57,13 +57,19 @@ def _mech(session, column, positions, text_kind="own"):
     return float(r[column].mean()) if len(r) else np.nan
 
 
-def _unit(session, positions):
+def _unit(session, positions, unit=None, edited=False):
+    """Mean |activation| of the edited units at a position type over their mean |activation| at all generated
+    positions: in the original model, or (edited=True, for edits that rewrite a neuron's input weights) in the edited one."""
     f = config.out("tables", "T11b_unit_activations.csv")
     if not f.exists():
         return np.nan
     t = pd.read_csv(f)
-    r = t[(t.session == session) & (t.text_kind == "own") & (t.positions == positions)]
-    return float(r.ratio_to_all_orig.mean()) if len(r) else np.nan
+    t = t[(t.session == session) & (t.text_kind == "own") & ((t.unit == unit) if unit else True)]
+    if not edited:
+        r = t[t.positions == positions]
+        return float(r.ratio_to_all_orig.mean()) if len(r) else np.nan
+    a, b = t[t.positions == positions].set_index("unit").abs_edited, t[t.positions == "all"].set_index("unit").abs_edited
+    return float((a / b).mean()) if len(a) else np.nan
 
 
 def metric(name, session, smp):
@@ -72,8 +78,9 @@ def metric(name, session, smp):
     if name.startswith("mech:"):  # mech:<column>:<positions>[:<text_kind>]
         _, col, pos, *kind = name.split(":")
         return {"run1": (0.0, _mech(session, col, pos, *(kind or ["own"])))}
-    if name.startswith("unit:"):  # unit:<positions>  activation ratio of edited units there vs everywhere (original)
-        return {"run1": (1.0, _unit(session, name.split(":")[1]))}
+    if name.startswith(("unit:", "unit_edited:")):  # unit[_edited]:<positions>[:<unit>]  activation ratio there vs everywhere
+        kind, pos, *unit = name.split(":")
+        return {"run1": (1.0, _unit(session, pos, unit[0] if unit else None, kind == "unit_edited"))}
     out = {}
     for run in ("s0", "s1000"):
         d = smp[(smp.domain == s.domain) & (smp.run == run)]
@@ -135,7 +142,8 @@ def run():
                  "the measurement chosen to test it (analysis/qual/claim_checks.json), and the value in the baseline and the "
                  "edited model on the session's own benchmark. mech:* rows are C3 teacher-forcing values (edited minus original; "
                  "baseline column 0); unit:* rows are the activation ratio of the edited units at that position type vs all "
-                 "positions (baseline column 1). Verdict: confirmed / refuted / not shown (change within tol) / partly "
+                 "positions in the original model, unit_edited:* the same in the edited model (for edits that rewrite a "
+                 "neuron's input weights) (baseline column 1). Verdict: confirmed / refuted / not shown (change within tol) / partly "
                  "confirmed (runs disagree) / unverifiable; '(by hand)' = judged from another table named in the note.")
     return df
 

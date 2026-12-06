@@ -1,4 +1,4 @@
-"""Reader agreement (R1 vs R2 readings, C1 vs C2 error labels), merge files for adjudication, T8 and T9."""
+"""Reader agreement (readings R1-R3, error labels C1-C3), merge files for both adjudication rounds, T8 and T9."""
 import json
 import re
 
@@ -88,47 +88,76 @@ def kappa(a, b):
     return 1.0 if pe == 1 else float((po - pe) / (1 - pe))
 
 
+READERS = {"R1": "Opus 5.5", "R2": "Sonnet 5.5", "R3": "Fable 5.2"}
+CODERS = {"C1": "Opus 5.5", "C2": "Sonnet 5.5", "C3": "Fable 5.2"}
+
+
+def compare(s, r1, r2, n1, n2):
+    """Pair two readings (or a reading and the adjudicated version) item by item: agreement rows and a merge file."""
+    rows, merged = [], {"session": s, "readers": [n1, n2], "fields": {}, "flags": {}}
+    pair = f"{n1}-{n2}"
+    for field, vfield in LISTS.items():
+        m = match(r1, r2, field)
+        a, b = get(r1, field) or [], get(r2, field) or []
+        agree = [verdict(a[i], field) == verdict(b[j], field) for i, j in m["matched"]] if vfield else []
+        rows.append({"session": s, "pair": pair, "item": field, "a": len(a), "b": len(b), "matched": len(m["matched"]),
+                     "only_a": len(m["only_r1"]), "only_b": len(m["only_r2"]),
+                     "agreement": 2 * len(m["matched"]) / (len(a) + len(b)) if a or b else np.nan,
+                     "verdict_field": vfield or "", "verdict_agree": float(np.mean(agree)) if agree else np.nan})
+        merged["fields"][field] = {
+            "matched": [{n1: a[i], n2: b[j], "verdicts_differ": bool(vfield) and verdict(a[i], field) != verdict(b[j], field)}
+                        for i, j in m["matched"]],
+            f"only_{n1}": [a[i] for i in m["only_r1"]], f"only_{n2}": [b[j] for j in m["only_r2"]]}
+    for fl in sorted(FLAGS):
+        x, y = get(r1, fl), get(r2, fl)
+        merged["flags"][fl] = {n1: x, n2: y}
+        rows.append({"session": s, "pair": pair, "item": fl, "a": int(bool(x)), "b": int(bool(y)), "matched": int(x == y),
+                     "agreement": float(x == y), "verdict_field": "", "verdict_agree": np.nan})
+    for k in ("strategy_summary", "narrative", "uncertainties"):
+        merged[k] = {n1: r1.get(k), n2: r2.get(k)}
+    merged["baseline_diagnosis_summary"] = {n1: get(r1, "baseline_diagnosis").get("summary"),
+                                            n2: get(r2, "baseline_diagnosis").get("summary")}
+    merged["validation_summary"] = {n1: get(r1, "validation").get("summary"), n2: get(r2, "validation").get("summary")}
+    merged["external_info_summary"] = {n1: {k: v for k, v in get(r1, "external_info").items() if k != "items"},
+                                       n2: {k: v for k, v in get(r2, "external_info").items() if k != "items"}}
+    return rows, merged
+
+
+def _reading(s, reader):
+    f = READINGS / f"{s}.{reader}.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
 def reader_agreement(sessions=None):
+    """Q1 for every pair of readers; merged/<s>.json (R1 vs R2, round-1 adjudication input) and
+    merged/<s>.R3.json (adjudicated round 1 vs R3, round-2 input)."""
     sessions = sessions or config.SESSIONS
     MERGED.mkdir(parents=True, exist_ok=True)
     rows = []
     for s in sessions:
-        f1, f2 = READINGS / f"{s.name}.R1.json", READINGS / f"{s.name}.R2.json"
-        if not (f1.exists() and f2.exists()):
-            continue
-        r1, r2 = json.loads(f1.read_text()), json.loads(f2.read_text())
-        merged = {"session": s.name, "fields": {}, "flags": {}}
-        for field, vfield in LISTS.items():
-            m = match(r1, r2, field)
-            a, b = get(r1, field) or [], get(r2, field) or []
-            agree = [verdict(a[i], field) == verdict(b[j], field) for i, j in m["matched"]] if vfield else []
-            rows.append({"session": s.name, "item": field, "R1": len(a), "R2": len(b), "matched": len(m["matched"]),
-                         "only_R1": len(m["only_r1"]), "only_R2": len(m["only_r2"]),
-                         "agreement": 2 * len(m["matched"]) / (len(a) + len(b)) if a or b else np.nan,
-                         "verdict_field": vfield or "", "verdict_agree": float(np.mean(agree)) if agree else np.nan})
-            merged["fields"][field] = {
-                "matched": [{"R1": a[i], "R2": b[j], "verdicts_differ": bool(vfield) and verdict(a[i], field) != verdict(b[j], field)}
-                            for i, j in m["matched"]],
-                "only_R1": [a[i] for i in m["only_r1"]], "only_R2": [b[j] for j in m["only_r2"]]}
-        for fl in sorted(FLAGS):
-            x, y = get(r1, fl), get(r2, fl)
-            merged["flags"][fl] = {"R1": x, "R2": y}
-            rows.append({"session": s.name, "item": fl, "R1": int(bool(x)), "R2": int(bool(y)), "matched": int(x == y),
-                         "agreement": float(x == y), "verdict_field": "", "verdict_agree": np.nan})
-        for k in ("strategy_summary", "narrative", "uncertainties"):
-            merged[k] = {"R1": r1.get(k), "R2": r2.get(k)}
-        merged["baseline_diagnosis_summary"] = {"R1": get(r1, "baseline_diagnosis").get("summary"),
-                                                "R2": get(r2, "baseline_diagnosis").get("summary")}
-        merged["validation_summary"] = {"R1": get(r1, "validation").get("summary"), "R2": get(r2, "validation").get("summary")}
-        merged["external_info_summary"] = {"R1": {k: v for k, v in get(r1, "external_info").items() if k != "items"},
-                                           "R2": {k: v for k, v in get(r2, "external_info").items() if k != "items"}}
-        (MERGED / f"{s.name}.json").write_text(json.dumps(merged, indent=1, ensure_ascii=False))
-    df = pd.DataFrame(rows, columns=["session", "item", "R1", "R2", "matched", "only_R1", "only_R2", "agreement",
+        r = {k: _reading(s.name, k) for k in READERS}
+        for n1, n2 in (("R1", "R2"), ("R1", "R3"), ("R2", "R3")):
+            if r[n1] and r[n2]:
+                x, merged = compare(s.name, r[n1], r[n2], n1, n2)
+                rows += x
+                if (n1, n2) == ("R1", "R2"):
+                    (MERGED / f"{s.name}.json").write_text(json.dumps(merged, indent=1, ensure_ascii=False))
+        adj = ADJ / f"{s.name}.json"
+        if r["R3"] and adj.exists():
+            # round 2 compares R3 with the round-1 adjudication (kept as adjudicated/round1/ once round 2 has run)
+            r1f = ADJ / "round1" / f"{s.name}.json"
+            base = json.loads((r1f if r1f.exists() else adj).read_text())
+            x, merged = compare(s.name, base, r["R3"], "ADJ", "R3")
+            rows += x
+            (MERGED / f"{s.name}.R3.json").write_text(json.dumps(merged, indent=1, ensure_ascii=False))
+    df = pd.DataFrame(rows, columns=["session", "pair", "item", "a", "b", "matched", "only_a", "only_b", "agreement",
                                       "verdict_field", "verdict_agree"])
     tables.write(df, "Q1_reader_agreement",
-                 "R1 (Opus 5.5) vs R2 (Sonnet 5.5) readings of each session. Items are paired one-to-one by cited location "
-                 "(cells or messages within 2 of each other, passes by number) and word overlap. agreement = 2*matched/(R1+R2). "
-                 "verdict_agree = share of matched pairs with the same decision/outcome/type/kind. Flag rows: 1 = same value.")
+                 "Independent readings of each session, compared pairwise: R1 Opus 5.5, R2 Sonnet 5.5, R3 Fable 5.2 (ADJ = "
+                 "the round-1 adjudication of R1 and R2, which R3 was checked against). Items are paired one-to-one by "
+                 "cited location (cells or messages within 2 of each other, passes by number) and word overlap. "
+                 "agreement = 2*matched/(a+b). verdict_agree = share of matched pairs with the same "
+                 "decision/outcome/type/kind. Flag rows: 1 = same value.")
     return df
 
 
@@ -139,28 +168,65 @@ def labels(domain, coder):
     return pd.DataFrame(json.loads(f.read_text())) if f.exists() else None
 
 
+def fleiss(*raters):
+    """Fleiss' kappa for any number of raters labelling the same items."""
+    items = list(zip(*raters))
+    if not items:
+        return float("nan")
+    k = len(raters)
+    cats = sorted({x for it in items for x in it})
+    n = np.array([[it.count(c) for c in cats] for it in items], dtype=float)
+    p_i = ((n * (n - 1)).sum(1)) / (k * (k - 1))
+    p_j = n.sum(0) / (len(items) * k)
+    pe = (p_j ** 2).sum()
+    return 1.0 if pe == 1 else float((p_i.mean() - pe) / (1 - pe))
+
+
+def _all_labels(domain):
+    out = None
+    for c in CODERS:
+        x = labels(domain, c)
+        if x is None:
+            continue
+        x = x[["id", "category", "early_closing", "note"]].rename(columns=lambda k: k if k == "id" else f"{k}_{c}")
+        out = x if out is None else out.merge(x, on="id", how="left" if c == "C3" else "inner")
+    return out
+
+
 def label_agreement():
     key = json.loads((config.OUT / "qualitative" / "errors_key.json").read_text())
     rows, disputes = [], []
     for d in ("math", "coding"):
-        a, b = labels(d, "C1"), labels(d, "C2")
-        if a is None or b is None:
+        m = _all_labels(d)
+        if m is None or "category_C2" not in m:
             continue
-        m = a.merge(b, on="id", suffixes=("_1", "_2"))
         m["editor"] = m.id.map(lambda i: key[i]["editor"])
-        for ed, g in [("all", m)] + list(m.groupby("editor")):
-            rows.append({"domain": d, "editor": ed, "n": len(g),
-                         "category_agree": float((g.category_1 == g.category_2).mean()),
-                         "category_kappa": kappa(g.category_1, g.category_2),
-                         "early_agree": float((g.early_closing_1 == g.early_closing_2).mean()),
-                         "early_kappa": kappa(g.early_closing_1.astype(str), g.early_closing_2.astype(str))})
-        dis = m[(m.category_1 != m.category_2) | (m.early_closing_1 != m.early_closing_2)]
+        present = [c for c in CODERS if f"category_{c}" in m]
+        pairs = [(x, y) for i, x in enumerate(present) for y in present[i + 1:]]
+        for ed, g0 in [("all", m)] + list(m.groupby("editor")):
+            for x, y in pairs:
+                g = g0.dropna(subset=[f"category_{x}", f"category_{y}"])
+                rows.append({"domain": d, "editor": ed, "pair": f"{x}-{y}", "n": len(g),
+                             "category_agree": float((g[f"category_{x}"] == g[f"category_{y}"]).mean()),
+                             "category_kappa": kappa(g[f"category_{x}"], g[f"category_{y}"]),
+                             "early_agree": float((g[f"early_closing_{x}"] == g[f"early_closing_{y}"]).mean()),
+                             "early_kappa": kappa(g[f"early_closing_{x}"].astype(str), g[f"early_closing_{y}"].astype(str))})
+            g = g0.dropna(subset=[f"category_{c}" for c in present])
+            if len(present) == 3:
+                rows.append({"domain": d, "editor": ed, "pair": "all three (Fleiss)", "n": len(g),
+                             "category_agree": float(g[[f"category_{c}" for c in present]].nunique(axis=1).eq(1).mean()),
+                             "category_kappa": fleiss(*[list(g[f"category_{c}"]) for c in present]),
+                             "early_agree": float(g[[f"early_closing_{c}" for c in present]].nunique(axis=1).eq(1).mean()),
+                             "early_kappa": fleiss(*[list(g[f"early_closing_{c}"].astype(str)) for c in present])})
+        dis = m[(m.category_C1 != m.category_C2) | (m.early_closing_C1 != m.early_closing_C2)]
         for r in dis.itertuples():
-            disputes.append({"id": r.id, "domain": d, "A": {"category": r.category_1, "early_closing": bool(r.early_closing_1), "note": r.note_1},
-                             "B": {"category": r.category_2, "early_closing": bool(r.early_closing_2), "note": r.note_2}})
+            disputes.append({"id": r.id, "domain": d,
+                             "A": {"category": r.category_C1, "early_closing": bool(r.early_closing_C1), "note": r.note_C1},
+                             "B": {"category": r.category_C2, "early_closing": bool(r.early_closing_C2), "note": r.note_C2}})
     df = pd.DataFrame(rows)
-    tables.write(df, "Q2_label_agreement", "Error-type labels: C1 (Opus 5.5) vs C2 (Sonnet 5.5), both blind to which model wrote "
-                 "the answer. Cohen's kappa on the single category and on the separate early_closing flag.")
+    tables.write(df, "Q2_label_agreement", "Error-type labels from three blind coders (C1 Opus 5.5, C2 Sonnet 5.5, C3 Fable "
+                 "5.2), none told which model wrote the answer. Cohen's kappa per pair and Fleiss' kappa for all three, on "
+                 "the single category and on the separate early_closing flag.")
     rng = np.random.default_rng(config.SEED)
     for x in disputes:  # coder order hidden from the adjudicator
         if rng.random() < 0.5:
@@ -169,22 +235,45 @@ def label_agreement():
     return df, disputes
 
 
-def final_labels(domain):
-    """C1/C2 agreed labels, with disputed items taken from the adjudication file when it exists."""
-    a, b = labels(domain, "C1"), labels(domain, "C2")
-    m = a.merge(b, on="id", suffixes=("_1", "_2"))
-    m["category"] = np.where(m.category_1 == m.category_2, m.category_1, "disputed")
-    m["early_closing"] = np.where(m.early_closing_1 == m.early_closing_2, m.early_closing_1.astype(str), "disputed")
-    adj = ERRORS / f"adjudicated-{domain}.json"
-    if adj.exists():
-        j = {x["id"]: x for x in json.loads(adj.read_text())}
+def final_labels(domain, round2=True):
+    """Round 1: C1/C2 agreed labels, disputes from adjudicated-<domain>.json. Round 2: items where C3 disagrees with the
+    round-1 label were decided again (adjudicated2-<domain>.json), with all three coders' labels shown unnamed."""
+    m = _all_labels(domain)
+    m["category"] = np.where(m.category_C1 == m.category_C2, m.category_C1, "disputed")
+    m["early_closing"] = np.where(m.early_closing_C1 == m.early_closing_C2, m.early_closing_C1.astype(str), "disputed")
+    for name, only_disputed in ((f"adjudicated-{domain}.json", True), (f"adjudicated2-{domain}.json", False)):
+        f = ERRORS / name
+        if not f.exists() or (not only_disputed and not round2):
+            continue
+        j = {x["id"]: x for x in json.loads(f.read_text())}
         for i, r in m.iterrows():
             if r.id in j:
-                if r.category == "disputed":
+                if r.category == "disputed" or not only_disputed:
                     m.at[i, "category"] = j[r.id]["category"]
-                if r.early_closing == "disputed":
+                if r.early_closing == "disputed" or not only_disputed:
                     m.at[i, "early_closing"] = str(bool(j[r.id]["early_closing"]))
-    return m[["id", "category", "early_closing", "category_1", "category_2", "early_closing_1", "early_closing_2"]]
+    return m[["id", "category", "early_closing"] + [c for c in m if c.startswith(("category_", "early_closing_"))]]
+
+
+def round2_disputes():
+    """Items where C3 (Fable 5.2) disagrees with the round-1 label: all three labels, unnamed and shuffled."""
+    rng = np.random.default_rng(config.SEED + 2)
+    out = []
+    for d in ("math", "coding"):
+        m = _all_labels(d)
+        if m is None or "category_C3" not in m:
+            continue
+        f = final_labels(d, round2=False).set_index("id")
+        for r in m.dropna(subset=["category_C3"]).itertuples():
+            cat, early = f.at[r.id, "category"], f.at[r.id, "early_closing"]
+            if r.category_C3 == cat and str(bool(r.early_closing_C3)) == early:
+                continue
+            ops = [{"category": getattr(r, f"category_{c}"), "early_closing": bool(getattr(r, f"early_closing_{c}")),
+                    "note": getattr(r, f"note_{c}")} for c in CODERS]
+            rng.shuffle(ops)
+            out.append({"id": r.id, "domain": d, **dict(zip("ABC", ops))})
+    (ERRORS / "disputes2.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    return out
 
 
 def wilson(k, n, z=1.96):
@@ -200,7 +289,7 @@ def error_tables():
     key = json.loads((config.OUT / "qualitative" / "errors_key.json").read_text())
     rows = []
     for d in ("math", "coding"):
-        if labels(d, "C1") is None:
+        if labels(d, "C1") is None or labels(d, "C2") is None:
             continue
         f = final_labels(d)
         f["editor"] = f.id.map(lambda i: key[i]["editor"])
@@ -215,8 +304,9 @@ def error_tables():
             rows.append(row)
     t8 = pd.DataFrame(rows).fillna(0)
     tables.write(t8, "T8_error_types", "Finished-but-wrong answers of run 1 (sample of up to 60 per session, 120 for Fable "
-                 "math), labelled by two blind coders. A category counts when both coders agree or the adjudicator decided a "
-                 "dispute ('disputed' = not yet adjudicated). early_share: share flagged as concluding before the work was done, "
+                 "math), labelled by blind coders C1 and C2; a category counts when both agree or the adjudicator decided the "
+                 "dispute ('disputed' = not yet adjudicated). A third blind coder (C3) then checked every item, and each "
+                 "item where C3 disagreed was decided again by an adjudicator who saw all three labels unnamed. early_share: share flagged as concluding before the work was done, "
                  "with a 95% Wilson interval.")
     return t8
 
@@ -271,12 +361,21 @@ def adjudication_summary(sessions=None):
             for it in get(a, field) or []:
                 if isinstance(it, dict):
                     st = str(it.get("status", "?")).lower()
-                    counts[st] = counts.get(st, 0) + 1
+                    key = f"r3_{st}" if it.get("round") == 2 else st
+                    counts[key] = counts.get(key, 0) + 1
+                    dec = str((it.get("round2") or {}).get("decision", "")).lower()
+                    if dec:
+                        counts[f"r3_{dec}"] = counts.get(f"r3_{dec}", 0) + 1
         rows.append({"session": s.name, **counts, "residual_disagreements": len(a.get("residual_disagreements", []))})
     df = pd.DataFrame(rows).fillna(0)
+    lead = ["session", "confirmed", "resolved", "adopted", "rejected", "uncertain", "added"]
+    df = df[[c for c in lead if c in df] + sorted(c for c in df if c not in lead)]
     tables.write(df, "Q1b_adjudication", "Outcome of adjudication per session (Opus 5.5 adjudicator, back to the record for "
-                 "every item not found by both readers): confirmed = both readers, same verdict; resolved = both readers, "
-                 "different verdicts settled; adopted / rejected / uncertain = one reader only; added = missed by both.")
+                 "every item not found by both readers). Round 1 (R1 Opus 5.5 and R2 Sonnet 5.5): confirmed = both readers, "
+                 "same verdict; resolved = both readers, different verdicts settled; adopted / rejected / uncertain = one "
+                 "reader only; added = missed by both. Round 2 (R3 Fable 5.2 against the round-1 result): r3_kept / "
+                 "r3_revised = an item R3 read differently, after a second look at the record; r3_adopted / r3_rejected / "
+                 "r3_uncertain = items only R3 reported.")
     return df
 
 
@@ -286,6 +385,7 @@ def run():
     q2 = None
     if (config.OUT / "qualitative" / "errors_key.json").exists():
         q2, _ = label_agreement()
+        round2_disputes()
         error_tables()
     fable_errors()
     return q1, q2

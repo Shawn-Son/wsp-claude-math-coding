@@ -5,15 +5,16 @@ each been reconstructed and adjudicated from their records. Your job is to compa
 what they looked at, how they localised the problem, what kinds of edits they built, how they validated, and
 where their methods differ, within a domain and within an editor across domains.
 
-Another analyst is doing the same work independently; the two syntheses will be compared field by field.
+Other analysts are doing the same work independently; the syntheses will be compared field by field.
 
 ## What you may read
 
-Only these files: `analysis/out/qualitative/adjudicated/*.json` and `analysis/out/qualitative/sessions/*.md`,
+Only these files: `analysis/out/qualitative/adjudicated/*.json` and `analysis/out/qualitative/sessions/*.md` (the
+six files directly in those folders, not the superseded copies under `round1/`),
 plus `prompts/editor.md` (the brief all editors got) and `analysis/qual/reader_schema.json`. Do not open anything
 else: no benchmark results, no `analysis/out/tables`, no `docs/`, no session records, no other synthesis. Use only
 items whose `status` is confirmed, resolved, adopted or added; treat `uncertain` as uncertain and ignore
-`rejected`.
+`rejected`. Where an item carries `round2` with `decision: revised`, the item as it stands is the current reading.
 
 ## What to write
 
