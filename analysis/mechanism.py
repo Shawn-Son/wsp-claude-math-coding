@@ -17,7 +17,7 @@ from safetensors import safe_open
 from . import anatomy, config, figs, load, tables, text
 
 TARGETS = {"Wait": [13428, 13784], "</think>": [248069], "```": [71093], "Here": [8160, 5514]}
-FLAGS = ("prompt", "reasoning", "answer", "pre_close", "loop", "next_wait", "newline", "after_fence")
+FLAGS = ("prompt", "reasoning", "answer", "answer_start", "answer_fence", "pre_close", "loop", "next_wait", "newline", "after_fence")
 MAX_UNITS = 64
 CHUNK = 1024
 
@@ -45,6 +45,7 @@ def _flags(ids, offsets, gen_start_char, raw, closing_char, loop_char):
         f["reasoning"] = gen & (rel < closing_char)
         close_tok = int(np.argmax(gen & (rel >= closing_char)))
         f["pre_close"][max(0, close_tok - 64):close_tok] = True
+        f["answer_start"][close_tok:close_tok + 4] = True
     else:
         f["reasoning"] = gen
     if loop_char >= 0:
@@ -54,6 +55,7 @@ def _flags(ids, offsets, gen_start_char, raw, closing_char, loop_char):
     f["newline"] = gen & np.array(["\n" in p for p in pieces])
     fence = np.array(["```" in p for p in pieces])
     f["after_fence"] = gen & np.roll(fence, 1) & ~np.isin(np.arange(n), [0])
+    f["answer_fence"] = f["answer"] & fence
     del nxt
     return f
 
@@ -265,6 +267,7 @@ def summarize(results, sessions):
             masks = {"all": gen} | {k: r["flags"][k] & gen for k in FLAGS if k != "prompt"}
             masks["other_positions"] = gen & ~(r["flags"]["loop"] | r["flags"]["pre_close"] | r["flags"]["next_wait"]
                                               | r["flags"]["newline"] | r["flags"]["after_fence"] | r["flags"]["answer"])
+            masks["reasoning_fence"] = r["flags"]["after_fence"] & r["flags"]["reasoning"]
             for k, m in masks.items():
                 if not m.any():
                     continue
@@ -293,7 +296,9 @@ def tables_from(per_text, per_unit):
                  "window and, when the end of thinking or the loop lies later, a tail window: prompt + the stretch around it) and of plain practice-problem statements. kl = mean KL(original||edited) per position; dll = mean change in "
                  "log p(actual next token); dlogp_X = change in log-probability of token group X. Means are over texts of per-text means. "
                  "positions: next_wait = the next token is 'Wait'; pre_close = 64 tokens before </think>; loop = inside the verbatim "
-                 "loop at the end; after_fence = first token after a ``` token.")
+                 "loop at the end; after_fence = first token after a ``` token; answer_start = the 4 tokens from </think> on; answer_fence = "
+                 "``` tokens after </think> (the next token there is often the end of the answer); reasoning_fence = after_fence inside "
+                 "the reasoning.")
     u = per_unit.copy()
     u["text_domain"] = np.where(u.text_kind == "plain", "plain", u.text_domain)
     tu = u.groupby(["session", "unit", "text_kind", "text_domain", "positions"]).agg(
@@ -331,9 +336,21 @@ def profile(results, sessions, bins=256):
     figs.save(fig, "F6_kl_profile")
 
 
+def refresh_flags(results, n_problems, window):
+    texts = {(t["domain"], t["id"], t["part"]): t["flags"] for d in ("math", "coding")
+             for t in baseline_texts(d, n_problems, window)}
+    for r in results:
+        f = texts.get((r["domain"], r["id"], r["part"]))
+        if f is not None:
+            r["flags"] = f
+        else:
+            r["flags"] = {k: r["flags"].get(k, np.zeros(r["n"], bool)) for k in FLAGS}
+    return results
+
+
 def run(n_problems=40, window=4096, sessions=None):
     sessions = sessions or config.SESSIONS
-    results = collect(n_problems, window, sessions)
+    results = refresh_flags(collect(n_problems, window, sessions), n_problems, window)
     per_text, per_unit = summarize(results, sessions)
     per_text.to_csv(config.out("data", "mechanism_per_text.csv"), index=False)
     t11, tu = tables_from(per_text, per_unit)
