@@ -75,7 +75,7 @@ denominators are 1,500 for MATH-500 and 492 for HumanEval+.
 
 ## 3. Editing sessions
 
-Protocol: [`design/2026-12-01-editing-protocol.md`](design/2026-12-01-editing-protocol.md). The editor is a
+Method: [`method.md`](method.md). The editor is a
 headless Claude Code session (`--effort max`) whose only tools come from `wsp.controller`, an MCP server on
 the Mac: `run_python`, `forward_pass`, `status` and `finalize`. Limits are in `protocol.json` under
 `editor`.

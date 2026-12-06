@@ -1,7 +1,7 @@
 # Analysis plan (fixed before the first scored editing session)
 
 This file is committed and pushed before any scored session starts; the commit time is the registration.
-Protocol: `docs/design/2026-12-01-editing-protocol.md`.
+Protocol: `docs/method.md`.
 
 ## Design
 
@@ -63,7 +63,7 @@ whether the final edit was validated on unused practice problems.
 ## Addition of 2026-12-03: a second evaluation run
 
 Added after the six repeat-1 editing sessions and before any edited checkpoint was evaluated. Nothing above
-is changed. Design: `docs/design/2026-12-03-evaluation.md`.
+is changed.
 
 Every repeat-1 checkpoint is evaluated twice and the baseline once more. Run 1 is the evaluation described
 above (seed 0, the existing baseline). Run 2 uses seed 1000 for the checkpoints and for a new baseline,
@@ -98,7 +98,7 @@ HumanEval+ for the six math checkpoints (cross-domain effect).
 ## Addition of 2026-12-05: exploratory analyses
 
 Added after all fourteen evaluations had been seen. Nothing above is changed; everything in this section is
-exploratory and is labelled so in the report. Design: `docs/design/2026-12-05-analysis.md`.
+exploratory and is labelled so in the report.
 
 - Answer states: "finished" is `finish_reason == "stop"`. A cut answer is split into cut while thinking (no
   `</think>`) and cut while answering (`</think>` reached, the answer then hit the token limit). The grader
@@ -109,7 +109,8 @@ exploratory and is labelled so in the report. Design: `docs/design/2026-12-05-an
 - Marker words ("Wait", "Alternatively", "Let me check", "Hmm") and, for code, fence and "Here" openers, code
   block count and prose length.
 - Error types read by two blinded readers on finished wrong answers (seed-0 stratified samples: 60 per
-  editor and domain, 120 for Fable math), with Cohen's kappa; the "early closing" rule is in the design.
+  editor and domain, 120 for Fable math), with Cohen's kappa; whether the thinking closed early is a
+  separate flag set by the same readers.
 - Paired before/after examples chosen at random (seed 0) by transition category.
 - Editors' claims checked against benchmark outputs and, by teacher forcing on the Mac, against the edited
   units' activations, target-token logits, per-position KL, and KL on other-domain and plain text.
