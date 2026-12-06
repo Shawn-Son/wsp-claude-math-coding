@@ -500,5 +500,89 @@
   "expect": "manual",
   "verdict": "unverifiable",
   "note": "line-opener rates not measured on benchmark outputs"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 14,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "added in round 2. MATH-500 baseline: 7.5% / 6.7% of answers finish (run 1 / run 2) and every finished answer is correct (100% / 100%), T4/T5"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 16,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "partly confirmed",
+  "note": "added in round 2. On MATH-500 the edited model's 39 finished-wrong answers are problems the baseline never finished (92%) and almost never solved (2.6%), T9; 'no copy damage' is not measured by any label (T8 has no such category)"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 14,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "added in round 2. Needs a run with the presence penalty changed; none exists"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 15,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "added in round 2. MBPP-format practice outputs only; the benchmark prompt format differs"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 16,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "added in round 2. About same-seed practice generations; the benchmark runs give no same-seed pair of edited and original outputs to compare token by token"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 17,
+  "metric": "no_code_share",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "added in round 2"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 17,
+  "metric": "syntax_error_share",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "added in round 2"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 18,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "added in round 2. T12: only layers.23.mlp gate_proj, up_proj and down_proj change, in neurons 3311 and 3468"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 19,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "added in round 2. The detector read-outs were not recomputed; C3 records only the two neurons' activations"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 18,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "added in round 2. MATH-500 run 1, text just before </think>: baseline 114 closes, all after a single newline; Fable 1,323 closes, 1,060 after a newline, 171 (13%) after a paragraph break, 92 (7%) with no line break before it"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 19,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "added in round 2. MATH-500 baseline: 92.5% / 93.3% of answers cut (run 1 / run 2), every finished answer correct; the finishing term carries +54.2 of Fable's +46.5-point gain (T4)"
  }
 ]

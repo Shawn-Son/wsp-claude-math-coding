@@ -1,0 +1,9 @@
+field,agree,agree_S1_S2
+candidates_built,0.8333333333333334,0.8333333333333334
+diagnosis_tag,1.0,1.0
+edit_type_tag,0.6666666666666666,0.6666666666666666
+instruments,0.5,0.5
+passes_on_diagnosis,0.6666666666666666,0.6666666666666666
+passes_on_validation,0.0,0.0
+side_effects_checked,1.0,1.0
+validation_tag,1.0,1.0
