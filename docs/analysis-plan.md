@@ -94,3 +94,28 @@ evaluations: `docs/editing-sessions-2026-12-03.md`.
 ## Optional, only if GPU time remains
 
 HumanEval+ for the six math checkpoints (cross-domain effect).
+
+## Addition of 2026-12-05: exploratory analyses
+
+Added after all fourteen evaluations had been seen. Nothing above is changed; everything in this section is
+exploratory and is labelled so in the report. Design: `docs/superpowers/specs/2026-12-05-wsp-analysis-design.md`.
+
+- Answer states: "finished" is `finish_reason == "stop"`. A cut answer is split into cut while thinking (no
+  `</think>`) and cut while answering (`</think>` reached, the answer then hit the token limit). The grader
+  still extracts an answer from the latter, so accuracy = finished share × accuracy among finished + share
+  of cut answers graded correct.
+- Minimum detectable effect per domain (normal approximation, alpha 0.05, power 0.8).
+- Loops: verbatim repetition at the end of a cut answer (period and onset), for baseline and edited models.
+- Marker words ("Wait", "Alternatively", "Let me check", "Hmm") and, for code, fence and "Here" openers, code
+  block count and prose length.
+- Error types read by two blinded readers on finished wrong answers (seed-0 stratified samples: 60 per
+  editor and domain, 120 for Fable math), with Cohen's kappa; the "early closing" rule is in the design.
+- Paired before/after examples chosen at random (seed 0) by transition category.
+- Editors' claims checked against benchmark outputs and, by teacher forcing on the Mac, against the edited
+  units' activations, target-token logits, per-position KL, and KL on other-domain and plain text.
+- Logit-lens readout of each edit's leading output direction; cosine of output directions across all
+  edits in residual-stream space.
+- Session reconstructions by two independent readers (results withheld), citation checking, adjudication,
+  and two independent cross-session syntheses.
+- Gain per dollar and per hour; comparison with prior work; behavioural convergence between editors
+  (per-problem agreement against run-to-run agreement).

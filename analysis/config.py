@@ -1,0 +1,70 @@
+"""Paths and the session list. Add a repeat-2 session by adding one line to analysis/sessions.json."""
+import json
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "analysis" / "out"
+RUNS = ROOT / "runs"
+SESSIONS_FILE = Path(os.environ.get("WSP_SESSIONS", ROOT / "analysis" / "sessions.json"))
+
+DOMAINS = ("math", "coding")
+DATASET = {"math": "math500", "coding": "humaneval"}
+RUN_SEEDS = {"s0": 0, "s1000": 1000}
+RUN_LABEL = {"s0": "run1", "s1000": "run2"}
+EDITORS = ("sonnet", "opus", "fable")
+BASELINES = {
+    ("math", "s0"): RUNS / "baseline-a40" / "math500",
+    ("coding", "s0"): RUNS / "baseline-a40" / "humaneval",
+    ("math", "s1000"): RUNS / "eval" / "s1000" / "baseline-math500",
+    ("coding", "s1000"): RUNS / "eval" / "s1000" / "baseline-humaneval",
+}
+BASE_MODEL_REVISION = "2fc06364715b967f1860aea9cf38778875588b17"
+BOOT_REPS = 10_000
+SEED = 0
+
+
+@dataclass(frozen=True)
+class Session:
+    name: str
+    editor: str
+    domain: str
+    repeat: int
+    eval: dict = field(default_factory=dict, hash=False, compare=False)
+
+    @property
+    def record(self) -> Path:
+        return RUNS / "editing" / self.name
+
+    @property
+    def checkpoint(self) -> Path:
+        return RUNS / "checkpoints" / self.name / "checkpoint"
+
+
+def _path(value):
+    if not value:
+        return None
+    p = Path(value)
+    p = p if p.is_absolute() else ROOT / p
+    return p if (p / "grades" / "summary.json").exists() else None
+
+
+def load_sessions(path=None):
+    rows = json.loads(Path(path or SESSIONS_FILE).read_text())
+    return [Session(r["name"], r["editor"], r["domain"], int(r["repeat"]),
+                    {k: _path(r.get("eval", {}).get(k)) for k in RUN_SEEDS}) for r in rows]
+
+
+SESSIONS = load_sessions()
+
+
+def base_model_dir() -> Path:
+    hub = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface")) / "hub"
+    return hub / "models--Qwen--Qwen3.5-0.8B" / "snapshots" / BASE_MODEL_REVISION
+
+
+def out(*parts) -> Path:
+    p = OUT.joinpath(*parts)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p
