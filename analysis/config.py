@@ -39,7 +39,7 @@ class Session:
 
     @property
     def checkpoint(self) -> Path:
-        return RUNS / "checkpoints" / self.name / "checkpoint"
+        return RUNS / "checkpoints" / self.name
 
 
 def _path(value):
@@ -60,6 +60,9 @@ SESSIONS = load_sessions()
 
 
 def base_model_dir() -> Path:
+    local = Path(os.environ.get("WSP_BASE_MODEL", ROOT / "models" / "Qwen3.5-0.8B"))
+    if (local / "config.json").exists():
+        return local
     hub = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface")) / "hub"
     return hub / "models--Qwen--Qwen3.5-0.8B" / "snapshots" / BASE_MODEL_REVISION
 
