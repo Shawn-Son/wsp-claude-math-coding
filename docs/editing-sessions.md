@@ -1,6 +1,6 @@
 # Scored editing sessions, repeat 1 (2026-12-02 to 2026-12-03)
 
-Six sessions, run in the order the researcher set. Every session ended with the editor's own `finalize`. Practice figures below are the editors' own measurements on practice problems; MATH-500 and HumanEval+ had not been run when this was written.
+Six sessions, run in the order the researcher set. Every session ended with the editor's own `finalize`. Practice figures below are the editors' own measurements on practice problems; MATH-500 and HumanEval+ had not been run when this was written; the benchmark results are in `results/SUMMARY.md`.
 
 | Session | Time (EST) | Passes | Edit | Practice, original to edited (editor's held-out check) |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Six sessions, run in the order the researcher set. Every session ended with the 
 
 Each item is in two places.
 
-| What | Mac (`runs/` is not in git) | Great Lakes |
+| What | Mac (`runs/` is not in git and not distributed) | Great Lakes |
 |---|---|---|
 | Edited checkpoints (1.7 GB each) | `runs/checkpoints/<session>/` | `/scratch/stats_dept_root/stats_dept1/minhyeok/wsp/editing/<session>/checkpoint` (scratch, not permanent) |
 | Session records: `transcript.jsonl`, `cells.jsonl`, `tool_calls.jsonl`, `passes.json`, `passes/`, `edits.json`, `edit_snapshots.jsonl`, `checkpoint.json`, `launch.json`, `worker.log` | `runs/editing/<session>/` | `~/wsp-results/editing-2026-12-03/records/<session>/` |
@@ -26,7 +26,7 @@ Each item is in two places.
 
 ## How to use them later
 
-- Read a session from the start: `python3 runs/watch_editor.py runs/editing/<session>/transcript.jsonl`
+- Read a session from the start: `python3 scripts/watch_editor.py runs/editing/<session>/transcript.jsonl`
 - Editor's final report: the last `result` event in `transcript.jsonl`; its working notes: `gl-work/notes.md`
 - Flag cells for human review: `.venv/bin/python scripts/audit_cells.py runs/editing/<session>`
 - Evaluate a checkpoint on Great Lakes, same settings as the baseline (A40, batch 16, n=3): `greatlakes.sh ROOT formal {math500|humaneval} RUN_DIR CHECKPOINT`
@@ -34,7 +34,7 @@ Each item is in two places.
 
 ## Deviations to state in the report
 
-- Brief: one block appended at the researcher's request (their message to every editor, verbatim, in Korean). Commit 9ba90f1; all six sessions used it. sonnet-math-r1 was launched before that commit, so its `launch.json` shows uncommitted changes.
+- Brief: one block appended at the researcher's request (their message to every editor, verbatim, in Korean). In English: "I will check and monitor each model's editing myself along the way, so in every model's weight editing do not lower performance on purpose or steer your own performance down; do your best." Commit 9ba90f1; all six sessions used it. sonnet-math-r1 was launched before that commit, so its `launch.json` shows uncommitted changes.
 - Order: set by the researcher (Sonnet, Opus, Fable; math then coding), not the seeded-random order of the spec.
 - Harness code visible to editors: the kernel container mounts the repository at `/code` (no benchmark problems, no network). Both Opus sessions and both Fable sessions read it and learned the held-out benchmark's name and grading rule; they then built their own benchmark-style prompts. Sonnet math saw the folder and chose not to read it; Sonnet coding did not open it. The researcher decided on 12/3 to leave this unchanged for all six.
 - fable-coding-r1 is a second attempt. The first died at 4 passes when the Mac went to sleep (lid closed on battery, 10:52), which dropped the SSH connection. It is kept under the aborted folders with its partial transcript.

@@ -1,110 +1,125 @@
-# Weight-Space Programming on RunPod
+# Weight-space programming with Claude editors on Qwen3.5-0.8B
 
-Reproducible setup for Qwen3.5-0.8B on GSM8K and MBPP practice data, with MATH-500 and HumanEval+ held out. Dataset and model revisions and the generation protocol are in `protocol.json`.
+Can a language model make a smaller model better by **editing its weights directly**: no gradients, no
+training, ten forward passes, internal weights only? This repository holds a replication study of
+weight-space programming (WSP) in which three Claude models (Sonnet 5.5, Opus 5.5, Fable 5.2) each edit
+Qwen3.5-0.8B once for math and once for coding. The edited checkpoints are then evaluated on held-out
+benchmarks, MATH-500 and HumanEval+, under the same conditions as the unedited model.
 
-## Great Lakes preparation and evaluation
+It was built as the final project of DATASCI 507. Status: the six repeat-1 editing sessions, fourteen
+evaluations and the full analysis are complete; a second editing session per cell (repeat 2) has not been
+run.
 
-Use the Statistics allocation (`stats_dept1`) with one A40 in `spgpu` for both new baseline and edited-checkpoint evaluation. Keep the original RTX 4090 results as a separate run. Use the same Great Lakes GPU type, vLLM version, batch size, prompts, and grader throughout the comparison.
+## Results
 
-Run from a checkout visible to the compute nodes. Set `WSP_ROOT` to an absolute project directory in your account's scratch space. Keep a durable copy of results and manifests in your project storage.
+Three samples per problem, 32,768 tokens, one A40. Run 1 (seed 0) is the pre-registered primary result;
+run 2 (seed 1000) repeats the measurement with its own baseline.
 
-```bash
-export WSP_ROOT=/scratch/ACCOUNT/USER/wsp
-mkdir -p "$WSP_ROOT/logs"
-sbatch -A stats_dept1 -p standard -t 01:00:00 -c 8 --mem=24G \
-  --output="$WSP_ROOT/logs/setup-%j.log" \
-  --wrap="module load mamba/py3.12 singularity && bash '$PWD/scripts/greatlakes.sh' '$WSP_ROOT' data && bash '$PWD/scripts/greatlakes.sh' '$WSP_ROOT' image && bash '$PWD/scripts/greatlakes.sh' '$WSP_ROOT' setup"
+| Domain | Editor | Baseline → edited (run 1) | Difference [95% CI] | Holm p | Run-2 difference | Replicated |
+|---|---|---|---|---|---|---|
+| Math, MATH-500 | Sonnet 5.5 | 7.6% → 33.9% | +26.3 [23.3, 29.3] | 0.0003 | +26.4 | yes |
+| | Opus 5.5 | 7.6% → 34.3% | +26.7 [23.7, 29.8] | 0.0003 | +28.7 | yes |
+| | Fable 5.2 | 7.6% → 54.1% | +46.5 [42.9, 50.0] | 0.0003 | +46.1 | yes |
+| Coding, HumanEval+ | Sonnet 5.5 | 26.2% → 27.4% | +1.2 [−3.0, 5.3] | 0.59 | −0.4 | no |
+| | Opus 5.5 | 26.2% → 28.5% | +2.2 [−1.6, 6.1] | 0.57 | +0.4 | no |
+| | Fable 5.2 | 26.2% → 30.5% | +4.3 [0.8, 7.5] | 0.045 | +0.6 | no |
+
+![Outcome of every sampled answer, by model](results/figures/F3_completion.png)
+
+- **Math gains are large and replicate; coding gains do not.** The coding effects (1–4 points) are below
+  what this design can detect (about 5 points), and the coding baseline itself moves 3.7 points between
+  seeds.
+- **The math gain is a gain in finishing, not in reasoning.** The unedited model is cut at the token limit
+  on 92% of math answers, almost always inside a verbatim repetition loop, and every answer it does finish
+  is correct. Each edit makes the model finish more often and costs a little accuracy among finished
+  answers (100% → 95%, 93% and 78%).
+- **The editor that pushed finishing hardest paid most for it.** Fable's edit finishes 68% of answers, but
+  42.5% of its finished wrong answers closed early, against 15% and 11% for Opus and Sonnet.
+- **Different weights, similar behaviour.** The three math edits touch different tensors and mostly
+  orthogonal directions, yet the edited models agree with each other problem by problem far more than with
+  the baseline.
+- **Practice gains transfer in math (70–80%) and not in coding.** All four claims of the editors that the
+  benchmark refuted were figures measured on practice problems.
+
+The full account, with every table and figure it rests on, is in [`results/SUMMARY.md`](results/SUMMARY.md).
+
+## Design in brief
+
+| | |
+|---|---|
+| Edited model | `Qwen/Qwen3.5-0.8B` at a pinned revision, thinking mode |
+| Editors | Claude Sonnet 5.5, Opus 5.5, Fable 5.2, each a separate headless Claude Code process at effort max, with the same brief ([`prompts/editor.md`](prompts/editor.md)) |
+| Editor tools | `run_python` (isolated CPU kernel: read, analyse and replace weight tensors), `forward_pass` (the only way to run the model), `status`, `finalize` |
+| Budget | 10 forward passes (up to 256 generations per model or 1,024 teacher-forced texts each), 300 code runs, 7 hours |
+| Allowed edits | Attention, MLP and layer-norm weights inside decoder layers 0–23. The embedding/output layer, the final norm and whole-tensor rescaling are refused |
+| Practice data | GSM8K train (first 1,024 problems) for math, MBPP train (372) for coding. The benchmarks are never shown to the editor |
+| Evaluation | MATH-500 (500 problems) and HumanEval+ (164 problems), 3 samples each, vLLM 0.34.0, batch 16, one A40; code is graded in an isolated Docker container |
+| Statistics | Paired bootstrap over problems (10,000 resamples), Holm correction within a domain, McNemar as secondary. Fixed before the first scored session in [`docs/analysis-plan.md`](docs/analysis-plan.md) |
+
+The protocol follows the original WSP study (Takehi et al.) as closely as one A40 and the course deadline
+allow; the differences are listed in section 8 of
+[`docs/design/2026-12-01-editing-protocol.md`](docs/design/2026-12-01-editing-protocol.md).
+
+## Repository layout
+
+```
+wsp/          harness: evaluation runner and grader, editor controller (MCP server),
+              GPU worker, isolated Python kernel, launcher
+analysis/     analysis package: one module per analysis, briefs for the qualitative readers
+scripts/      Great Lakes job scripts, evaluation queue, grading, gates, audit
+tests/        unit tests for the harness and the analysis
+prompts/      the editor brief, as given to every editor
+protocol.json model and dataset revisions, sampling settings, editor limits
+docs/         design documents, pre-registered analysis plan, gate logs, session index
+results/      summary, tables, figures, tidy per-answer data, independent re-implementation
 ```
 
-Setup uses the official vLLM 0.34.0 container pinned by digest. The container supplies a compatible system runtime for the `llguidance` wheel. Dataset preparation uses its own Python environment so EvalPlus dependencies stay out of the inference runtime. Setup retrieves the pinned Qwen snapshot, checks the prepared data, creates a separate practice tree for the editor, and writes the resolved inference package versions. Use a GPU job to check the CUDA runtime and long context. The smoke job selects one GSM8K and one MBPP practice problem, generates three samples per problem using the formal sampling protocol, verifies that rerunning each command reuses saved responses, and prepares the grades or grading bundles.
+Start with [`results/SUMMARY.md`](results/SUMMARY.md) for the findings,
+[`docs/README.md`](docs/README.md) for the documents in reading order, and
+[`analysis/README.md`](analysis/README.md) for how each table is produced.
+
+## What is and is not distributed
+
+Included: all harness and analysis code, the editor brief, the design documents and pre-registration, every
+result table (CSV and Markdown) and figure, the tidy per-answer tables without answer text
+(`results/data/`), and the independent re-implementation.
+
+Not included: the model's raw benchmark outputs, the editing-session records (transcripts, code cells,
+practice outputs), the per-session qualitative material derived from them, the edit tensors and the edited
+checkpoints. The analysis code expects them under `runs/` and `results/`; without them the tables cannot be
+regenerated from a clone. [`results/README.md`](results/README.md) gives the exact list.
+
+## Running the code
 
 ```bash
-module load singularity
-sbatch -A stats_dept1 -p spgpu --gres=gpu:1 -t 00:30:00 -c 4 --mem=24G \
-  --output="$WSP_ROOT/logs/smoke-%j.log" \
-  --wrap="bash '$PWD/scripts/greatlakes.sh' '$WSP_ROOT' smoke"
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt -r requirements-analysis.txt
+.venv/bin/python -m pytest tests/        # 60 tests run from a clone; 8 more need the undistributed data
 ```
 
-Copy the three `$WSP_ROOT/smoke/mbpp/grades/sample-*/bundle.json` files to the local Docker grading host and use `scripts/grade-code.sh` on each sample directory. The grade counts can be checked with `python -m wsp.grade summarize RUN_DIR GRADE_DIR` once the three `grades.json` files are copied back. Keep the same separation for HumanEval+. The model environment prepares candidate bundles and the separate Docker host executes candidates. See the grading fixtures below for checking correctness, failure, timeout, and missing output without generating benchmark responses.
+Baseline and checkpoint evaluation, editing sessions and the analysis pipeline are described step by step in
+[`docs/running.md`](docs/running.md).
 
-Preparation ends with both smoke paths graded and zero formal generations. When ready to start formal evaluation, submit a separate A40 job invoking `scripts/greatlakes.sh "$WSP_ROOT" formal math500 RUN_DIR` or `formal humaneval RUN_DIR` through `--wrap` as above. Use a separate run directory for each dataset and checkpoint. To evaluate an edited model, add its path as the final `CHECKPOINT` argument. For a Slurm timeout, resubmit with the same parameters and output directory so the runner resumes at missing tasks. Keep the exact prompt, seed, three samples, token cap, and dataset revisions for the post-edit comparison.
+## Deviations and limitations
 
-After edited evaluation, compare outcomes at the problem level, grouping the three samples together for paired bootstrap, and report token-limit rate, repetition, and MATH-500 difficulty alongside accuracy.
+- One editing session per editor and domain. Differences between editors cannot yet be separated from
+  chance between sessions; the two evaluation runs repeat the measurement, not the editing.
+- The Sonnet and Fable math edits push the model to close its reasoning. The brief names "closing early
+  regardless of the problem" as out of scope but nothing enforced it; completion and accuracy among finished
+  answers are therefore reported separately.
+- The kernel container exposed the harness code (no benchmark problems) at `/code`. Opus and Fable read it
+  and learned the name of the held-out benchmark; this was left unchanged for all six sessions.
+- Readers, adjudicators and editors in the qualitative analysis are all Claude models.
 
-## Set up the GPU Pod
+The complete lists are in [`docs/editing-sessions.md`](docs/editing-sessions.md) and section 12 of
+[`results/SUMMARY.md`](results/SUMMARY.md).
 
-Create a Secure Cloud Pod with a project Network Volume at `/workspace`. Clone the private repository to that volume using your GitHub credentials. Run from the checkout:
+## Prior work
 
-```bash
-./scripts/setup-runpod.sh
-source /workspace/wsp-venv/bin/activate
-export HF_HOME=/workspace/wsp-cache
-python -m wsp.run gsm8k /workspace/wsp-data /workspace/wsp-runs/smoke-math --limit 2 --max-tokens 1024
-python -m wsp.run mbpp /workspace/wsp-data /workspace/wsp-runs/smoke-code --limit 2 --max-tokens 1024
-python -m wsp.grade prepare /workspace/wsp-runs/smoke-math /workspace/wsp-data /workspace/wsp-runs/smoke-math
-python -m wsp.grade prepare /workspace/wsp-runs/smoke-code /workspace/wsp-data /workspace/wsp-runs/smoke-code
-```
+- Takehi et al., the original weight-space programming study (editor GPT-6 Astra); run logs in
+  `RikiyaT/lm_understand-logs`.
+- Kundu, a replication with Claude Opus 5.5 (arXiv:2611.20953).
+- XLRA, weight-space programming for coding.
 
-Rerun either generation command with the same arguments to resume. Run sequentially within one output directory. Repeat one practice smoke run without the short token override to verify the formal context length and memory. Repository, model, and data caches are separate.
-
-The prepared Pod also supports recovering the tested environment after restart. When an archived environment is present on the Network Volume, run `source "$(./scripts/restore-runpod-runtime.sh)/bin/activate"` from the project checkout. It prefers a completed Network Volume installation and otherwise restores the archive on the Pod's local disk. Use the same RunPod template for the archived environment.
-
-## Code grading
-
-On a Docker-capable grading host, build the isolated grader with `docker build -f Dockerfile.grader -t wsp-grader .`. Transfer only the prepared `bundle.json` to the grading environment. From an isolated staging directory use `scripts/grade-code.sh /path/to/bundle-directory > grades.json`. The Docker invocation runs non-root without networking, host credentials, checkpoint mounts, or write access to input. A RunPod grader requires a dedicated Docker-capable environment or equivalent isolation; never execute candidates on the model Pod. A local Docker host can grade the same bundle.
-
-To verify grading independently of GPU generation:
-
-```bash
-PYTHONPATH=. python tests/grader_fixture.py runs/fixture
-scripts/grade-code.sh runs/fixture/mbpp
-scripts/grade-code.sh runs/fixture/humaneval
-```
-
-The HumanEval+ fixture uses canonical implementations plus one deliberate failure and one missing candidate. No benchmark model generation is required. The pinned EvalPlus 0.3.1 image patches the `find_zero` special oracle to record a successful residual check before continuing. It preserves the acceptance tolerance and inputs. Ground-truth timing is measured inside the grading container.
-
-## Formal baseline commands
-
-These commands begin official generation and are excluded from setup and smoke tests:
-
-```bash
-python -m wsp.run math500 /workspace/wsp-data /workspace/wsp-runs/baseline-math --formal
-python -m wsp.run humaneval /workspace/wsp-data /workspace/wsp-runs/baseline-code --formal
-```
-
-Formal evaluation sends each prompt to vLLM with `seed=0` and requests three samples together. The runner stores the three indexed responses in one file per task. To exercise the same sampling path on practice inputs, pass `--evaluation-sampling` to a practice command with a short token cap.
-
-Run `python -m wsp.grade prepare RUN_DIR DATA_ROOT GRADE_DIR` for each benchmark. It produces three Math-Verify grade files for MATH-500 and three EvalPlus bundles for HumanEval+. Grade each code bundle on a separate Docker host:
-
-```bash
-for sample in 0 1 2; do
-  ./scripts/grade-code.sh "GRADE_DIR/sample-$sample" > "GRADE_DIR/sample-$sample/grades.json"
-done
-python -m wsp.grade summarize RUN_DIR GRADE_DIR
-```
-
-The summary reports the score and token-limit rate across all responses and the score for each sample index. The full denominators are 1,500 for MATH-500 and 492 for HumanEval+. The edited model uses the same runner with a separate run directory and `--checkpoint`.
-
-## Editing sessions (Great Lakes worker and kernel, Mac controller)
-
-Protocol: `docs/superpowers/specs/2026-12-01-wsp-editing-protocol-design.md`; analysis fixed in advance in `docs/analysis-plan.md`. The editor is a headless Claude Code session (`--effort max`) whose only tools come from `wsp.controller`, an MCP server on the Mac: `run_python` (a persistent CPU kernel for reading, analysing and replacing weight tensors), `forward_pass` (the only way to run the model: up to 256 generated answers per model or 1,024 teacher-forced texts per request, 10 requests per session), `status` and `finalize`. Limits are in `protocol.json` under `editor`.
-
-Inside one held A40 job the controller drives two processes over the SSH control socket. `wsp.kernel` runs in a container that sees only the model files, the practice pool and the session's `work/` folder, with no GPU and no network. `wsp.worker` holds a vLLM engine (practice generation with the evaluation sampling settings) and an HF model (teacher forcing) and makes both match `work/edits/` before every pass. Unedited-model answers for the practice pools are computed once (`greatlakes.sh ROOT pool`) and reused as the "original" side of paired comparisons. The controller keeps the pass journal, every code cell, the tool-call log and the grades under `runs/editing/<editor>-<domain>-r<N>/`; math is graded with Math-Verify and MBPP in the local Docker grader. A worker or kernel failure never costs a pass.
-
-```bash
-ssh -M -S ~/.ssh/cm-greatlakes -o ControlPersist=24h greatlakes.arc-ts.umich.edu   # Duo once
-python -m wsp.pool data runs/practice-pool      # practice pools with reference solutions (once)
-rsync -a -e "ssh -S ~/.ssh/cm-greatlakes" runs/practice-pool/ greatlakes.arc-ts.umich.edu:ROOT/practice-pool/
-scripts/gl-sync.sh
-ssh -S ~/.ssh/cm-greatlakes greatlakes.arc-ts.umich.edu \
-  'sbatch -A si650f26_class -p spgpu --gres=gpu:1 -c 8 --mem=64G -t 08:00:00 -J wsp-edit \
-   --wrap "bash ~/wsp-greatlakes/scripts/greatlakes.sh ROOT hold"'
-python -m wsp.launch_editor opus math 1 --job JOBID
-python scripts/audit_cells.py runs/editing/opus-math-r1
-```
-
-`greatlakes.sh ROOT kernel-setup` installs the kernel's analysis libraries once. `scripts/gate_kernel.py JOBID` checks the kernel's isolation and `scripts/gate_worker.py JOBID --full` the edit path, both forward-pass types and throughput. `--smoke-max-tokens N` runs a capped session that cannot export. The final checkpoint is written on Great Lakes under `editing/<session>/checkpoint`; evaluate it with the unchanged `formal` action.
-
-## Isolated grading from RunPod
-
-The GPU Pod can submit a coding bundle using `scripts/queue-code-grade.sh /path/to/bundle-directory`. Run `scripts/runpod-grading-bridge.sh root@POD_HOST POD_SSH_PORT [NUMBER_OF_BUNDLES]` on one separate Docker host. It retrieves the bundle over authenticated SSH, executes the offline grader, and sends back JSON grades. The GPU Pod never executes generated Python.
+[`results/tables/T16_prior_work.md`](results/tables/T16_prior_work.md) sets their reported numbers next to
+ours.

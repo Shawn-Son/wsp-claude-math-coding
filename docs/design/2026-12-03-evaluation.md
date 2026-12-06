@@ -1,123 +1,165 @@
-# WSP 평가 설계: 반복 1 체크포인트 6개 × 2회, 베이스라인 1회 추가
+# Design: evaluation of the six repeat-1 checkpoints, twice, plus one more baseline run
 
-작성 2026-12-03 · 상태: 승인됨(2026-12-03) · 마감 2026-12-10
+Written 2026-12-03 · Status: approved (2026-12-03) · Deadline 2026-12-10
 
-사용자 결정(2026-12-03): 편집된 체크포인트 6개를 전부 2회 평가하고, 베이스라인을 1회 더 잰다. 2회차는 seed를 바꾼다. 이것을 먼저 끝내고, 시간이 남으면 편집 반복 2를 한다. RunPod 베이스라인은 쓰지 않는다.
+> English translation of the Korean original (kept in the git history of this file).
 
-앞선 문서: 편집 프로토콜 `2026-12-01-wsp-editing-protocol-design.md`(5.5절이 평가), 사전 등록 `docs/analysis-plan.md`, 세션 기록 `docs/editing-sessions-2026-12-03.md`.
+Researcher's decisions (2026-12-03): all six edited checkpoints are evaluated twice and the baseline is
+measured once more. The second run uses a different seed. This is finished first; editing repeat 2 follows if
+time remains. The RunPod baseline is not used.
 
-## 1. 무엇을 재는가
+Earlier documents: the editing protocol [`2026-12-01-editing-protocol.md`](2026-12-01-editing-protocol.md)
+(section 5.5 covers evaluation), the pre-registration [`docs/analysis-plan.md`](../analysis-plan.md), the
+session index [`docs/editing-sessions.md`](../editing-sessions.md).
 
-| 회차 | seed | 베이스라인 | 편집 체크포인트 |
+## 1. What is measured
+
+| Run | Seed | Baseline | Edited checkpoints |
 |---|---|---|---|
-| 1회차 | 0 | 있음 (12/1, MATH-500 7.60%, HumanEval+ 26.22%) | 6개 새로 평가 |
-| 2회차 | 1000 | 새로 평가 | 6개 새로 평가 |
+| Run 1 | 0 | exists (12/1, MATH-500 7.60%, HumanEval+ 26.22%) | 6 new evaluations |
+| Run 2 | 1000 | new evaluation | 6 new evaluations |
 
-수학 체크포인트 3개(Sonnet, Opus, Fable)는 MATH-500 500문제, 코딩 체크포인트 3개는 HumanEval+ 164문제. 문제당 3샘플, 32,768토큰, A40 한 장, vLLM 0.34.0, batch 16. seed 말고는 베이스라인과 전부 같다.
+The three math checkpoints (Sonnet, Opus, Fable) are evaluated on the 500 MATH-500 problems and the three
+coding checkpoints on the 164 HumanEval+ problems: 3 samples per problem, 32,768 tokens, one A40, vLLM
+0.34.0, batch 16. Everything but the seed equals the baseline.
 
-새로 돌리는 평가는 14개다: 1회차 6개, 2회차 8개(베이스라인 2개 포함).
+Fourteen evaluations are new: 6 in run 1 and 8 in run 2 (including 2 baselines).
 
-**2회 평가로 말할 수 있는 것:** 편집 전후 차이가 측정을 다시 해도 같은 방향, 비슷한 크기로 나온다. 문제당 샘플이 3개에서 6개로 늘어 구간이 좁아진다.
+**What two evaluations allow us to say:** the before/after difference comes out in the same direction and
+at a similar size when the measurement is repeated. Samples per problem go from 3 to 6, which narrows the
+intervals.
 
-**말할 수 없는 것:** 편집자가 다시 편집해도 같은 결과가 나오는가. 이것은 편집 반복 2가 있어야 한다. 보고서는 두 가지를 섞어 쓰지 않는다.
+**What they do not allow us to say:** whether an editor would get the same result if it edited again. That
+needs editing repeat 2. The report does not mix the two.
 
-## 2. seed와 runner
+## 2. Seed and runner
 
-현재 `wsp/run.py`는 정식 평가의 seed를 `protocol.json`의 0으로 고정하고, 바꾸는 옵션이 없다.
+`wsp/run.py` currently fixes the seed of a formal evaluation to the 0 in `protocol.json` and has no option
+to change it.
 
-- **변경:** `wsp/run.py`에 `--seed N`을 추가한다. 주지 않으면 지금과 똑같이 동작한다. `scripts/greatlakes.sh`의 `formal`이 이 값을 넘겨받는다.
-- **2회차 seed는 1000.** vLLM이 한 요청의 3샘플을 seed, seed+1, seed+2로 만들 가능성이 있다(Mac에 vLLM이 없어 확인하지 못했다). 그 경우 seed 1은 1회차 샘플 두 개와 겹친다. 1000은 어느 쪽이어도 겹치지 않는다.
-- **checkout을 둘로 나눈다.** manifest에 `run.py`의 해시가 기록되므로, 파일을 바꾸면 1회차 평가의 해시가 베이스라인(`06e6fec0…`)과 달라진다.
-  - `~/wsp-greatlakes`: 건드리지 않는다. 1회차 평가가 여기서 돈다. 편집자가 `/code`로 보는 폴더이기도 해서, 편집 반복 2를 하게 되면 반복 1과 같은 내용을 본다.
-  - `~/wsp-greatlakes-eval2`: `--seed`가 들어간 코드. 2회차의 베이스라인과 체크포인트가 모두 여기서 돌아 서로 같은 해시를 갖는다.
-- `--seed` 변경은 브랜치에서 하고, 마지막 편집 세션이 끝난 뒤 main에 합친다.
+- **Change:** add `--seed N` to `wsp/run.py`. Without it the runner behaves exactly as now. `formal` in
+  `scripts/greatlakes.sh` passes the value through.
+- **The run-2 seed is 1000.** vLLM may generate the 3 samples of a request with seed, seed+1 and seed+2 (not
+  verified, since vLLM is not installed on the Mac). In that case seed 1 would overlap two samples of run 1.
+  1000 overlaps nothing either way.
+- **Two checkouts.** The manifest records the hash of `run.py`, so changing the file would make the hash of
+  the run-1 evaluations differ from the baseline's (`06e6fec0…`).
+  - `~/wsp-greatlakes`: left untouched. Run 1 runs here. It is also the folder editors see as `/code`, so if
+    editing repeat 2 happens, it sees the same content as repeat 1.
+  - `~/wsp-greatlakes-eval2`: the code with `--seed`. The baseline and the checkpoints of run 2 all run here
+    and share one hash.
+- The `--seed` change is made on a branch and merged into main after the last editing session.
 
-## 3. 실행 방식
+## 3. How it runs
 
-**Great Lakes 안에서 이어 돌린다.** 반복 1 때 Mac이 잠들어 세션 하나가 죽었다. 평가는 Mac이 필요 없으므로, 작업 목록을 서버에 두고 Slurm 작업이 스스로 다음 작업을 건다.
+**It chains itself inside Great Lakes.** During repeat 1 the Mac went to sleep and killed a session.
+Evaluation does not need the Mac, so the work list lives on the server and each Slurm job queues its own
+successor.
 
-- 작업 목록(순서 고정, 14줄): 데이터셋, 출력 폴더, 체크포인트, seed, checkout.
-- 8시간 작업 하나가 목록에서 아직 안 끝난 평가를 차례로 돈다. 시작할 때 자기 뒤에 같은 작업을 하나 걸어 둔다(`--dependency=afterany`). 목록이 다 끝나면 더 걸지 않는다.
-- runner는 문제별로 저장하고 이어 돌기를 지원하므로, 시간 초과로 끊기면 잃는 것은 진행 중이던 batch 하나다.
-- 계정 `si650f26_class`, `spgpu`, GPU 1장, 한 번에 작업 하나. 베이스라인은 `cse584f26_class`로 돌았지만 같은 파티션의 같은 A40이고 manifest에 GPU 이름이 남는다.
+- Work list (fixed order, 14 lines): dataset, output folder, checkpoint, seed, checkout.
+- One 8-hour job runs the evaluations in the list that are not finished, in order. On start it queues one
+  job like itself behind it (`--dependency=afterany`). When the list is done, it queues nothing more.
+- The runner saves per problem and resumes, so a timeout loses only the batch in progress.
+- Account `si650f26_class`, `spgpu`, one GPU, one job at a time. The baseline ran under `cse584f26_class`,
+  but on the same A40 type in the same partition, and the manifest records the GPU name.
 
-**순서:**
+**Order:**
 
-| # | 회차 | 평가 | 예상 시간(최악) |
+| # | Run | Evaluation | Expected hours (worst case) |
 |---|---|---|---|
-| 1–3 | 1 | HumanEval+: sonnet, opus, fable 코딩 | 1.5 |
-| 4–6 | 1 | MATH-500: sonnet, opus, fable 수학 | 21 |
-| 7–10 | 2 | HumanEval+: 베이스라인, sonnet, opus, fable 코딩 | 2 |
-| 11 | 2 | MATH-500: 베이스라인 | 7 |
-| 12–14 | 2 | MATH-500: sonnet, opus, fable 수학 | 21 |
+| 1–3 | 1 | HumanEval+: Sonnet, Opus, Fable coding | 1.5 |
+| 4–6 | 1 | MATH-500: Sonnet, Opus, Fable math | 21 |
+| 7–10 | 2 | HumanEval+: baseline, Sonnet, Opus, Fable coding | 2 |
+| 11 | 2 | MATH-500: baseline | 7 |
+| 12–14 | 2 | MATH-500: Sonnet, Opus, Fable math | 21 |
 
-합계 최악 약 52시간. 베이스라인 실측은 MATH-500 생성 6.4시간(작업 6시간 57분), HumanEval+ 0.5시간이다. 편집된 수학 모델이 루프를 덜 돌면 줄어든다.
+About 52 hours in the worst case. The baseline actually took 6.4 hours of generation for MATH-500 (a job of
+6 hours 57 minutes) and 0.5 hours for HumanEval+. Edited math models that loop less take less.
 
-코딩을 앞에 둔 이유: 1.5시간 안에 편집된 체크포인트로 전체 경로(불러오기, 생성, 채점)가 도는지 확인된다.
+Why coding goes first: within 1.5 hours it confirms that the whole path (loading, generation, grading) works
+on an edited checkpoint.
 
-## 4. 채점, 확인, 보관
+## 4. Grading, checks, storage
 
-- **수학:** 작업이 Math-Verify로 채점하고 `summary.json`까지 쓴다.
-- **코딩:** 작업은 채점 묶음(`bundle.json`)까지 만든다. 실행 채점은 Mac의 Docker(`wsp-grader`, 12/3 동작 확인)에서 하고 요약도 Mac에서 만든다. GPU와 무관해서 아무 때나 할 수 있다.
-- **평가마다 확인:** 출력 500개(또는 164개)가 모두 3샘플인지, manifest의 GPU·batch·vLLM·데이터 해시·프롬프트 해시가 베이스라인과 같은지, runner 해시가 같은 회차 안에서 같은지, 체크포인트 경로가 맞는지.
-- **보관:** scratch는 영구 보관이 아니다. 평가가 끝날 때마다 GL home(`~/wsp-results/eval-2026-12/`)과 Mac(`runs/eval/`)으로 복사한다.
+- **Math:** the job grades with Math-Verify and writes `summary.json`.
+- **Coding:** the job produces the grading bundle (`bundle.json`). Execution-based grading runs in Docker on
+  the Mac (`wsp-grader`, verified working on 12/3) and the summary is produced on the Mac. It needs no GPU
+  and can be done at any time.
+- **Checks per evaluation:** all 500 (or 164) outputs have 3 samples; the manifest's GPU, batch, vLLM, data
+  hash and prompt hash equal the baseline's; the runner hash is the same within a run; the checkpoint path is
+  right.
+- **Storage:** scratch is not permanent. After each evaluation the results are copied to Great Lakes home
+  (`~/wsp-results/eval-2026-12/`) and to the Mac (`runs/eval/`).
 
-## 5. 결과를 쓰는 방법 (분석 계획에 추가)
+## 5. How the results are written up (addition to the analysis plan)
 
-`docs/analysis-plan.md`는 "seed 0, 3샘플"로 사전 등록되어 있다. 아래를 **추가 사항**으로 적고, 편집된 체크포인트의 결과를 하나라도 보기 전에 커밋하고 GitHub에 올린다. 기존 내용은 고치지 않는다.
+`docs/analysis-plan.md` is pre-registered as "seed 0, 3 samples". The following is written as an **addition**
+and committed and pushed to GitHub before a single result of an edited checkpoint is seen. The existing text
+is not changed.
 
-- **주 결과는 그대로 1회차다.** seed 0 체크포인트 대 seed 0 베이스라인, 문제 단위 paired bootstrap 10,000회, 도메인 안 Holm 보정, 보조로 McNemar.
-- **재현 확인:** 2회차(seed 1000 체크포인트 대 seed 1000 베이스라인)에 같은 계산을 한다. 두 회차의 차이가 같은 부호이고 두 구간이 모두 0을 벗어나면 "재현됨"이라고 쓴다.
-- **합친 추정:** 문제별 점수를 6샘플 평균으로 놓고 같은 bootstrap을 한 번 더 한다. 보조 결과다.
-- **측정 흔들림:** 체크포인트와 베이스라인 각각에서 두 회차 점수의 차이, 그리고 문제별 점수의 회차 간 일치도. 편집 반복 2를 하게 되면 이 값을 세션 간 차이와 비교한다.
-- **원인 분해**(한도 도달률, 완료율, 완료한 답 중 정답률, 문제 이동, 길이, 4-gram, Level별)는 회차별로 내고 합친 값도 낸다.
-- 평가는 결과를 보고 빼지 않는다. 시간이 모자라면 3절의 순서 뒤에서부터 못 돌린 것으로 보고한다.
+- **The primary result remains run 1.** Seed-0 checkpoint against the seed-0 baseline, paired bootstrap over
+  problems with 10,000 resamples, Holm correction within a domain, McNemar as secondary.
+- **Replication check:** the same computation on run 2 (seed-1000 checkpoint against the seed-1000
+  baseline). If the two runs give the same sign and both intervals exclude 0, the effect is written as
+  "replicated".
+- **Pooled estimate:** the per-problem score is the mean of 6 samples, and the same bootstrap is run once
+  more. A secondary result.
+- **Measurement spread:** for each checkpoint and for the baseline, the difference in score between the two
+  runs and the agreement of per-problem scores across runs. If editing repeat 2 happens, this is compared
+  with the between-session difference.
+- **Where the change comes from** (share at the limit, completion rate, accuracy among completed answers,
+  problem transitions, length, 4-grams, by level) is given per run and pooled.
+- No evaluation is dropped after seeing a result. If time runs short, the ones not reached at the end of the
+  order in section 3 are reported as not run.
 
-## 6. 점검과 반영
+## 6. Review
 
-초안은 "같은 6개를 seed만 1로 바꿔 Mac에서 차례로 제출"이었다. 프로포절과 지금까지의 진행에 비춰 고친 것:
+The draft was "the same six, with the seed changed to 1, submitted one after another from the Mac". What was
+changed in light of the proposal and the work so far:
 
-| # | 점검 | 문제 | 반영 |
+| # | Check | Problem | Resolution |
 |---|---|---|---|
-| 1 | 프로포절의 "반복 실행 간 분산" | 평가 2회는 측정의 재현이지 편집의 반복이 아니다. 그대로 쓰면 프로포절의 핵심 주장을 과장하게 된다 | 1절에 둘을 구분해 적었고, 보고서 문장도 구분한다. 편집 반복 2는 평가가 끝난 뒤 남는 시간으로 판단한다(7절) |
-| 2 | 프로포절의 평가 방법(bootstrap, McNemar) | 쌍 비교는 같은 조건의 베이스라인이 있어야 한다 | 2회차 베이스라인을 같은 seed, 같은 코드로 돌린다(사용자 결정과 같다) |
-| 3 | seed 1 | 1회차 샘플과 겹칠 수 있다 | seed 1000. 2회차 첫 평가 직후 1회차와 같은 문장이 나오는 비율을 재서 기록한다 |
-| 4 | runner 해시 | `run.py`를 바꾸면 1회차가 베이스라인과 다른 코드로 돈 것이 된다 | checkout 분리(2절) |
-| 5 | 편집자가 보는 `/code` | 저장소를 바꾸면 편집 반복 2가 반복 1과 다른 것을 본다 | `~/wsp-greatlakes`는 그대로 둔다 |
-| 6 | 반복 1의 Mac 절전 사고, 지금도 끊겨 있는 SSH | Mac에서 이어 제출하면 같은 사고가 난다 | 서버 안에서 이어 돈다(3절). Mac과 SSH는 제출, 복사, 코딩 채점에만 쓴다 |
-| 7 | 사전 등록 | 결과를 본 뒤 분석을 바꾸면 사전 등록의 의미가 없다 | 추가 사항을 결과 전에 커밋(5절) |
-| 8 | 아직 안 읽은 감사 플래그 10개 | 분석 계획은 규칙을 어긴 세션을 비교에서 뺀다. 결과를 본 뒤 뺄지 정하면 안 된다 | 결과를 열기 전에 플래그된 셀을 읽고 판정을 커밋한다. GPU가 도는 동안 한다 |
-| 9 | "문제와 무관하게 일찍 닫는 편집" 범위 문제 | Sonnet 수학, Fable 수학이 해당할 수 있다. 지시문이 금지를 강제하지 않았다 | 제외하지 않는다. 완료율과 완료한 답 중 정답률을 나눠 보고하고 범위 문제를 명시한다. 이 방침도 결과 전에 적어 둔다 |
-| 10 | scratch | 영구 보관이 아니다 | 평가마다 두 곳에 복사(4절) |
-| 11 | 프로포절의 수학·코딩 비교 | 수학 체크포인트를 HumanEval+로 재는 것은 분석 계획의 선택 항목이다(개당 30분) | 이번 범위에 넣지 않는다. 14개가 끝나고 시간이 남으면 편집 반복 2보다 뒤에 둔다 |
+| 1 | The proposal's "variance across repeated runs" | Two evaluations repeat the measurement, not the editing. Written loosely, this would overstate the proposal's central claim | Section 1 separates the two, and so do the report's sentences. Editing repeat 2 is decided on the time left after the evaluations (section 7) |
+| 2 | The proposal's evaluation methods (bootstrap, McNemar) | A paired comparison needs a baseline under the same conditions | The run-2 baseline runs with the same seed and the same code (as the researcher decided) |
+| 3 | Seed 1 | May overlap run-1 samples | Seed 1000. Right after the first run-2 evaluation, the share of answers identical to run 1 is measured and recorded |
+| 4 | Runner hash | Changing `run.py` would mean run 1 ran on different code from the baseline | Separate checkouts (section 2) |
+| 5 | The `/code` the editor sees | Changing the repository would make editing repeat 2 see something different from repeat 1 | `~/wsp-greatlakes` is left as it is |
+| 6 | The Mac sleep incident in repeat 1, and an SSH connection that is down right now | Chaining submissions from the Mac invites the same incident | The chain runs inside the server (section 3). The Mac and SSH are used only for submission, copying and code grading |
+| 7 | Pre-registration | Changing the analysis after seeing results voids the pre-registration | The addition is committed before the results (section 5) |
+| 8 | Ten audit flags not yet read | The analysis plan excludes a session that broke a rule from the comparisons. That must not be decided after seeing results | The flagged cells are read and the verdict committed before the results are opened, while the GPU runs |
+| 9 | The scope question of "edits that close early regardless of the problem" | Sonnet math and Fable math may fall under it. The instructions did not enforce the prohibition | Not excluded. Completion rate and accuracy among completed answers are reported separately and the scope question is stated. This policy is also written down before the results |
+| 10 | Scratch | Not permanent | Copied to two places after each evaluation (section 4) |
+| 11 | The proposal's math–coding comparison | Evaluating math checkpoints on HumanEval+ is an optional item of the analysis plan (30 minutes each) | Not in this scope. If time remains after the fourteen, it comes after editing repeat 2 |
 
-## 7. 일정과 판단 시점
+## 7. Schedule and decision points
 
-| 시점 | 일 |
+| When | What |
 |---|---|
-| 승인 직후 | `--seed` 구현과 테스트, 분석 계획 추가 사항 커밋, Duo 로그인, 시작 전 관문(8절), 제출 |
-| 제출 +2시간 | 1회차 코딩 3개 끝. 감사 판정이 커밋되어 있으면 채점하고 결과를 본다 |
-| 12/4 밤 | 1회차 수학까지 끝(최악) |
-| 12/6 새벽 | 14개 전부 끝(최악) |
-| 14개가 끝난 시점 | 편집 반복 2를 할지 판단. 편집 한 세션과 그 평가 2회에 수학은 최대 약 18시간이 든다 |
-| 12/7 밤 | GPU 작업 마감. 여기까지 못 끝낸 것은 못 한 것으로 보고 |
-| 12/8–12/10 | 보고서, 저장소 정리, 제출 |
+| Right after approval | Implement and test `--seed`, commit the addition to the analysis plan, Duo login, pre-start gates (section 8), submit |
+| Submission + 2 hours | The three run-1 coding evaluations are done. If the audit verdict is committed, grade them and look at the results |
+| Night of 12/4 | Run-1 math done (worst case) |
+| Early 12/6 | All fourteen done (worst case) |
+| When the fourteen are done | Decide whether to run editing repeat 2. One math editing session plus its two evaluations takes up to about 18 hours |
+| Night of 12/7 | End of GPU work. Whatever is not finished by then is reported as not done |
+| 12/8–12/10 | Report, repository clean-up, submission |
 
-분석 스크립트는 베이스라인 출력으로 미리 만들고, 1회차 결과가 나오는 대로 돌린다.
+The analysis scripts are built in advance on the baseline outputs and run as the run-1 results arrive.
 
-## 8. 시작 전 관문
+## 8. Pre-start gates
 
-| 관문 | 통과 기준 |
+| Gate | Pass criterion |
 |---|---|
-| E1 접속과 체크포인트 | SSH 연결. GL의 체크포인트 6개 SHA-256이 Mac 목록과 같다 |
-| E2 seed 옵션 | 로컬 테스트 통과. `--seed` 없이 만든 manifest가 기존과 같다. `~/wsp-greatlakes`의 `run.py` 해시가 `06e6fec0…` 그대로다 |
-| E3 이어 돌기 | 작업 안에서 다음 작업 제출이 된다. 안 되면 Mac에서 분리 실행으로 이어 건다(이 경우 Mac이 깨어 있어야 한다) |
-| E4 채점기 | Mac Docker의 `wsp-grader`가 fixture를 통과한다 |
-| E5 2회차 독립성 | 2회차 첫 평가에서 1회차와 같은 답이 나온 비율을 기록한다. 짧은 코드는 우연히 같을 수 있으므로 수학의 추론 문장으로도 확인한다 |
+| E1 connection and checkpoints | SSH is up. The SHA-256 of the six checkpoints on Great Lakes equals the list on the Mac |
+| E2 seed option | Local tests pass. A manifest made without `--seed` equals the existing one. The hash of `run.py` in `~/wsp-greatlakes` is still `06e6fec0…` |
+| E3 chaining | Submitting the next job from inside a job works. If not, the chain is run detached from the Mac (which then has to stay awake) |
+| E4 grader | `wsp-grader` in Docker on the Mac passes its fixtures |
+| E5 independence of run 2 | The share of answers in the first run-2 evaluation that are identical to run 1 is recorded. Short code can coincide by chance, so the reasoning text of math answers is checked as well |
 
-## 9. 위험
+## 9. Risks
 
-- **수학 평가가 예상보다 느리다:** 순서를 지키고 12/7 밤에 끊는다. 2회차는 베이스라인과 체크포인트가 둘 다 끝난 칸만 보고한다.
-- **대기열:** `si650f26_class`는 그동안 당일에 시작됐다. 밀리면 그만큼 뒤가 잘린다.
-- **작업 안 제출이 막혀 있다:** E3에서 드러난다. 대안은 Mac 분리 실행.
-- **편집 반복 2를 못 한다:** 이 순서에서는 가능성이 높다. 보고서는 "편집 세션은 조합당 1회, 측정은 2회"라고 쓰고 프로포절의 세부 목표 4를 일부만 달성했다고 밝힌다.
+- **Math evaluation is slower than expected:** keep the order and cut off on the night of 12/7. Run 2 is
+  reported only for cells where both the baseline and the checkpoint finished.
+- **Queue:** `si650f26_class` has so far started the same day. A delay cuts that much off the end.
+- **Submission from inside a job is blocked:** shows up in E3. The fallback is a detached run on the Mac.
+- **Editing repeat 2 cannot be done:** likely under this order. The report then says "one editing session
+  per combination, two measurements" and states that sub-goal 4 of the proposal was met only in part.

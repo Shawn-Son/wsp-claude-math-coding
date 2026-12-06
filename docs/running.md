@@ -1,0 +1,122 @@
+# Running each stage
+
+The study ran on two machines: a GPU cluster (University of Michigan Great Lakes, one A40 in the `spgpu`
+partition, Singularity, no Docker) for the model, and a Mac for the editor process, the controller and
+the Docker grader. The scripts carry the paths of that set-up (`wsp/launch_editor.py`,
+`scripts/eval-collect.sh` and the gate scripts hold the cluster root); change them for another site.
+Dataset and model revisions and the generation settings are in `protocol.json`.
+
+## 1. Cluster set-up
+
+Run from a checkout visible to the compute nodes, with `WSP_ROOT` an absolute project directory on scratch.
+
+```bash
+export WSP_ROOT=/scratch/ACCOUNT/USER/wsp
+mkdir -p "$WSP_ROOT/logs"
+sbatch -A ACCOUNT -p standard -t 01:00:00 -c 8 --mem=24G \
+  --output="$WSP_ROOT/logs/setup-%j.log" \
+  --wrap="module load mamba/py3.12 singularity && bash '$PWD/scripts/greatlakes.sh' '$WSP_ROOT' data && bash '$PWD/scripts/greatlakes.sh' '$WSP_ROOT' image && bash '$PWD/scripts/greatlakes.sh' '$WSP_ROOT' setup"
+```
+
+Set-up uses the official vLLM 0.34.0 container pinned by digest. Dataset preparation has its own Python
+environment so that EvalPlus dependencies stay out of the inference runtime. It downloads the pinned Qwen
+snapshot, checks the prepared data, creates a separate practice tree for the editor, and writes the resolved
+package versions. A GPU smoke job then checks the CUDA runtime and the long context on one GSM8K and one
+MBPP practice problem:
+
+```bash
+sbatch -A ACCOUNT -p spgpu --gres=gpu:1 -t 00:30:00 -c 4 --mem=24G \
+  --output="$WSP_ROOT/logs/smoke-%j.log" \
+  --wrap="module load singularity && bash '$PWD/scripts/greatlakes.sh' '$WSP_ROOT' smoke"
+```
+
+## 2. Formal evaluation (baseline or edited checkpoint)
+
+```bash
+bash scripts/greatlakes.sh "$WSP_ROOT" formal math500   RUN_DIR [CHECKPOINT]
+bash scripts/greatlakes.sh "$WSP_ROOT" formal humaneval RUN_DIR [CHECKPOINT]
+```
+
+Submit it through `sbatch --wrap` on one A40 as above. Each prompt is sent to vLLM with three samples; the
+runner stores the three indexed responses in one file per task and resumes at missing tasks when
+resubmitted with the same arguments. `WSP_SEED=N` (or `--seed N` on `python -m wsp.run`) changes the seed;
+without it the seed is the protocol's 0. Use one run directory per dataset and checkpoint.
+
+`scripts/eval-queue.sh ROOT LIST` runs a fixed list of evaluations one after another inside the cluster:
+each job queues its own successor, so nothing depends on the Mac staying awake. `scripts/eval-collect.sh`
+fetches finished runs to the Mac, grades the HumanEval+ ones and copies the grades back.
+
+### Grading
+
+MATH-500 is graded by the job itself with Math-Verify. Generated code is never executed on the GPU machine.
+For HumanEval+ the job writes one EvalPlus bundle per sample, and the bundles are graded on a Docker host:
+
+```bash
+docker build -f Dockerfile.grader -t wsp-grader .
+for sample in 0 1 2; do
+  scripts/grade-code.sh "GRADE_DIR/sample-$sample" > "GRADE_DIR/sample-$sample/grades.json"
+done
+python -m wsp.grade summarize RUN_DIR GRADE_DIR
+```
+
+The container runs non-root without networking, host credentials, checkpoint mounts or write access to its
+input. The pinned EvalPlus 0.3.1 image patches the `find_zero` special oracle to record a successful
+residual check before continuing; the acceptance tolerance and inputs are unchanged. The grader can be
+checked without any model generation:
+
+```bash
+PYTHONPATH=. python tests/grader_fixture.py runs/fixture
+scripts/grade-code.sh runs/fixture/mbpp
+scripts/grade-code.sh runs/fixture/humaneval
+```
+
+The summary reports the score and token-limit rate over all responses and the score per sample index. The
+denominators are 1,500 for MATH-500 and 492 for HumanEval+.
+
+## 3. Editing sessions
+
+Protocol: [`design/2026-12-01-editing-protocol.md`](design/2026-12-01-editing-protocol.md). The editor is a
+headless Claude Code session (`--effort max`) whose only tools come from `wsp.controller`, an MCP server on
+the Mac: `run_python`, `forward_pass`, `status` and `finalize`. Limits are in `protocol.json` under
+`editor`.
+
+Inside one held A40 job the controller drives two processes over an SSH control socket. `wsp.kernel` runs in
+a container that sees only the model files, the practice pool and the session's `work/` folder, with no GPU
+and no network. `wsp.worker` holds a vLLM engine (practice generation with the evaluation sampling
+settings) and an HF model (teacher forcing) and makes both match `work/edits/` before every pass. Answers
+of the unedited model to the practice pools are computed once (`greatlakes.sh ROOT pool`) and reused as the
+"original" side of paired comparisons. The controller keeps the pass journal, every code cell, the tool-call
+log and the grades under `runs/editing/<editor>-<domain>-r<N>/`. A worker or kernel failure never costs a
+pass.
+
+```bash
+ssh -M -S ~/.ssh/cm-greatlakes -o ControlPersist=24h CLUSTER_HOST      # one interactive login
+python -m wsp.pool data runs/practice-pool                              # practice pools (once)
+rsync -a -e "ssh -S ~/.ssh/cm-greatlakes" runs/practice-pool/ CLUSTER_HOST:ROOT/practice-pool/
+scripts/gl-sync.sh                                                      # code to the cluster checkout
+ssh -S ~/.ssh/cm-greatlakes CLUSTER_HOST \
+  'sbatch -A ACCOUNT -p spgpu --gres=gpu:1 -c 8 --mem=64G -t 08:00:00 -J wsp-edit \
+   --wrap "bash ~/wsp-greatlakes/scripts/greatlakes.sh ROOT hold"'
+python -m wsp.launch_editor opus math 1 --job JOBID
+python scripts/audit_cells.py runs/editing/opus-math-r1
+python scripts/watch_editor.py                                          # read-only live view
+```
+
+`greatlakes.sh ROOT kernel-setup` installs the kernel's analysis libraries once. `scripts/gate_kernel.py
+JOBID` checks the kernel's isolation and `scripts/gate_worker.py JOBID --full` the edit path, both
+forward-pass types and throughput. `--smoke-max-tokens N` runs a capped session that cannot export. The
+final checkpoint is written on the cluster under `editing/<session>/checkpoint` and evaluated with the
+unchanged `formal` action. Do not run `gl-sync.sh` while a session is running.
+
+## 4. Analysis
+
+See [`analysis/README.md`](../analysis/README.md). In short:
+
+```bash
+.venv/bin/python -m analysis.run_all              # all deterministic steps
+.venv/bin/python -m analysis.run_all --heavy      # + checkpoint hashing and teacher forcing (C3)
+.venv/bin/python -m pytest tests/
+```
+
+The pipeline reads the evaluation folders and session records under `runs/`, which are not distributed with
+this repository.

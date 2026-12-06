@@ -1,252 +1,373 @@
-# WSP 편집 실험 프로토콜 설계 (원 논문 방식 이식)
+# Design: the editing protocol (porting the original paper's method)
 
-작성 2026-12-01 · 상태: 승인됨(2026-12-01) · 마감 2026-12-10
+Written 2026-12-01 · Status: approved (2026-12-01) · Deadline 2026-12-10
 
-사용자 결정: GPU는 `si650f26_class`만 쓴다. 편집자 effort는 세 모델 모두 max. 12세션은 시간이 되는 만큼 진행하고 모자라면 7장의 축소 순서를 따른다.
+> English translation of the Korean original (kept in the git history of this file). "I" and "my judgment"
+> refer to the assistant that drafted the design; "the researcher" is the author of the study.
 
-앞선 문서 `2026-12-01-wsp-editing-prep-design.md`는 편집 세션을 띄울 수 있는 기반(Mac controller, Great Lakes worker, 격리된 편집자 실행)을 만들었다. 이 문서는 그 위에서 **편집자가 무엇을 보고, 무엇을 할 수 있고, 언제 끝나고, 무엇이 최종 결과인지**를 원 논문의 실제 실행 기록에 맞춰 다시 정한다. 앞 문서의 4.3(도구 목록)과 pass 크기(16문제, 8문제)는 이 문서로 대체한다. 나머지(구조, 격리, 동결 목록, 평가 경로)는 그대로 쓴다.
+Researcher's decisions: the GPU is `si650f26_class` only. Editor effort is max for all three models. The 12
+sessions are run as far as time allows; if it runs short, the drop order in section 7 applies.
 
-## 1. 목적과 이유
+The earlier document [`2026-12-01-editing-prep.md`](2026-12-01-editing-prep.md) built the base on which an
+editing session can be launched (Mac controller, Great Lakes worker, isolated editor process). This document
+re-specifies, on top of it and against the original paper's actual run logs, **what the editor sees, what it
+can do, when a session ends and what counts as the final result**. Section 4.3 of the earlier document (the
+tool list) and its pass sizes (16 problems, 8 problems) are replaced by this document. The rest
+(architecture, isolation, frozen files, evaluation path) is used unchanged.
 
-프로포절의 질문은 "Claude 편집자가 Qwen3.5-0.8B의 내부 가중치를 직접 고쳐 성능을 올릴 수 있는가, 그 효과는 편집자와 도메인과 반복 실행에 따라 얼마나 달라지는가"이다. 이 질문에 답하려면 편집자가 **원 연구의 편집자와 같은 수준의 수단**을 갖고 일해야 한다. 수단이 좁으면 결과가 나빠도 "편집자가 못했다"와 "하네스가 좁았다"를 구분할 수 없다.
+## 1. Purpose and rationale
 
-현재 하네스는 그 기준에 못 미친다(3장). 이 문서의 목표는 원 논문의 편집 절차를 A40 한 장과 12/10 마감 안에서 가능한 한 그대로 옮기는 것이다.
+The proposal asks: "can a Claude editor raise the performance of Qwen3.5-0.8B by editing its internal weights
+directly, and how much does the effect vary with the editor, the domain and repeated runs?" To answer it, the
+editor has to work with **means of the same level as the original study's editor**. With narrower means, a
+poor result cannot be told apart as "the editor could not do it" or "the harness was too narrow".
 
-- **목표:** 편집자 3개 × 도메인 2개 × 독립 반복 2회 = 12세션을 같은 조건으로 실행하고, 12개 체크포인트를 베이스라인과 같은 조건으로 평가한다.
-- **하지 않는 것:** 50-pass 예산, 편집자에게 선행연구의 발견 알려주기, 연구자가 편집 중간에 개입하기.
-- **이렇게 되면 실패:** 세션마다 조건이 달라 비교가 안 되는 것. 편집자가 평가 데이터나 선행연구 답을 본 것. 편집자가 몇 문제만 보고 검증 없이 끝내는 것.
+The current harness falls short of that standard (section 3). The goal here is to port the original paper's
+editing procedure as faithfully as one A40 and the 12/10 deadline allow.
 
-## 2. 원 연구가 실제로 한 방식
+- **Goal:** run 3 editors × 2 domains × 2 independent repeats = 12 sessions under the same conditions, and
+  evaluate the 12 checkpoints under the same conditions as the baseline.
+- **Not done:** a 50-pass budget, telling the editor what prior work found, the researcher intervening
+  during an edit.
+- **This would count as failure:** sessions whose conditions differ so that they cannot be compared; an
+  editor that saw the evaluation data or the answers of prior work; an editor that looks at a few problems and
+  ends without validation.
 
-출처는 원 논문의 실행 기록 저장소(`RikiyaT/lm_understand-logs`, `exp8_math`)의 README, 10-pass 세션 `p10c`의 지시문·요청·상태·최종 보고, 블로그 글, Kundu의 Claude 재현 논문(arXiv:2611.20953), XLRA 코딩 저장소다.
+## 2. What the original study actually did
 
-### 2.1 원 논문 (Takehi et al., 편집자 GPT-6 Astra)
+Sources: the README of the original paper's run-log repository (`RikiyaT/lm_understand-logs`, `exp8_math`),
+the instructions, requests, status and final report of its 10-pass session `p10c`, the blog post, Kundu's
+Claude replication paper (arXiv:2611.20953), and the XLRA coding repository.
 
-| 항목 | 내용 |
+### 2.1 The original paper (Takehi et al., editor GPT-6 Astra)
+
+| Item | Content |
 |---|---|
-| 편집자 실행 | Codex CLI, reasoning effort **max**, 자체 도구는 끔. 한 세션이 한 실행이고, 40턴마다 새 대화로 넘김 |
-| 지시문 | 목표는 가중치를 직접 고쳐 수학을 더 잘하게 하는 것. 실패할 때 무엇이 잘못되는지 찾아 표적 수정으로 고친다. 채점 방식(프롬프트 접미사, 샘플링, 토큰 한도)은 전부 알려준다. 평가 문제는 보여주지 않는다 |
-| 금지 | final norm, 임베딩과 출력층, 텐서 전체에 상수를 곱하는 편집, 학습·그래디언트·반복 최적화, kernel 안에서 모델을 흉내 내 실행하는 것, 인터넷 |
-| 도구 1: Python kernel | GPU와 인터넷 없음. numpy, scipy, scikit-learn, PyTorch(CPU), pandas, sympy, networkx, safetensors, tokenizers. `load`, `load_original`, `save_edit`, `drop_edit`, `edited`, `tok` 제공. 실행당 900초·96 GB, 출력 10,000자, 최대 300회 |
-| 도구 2: forward pass | **요청 하나가 pass 하나이고 크기와 무관하다.** 실패한 요청은 세지 않는다 |
-| ├ 생성 요청 | 모델은 original·edited·both. 문제 ID 또는 직접 쓴 프롬프트. 샘플 수 n. 문제 수 × n ≤ 512(both면 모델당 ≤ 256). max_tokens ≤ 32,768. 선택적으로 layer별 활성값(마지막 프롬프트 토큰, 답 앞 8,192토큰 평균). 정확도, 평균 길이, 한도 도달 비율, 실패 유형을 돌려주고, both면 같은 문제·같은 seed의 차이와 표준오차, 뒤집힌 문제 수까지 준다 |
-| └ teacher-forced 요청 | 텍스트 최대 1,024개, 각 32,768토큰 이하, 합계 524,288토큰 이하. 토큰별 logprob, top-k(≤ 50), 지정 layer의 hidden state, MLP 활성값을 `.npy`로 준다 |
-| 연습 데이터 | GSM8K train 7,469, MATH train 7,275, AIME 714. 정답과 참고 풀이를 같이 준다 |
-| 제한 | pass 10·25·50. 턴·시간·토큰 제한은 지시문에 없음. 예산마다 **1회 실행** |
-| 종료 | 편집자가 코드 없이 답하면 끝. 그 시점의 편집 폴더가 최종 결과 |
+| Running the editor | Codex CLI, reasoning effort **max**, its own tools turned off. One session is one run, handed over to a fresh conversation every 40 turns |
+| Instructions | The goal is to make the model better at math by editing the weights directly: find what goes wrong when it fails and repair it with a targeted fix. The scoring procedure (prompt suffix, sampling, token limit) is disclosed in full. The evaluation problems are not shown |
+| Forbidden | The final norm, the embedding and output layer, edits that multiply a whole tensor by a constant, training, gradients and iterative optimization, running an imitation of the model inside the kernel, the internet |
+| Tool 1: Python kernel | No GPU and no internet. numpy, scipy, scikit-learn, PyTorch (CPU), pandas, sympy, networkx, safetensors, tokenizers. Provides `load`, `load_original`, `save_edit`, `drop_edit`, `edited`, `tok`. 900 seconds and 96 GB per run, 10,000 characters of output, at most 300 runs |
+| Tool 2: forward pass | **One request is one pass, whatever its size.** Failed requests are not counted |
+| ├ generation request | Model is original, edited or both. Problem IDs or prompts written by the editor. n samples. Problems × n ≤ 512 (≤ 256 per model for both). max_tokens ≤ 32,768. Optional per-layer activations (last prompt token; mean over the 8,192 tokens before the answer). Returns accuracy, mean length, share at the limit and failure types; for both, also the same-problem same-seed difference with its standard error and the number of flipped problems |
+| └ teacher-forced request | Up to 1,024 texts of at most 32,768 tokens each, 524,288 tokens in total. Returns per-token logprobs, top-k (≤ 50), hidden states of chosen layers and MLP activations as `.npy` |
+| Practice data | GSM8K train 7,469, MATH train 7,275, AIME 714, with answers and reference solutions |
+| Limits | 10, 25 or 50 passes. The instructions set no turn, time or token limit. **One run** per budget |
+| Ending | The session ends when the editor answers without code. The edit folder at that moment is the final result |
 
-10-pass 세션 `p10c`의 실제 진행(74턴, Python 59회, 11.6시간):
+How the 10-pass session `p10c` actually went (74 turns, 59 Python runs, 11.6 hours):
 
-1. **Pass 1:** 원본 모델로 256문제 생성(GSM8K 96 + MATH 160으로 추정)과 layer별 활성값 수집. 정확도 9.4%, 한도 도달 91%.
-2. **Pass 2–5:** 반복 구간을 teacher-forced로 조사하고, 복사 head 두 개를 절반으로 줄이거나 0으로 만드는 후보를 시험했다. 각각 +1.6점(SE 3.1), +0.8점(SE 3.4)이라 버렸다.
-3. **분석(pass 없음):** 일반 추론, 첫 자기 점검, 프롬프트, 답 전환의 평균 방향을 먼저 빼고 남는 "반복 방향" 하나를 찾았다. 실패와 성공 생성을 AUC 0.89–0.95로 구분했다.
-4. **Pass 6–7:** 그 방향을 layer 8–22의 attention·MLP 출력에서 제거. 128문제 쌍 비교에서 +9.4점(SE 3.9). 강도 1.5로 256문제에서 +9.4점(SE 2.5).
-5. **검증 규칙을 미리 정함:** 합친 이득이 표준오차의 2배를 넘어야 유지.
-6. **Pass 8–10:** 앞에서 쓰지 않은 문제로 256문제 holdout 두 개. A는 +7.0점(SE 2.4), B는 +0.4점(SE 2.6). 합쳐서 +3.7점(SE 1.8)으로 기준을 겨우 넘어 유지.
-7. **최종 편집:** layer 8–22의 30개 행렬에 rank-1 편집 `W' = W − 1.5·u(uᵀW)`. MATH-500 7.9% → 12.3%, 한도 도달 93.0% → 87.2%.
+1. **Pass 1:** 256 problems generated with the original model (probably 96 GSM8K + 160 MATH), with per-layer
+   activations. Accuracy 9.4%, 91% at the limit.
+2. **Passes 2–5:** the repeated spans were examined by teacher forcing, and candidates that halved or zeroed
+   two copy heads were tried. They gave +1.6 points (SE 3.1) and +0.8 points (SE 3.4) and were dropped.
+3. **Analysis (no pass):** after first removing the mean directions of general reasoning, the first
+   self-check, the prompt and the switch to the answer, one remaining "repetition direction" was found. It
+   separated failed from successful generations with AUC 0.89–0.95.
+4. **Passes 6–7:** that direction was removed from the attention and MLP outputs of layers 8–22. +9.4 points
+   (SE 3.9) in a 128-problem paired comparison; at strength 1.5, +9.4 points (SE 2.5) on 256 problems.
+5. **A validation rule fixed in advance:** the pooled gain has to exceed twice its standard error to be kept.
+6. **Passes 8–10:** two 256-problem holdouts of unused problems. A gave +7.0 points (SE 2.4), B +0.4 points
+   (SE 2.6); pooled +3.7 points (SE 1.8), which barely cleared the rule, so the edit was kept.
+7. **Final edit:** a rank-1 edit `W' = W − 1.5·u(uᵀW)` on 30 matrices of layers 8–22. MATH-500 7.9% → 12.3%,
+   share at the limit 93.0% → 87.2%.
 
-### 2.2 후속 연구에서 가져올 점
+### 2.2 What to take from the follow-up studies
 
-- **Kundu (Claude Opus 5.5, effort high):** 샌드박스 Python과 예산제 연습 도구. 예산마다 1회 실행. 최종 결과는 "마지막에 저장된 가중치"라고 지시문에 명시했다. 편집자가 final norm과 "Wait" 토큰 임베딩을 고쳐 사실상 temperature를 바꿨다(우리 프로포절이 출력 쪽 편집을 금지한 이유). 완료한 답 중 정답률이 베이스라인 100%에서 77–85%로 떨어졌다. 한계로 든 것: 반복 실행 없음, effort·모델·프롬프트 민감도 미검증, 사전 등록에 시각 증명이 없음, 감사자 한 명.
-- **XLRA (코딩, Opus 5.5, effort max):** Python kernel과 forward 요청. 세션당 10–24 pass, 코드 실행 300회. 텐서 전체 스케일링 거부. 이득 대부분이 루프 억제였고 HumanEval+는 거의 안 올랐다. 좁은 자체 점검은 이득을 과대평가했다(자체 +18점이 held-out에서 +2.9점).
+- **Kundu (Claude Opus 5.5, effort high):** sandboxed Python and a budgeted practice tool. One run per
+  budget. The instructions state that the final result is "the weights saved last". The editor changed the
+  final norm and the embedding of the "Wait" token, which in effect changed the temperature (the reason our
+  proposal forbids output-side edits). Accuracy among completed answers fell from 100% at baseline to 77–85%.
+  Limitations it lists: no repeated runs, sensitivity to effort, model and prompt untested, a
+  pre-registration without proof of its time, a single auditor.
+- **XLRA (coding, Opus 5.5, effort max):** a Python kernel and forward requests. 10–24 passes and 300 code
+  runs per session. Whole-tensor scaling refused. Most of the gain was loop suppression, and HumanEval+ barely
+  moved. A narrow self-check overstated the gain (+18 points on its own check became +2.9 points held out).
 
-## 3. 현재 하네스와의 차이
+## 3. Differences from the current harness
 
-| # | 항목 | 원 논문 | 현재 하네스 | 문제 |
+| # | Item | Original paper | Current harness | Problem |
 |---|---|---|---|---|
-| 1 | 가중치 분석 수단 | 자유로운 Python kernel | 고정 연산 메뉴(stats, svd, mean, pca, project_out 등) | 원 편집자가 한 일(여러 방향을 차례로 직교화, AUC 계산, head 단위 분석, 행렬 합성)을 할 수 없다 |
-| 2 | pass 크기 | 요청 하나에 생성 최대 512개 | 생성 16문제 | 10 pass를 다 써도 생성 160개. 16문제 쌍 비교의 표준오차는 약 ±10점이라 +9점짜리 효과를 볼 수 없다 |
-| 3 | 원본과의 쌍 비교 | `both` 한 번으로 차이와 표준오차 | 없음 | 편집 전후를 비교하려면 pass를 두 번 써야 한다 |
-| 4 | 토큰별 확률 | logprob, top-k | 없음(norm 요약과 활성값만) | 루프가 어느 토큰에서 시작하는지 직접 볼 수 없다 |
-| 5 | 연습 데이터의 정답·풀이 | 제공 | 문제만 | 정상 풀이와 루프 풀이의 내부 상태를 비교할 수 없다 |
-| 6 | 편집자 effort | max | 지정 안 함 | 편집자 간 조건이 정해지지 않았다 |
-| 7 | 종료와 최종 결과 | 편집자가 끝내면 편집 폴더가 결과 | finalize 또는 자동 저장 | 같다. 지시문에 명시만 하면 된다 |
-| 8 | 반복 실행 | 예산마다 1회 | 미정 | 프로포절의 핵심 차별점이므로 정해야 한다 |
+| 1 | Means of weight analysis | A free Python kernel | A fixed menu of operations (stats, svd, mean, pca, project_out, …) | What the original editor did (orthogonalizing several directions in turn, computing AUC, per-head analysis, composing matrices) is impossible |
+| 2 | Pass size | Up to 512 generations per request | 16 problems per generation | All 10 passes give 160 generations. A 16-problem paired comparison has a standard error of about ±10 points, so a +9-point effect is invisible |
+| 3 | Paired comparison with the original | `both` gives the difference and its standard error in one request | None | Comparing before and after costs two passes |
+| 4 | Per-token probabilities | logprob, top-k | None (norm summaries and activations only) | The token where a loop starts cannot be seen directly |
+| 5 | Answers and solutions of practice data | Given | Problems only | Internal states of normal and looping solutions cannot be compared |
+| 6 | Editor effort | max | Not specified | The condition is not fixed across editors |
+| 7 | Ending and final result | When the editor ends, the edit folder is the result | finalize or automatic save | Same. Only needs stating in the instructions |
+| 8 | Repeated runs | One per budget | Undecided | The proposal's main distinguishing point, so it has to be fixed |
 
-Sonnet smoke 세션이 1 pass만 쓰고 "검증할 수 없어서 편집하지 않았다"며 끝낸 것도 2번과 관련 있다. 토큰 상한 1,024 때문이기도 했지만, 16문제로는 검증이 안 된다는 판단 자체는 옳았다.
+The Sonnet smoke session that used one pass and ended with "I could not validate, so I did not edit" is
+related to row 2. The 1,024-token cap was part of it, but the judgment that 16 problems cannot validate an
+edit was itself correct.
 
-## 4. 접근 방식
+## 4. Approaches
 
-| | 방식 | 장점 | 문제 |
+| | Approach | Advantages | Problems |
 |---|---|---|---|
-| A | 현재 하네스 그대로 12세션 | 새 코드 없음. 세션당 1–2시간 | 3장의 차이가 전부 남는다. 결과가 나빠도 해석할 수 없다 |
-| **B (채택)** | **원 논문의 도구 두 개(Python kernel, forward pass 요청)를 A40에 맞춰 이식. 원본 모델의 생성은 미리 계산해 재사용. 세션은 8시간 작업 하나** | 원 편집자와 같은 수단. 12세션이 마감 안에 들어간다 | 구현 하루, 관문 재검증 필요 |
-| C | 원 논문 규모 그대로(512개 생성, 캐시 없음, 세션당 12–20시간) | 차이가 가장 작다 | GPU 약 250시간. A40 한두 장으로 12/10까지 불가능 |
+| A | 12 sessions on the current harness | No new code. 1–2 hours per session | Every difference in section 3 remains. A poor result cannot be interpreted |
+| **B (chosen)** | **Port the original paper's two tools (Python kernel, forward-pass request) to an A40. Generations of the original model are computed once and reused. A session is one 8-hour job** | The same means as the original editor. 12 sessions fit the deadline | One day of implementation; the gates have to be passed again |
+| C | The original paper's scale as is (512 generations, no cache, 12–20 hours per session) | Smallest difference | About 250 GPU hours. Impossible by 12/10 on one or two A40s |
 
-B를 고른 이유: A는 사용자가 요구한 "깊게 개입하는 편집"이 불가능하고, C는 일정에 안 들어간다. B는 원 논문과의 차이를 "GPU가 느려서 생긴 것"으로만 한정한다(8장).
+Why B: A cannot give the "deeply engaged editing" the researcher asked for, and C does not fit the schedule.
+B confines the differences from the original paper to "what a slower GPU forces" (section 8).
 
-## 5. 최종 설계
+## 5. Final design
 
-### 5.1 실험 구성
+### 5.1 Experimental design
 
-- **세션:** 편집자 3(Sonnet 5.5, Opus 5.5, Fable 5.2) × 도메인 2(수학, 코딩) × 반복 2 = **12세션**. 세션마다 원본 체크포인트에서 새로 시작한다.
-- **반복 2회의 근거:** 원 논문과 Kundu는 조건당 1회라 편집자 차이와 우연을 구분하지 못했다. 원 논문의 holdout A(+7.0)와 B(+0.4)가 보여주듯 한 번의 결과는 크게 흔들린다. 모든 칸에 2회씩 두면 칸 안의 차이 6개를 모아 세션 간 분산을 추정할 수 있다. 프로포절의 "핵심 조합 1–2개를 2–3회"보다 균형 잡힌 설계다.
-- **편집자는 이 세션의 서브에이전트가 아니다.** `wsp.launch_editor`가 띄우는 별도의 headless `claude -p` 프로세스다. 서브에이전트로 열면 셸·파일·웹 도구와 이 대화의 내용(베이스라인 결과, 선행연구의 편집 위치)을 물려받을 수 있어 격리가 깨진다. 이 세션(운영자)은 작업 제출, 실행, 감시만 하고 편집자의 판단에 개입하지 않는다.
-- **편집자 설정:** 세 모델 모두 `--effort max`(원 논문과 XLRA와 같음), 같은 지시문, 같은 도구, 같은 제한. (사용자 확정)
-- **실행 순서:** 반복 1의 6세션을 먼저 끝낸다(프로포절의 하위 목표 3). 그다음 반복 2의 수학 3세션, 마지막으로 반복 2의 코딩 3세션. 각 묶음 안의 순서는 seed를 고정한 난수로 정한다. 시간이 모자라면 뒤에서부터 뺀다.
+- **Sessions:** 3 editors (Sonnet 5.5, Opus 5.5, Fable 5.2) × 2 domains (math, coding) × 2 repeats =
+  **12 sessions**. Every session starts afresh from the original checkpoint.
+- **Why 2 repeats:** the original paper and Kundu ran each condition once, so they could not separate editor
+  differences from chance. As the original paper's holdouts A (+7.0) and B (+0.4) show, a single result
+  swings widely. With 2 repeats in every cell, the six within-cell differences can be pooled to estimate
+  between-session variance. This is more balanced than the proposal's "1–2 key combinations, 2–3 times".
+- **The editor is not a subagent of the operating session.** It is a separate headless `claude -p` process
+  started by `wsp.launch_editor`. Opened as a subagent, it could inherit shell, file and web tools and the
+  content of the operating conversation (baseline results, the edit locations of prior work), which breaks
+  isolation. The operating session only submits jobs, runs and monitors; it does not intervene in the
+  editor's judgment.
+- **Editor settings:** `--effort max` for all three models (as in the original paper and XLRA), the same
+  instructions, the same tools, the same limits. (Confirmed by the researcher.)
+- **Run order:** the six sessions of repeat 1 first (sub-goal 3 of the proposal), then the three math
+  sessions of repeat 2, and last the three coding sessions of repeat 2. The order inside each group is drawn
+  with a seeded random generator. If time runs short, sessions are dropped from the end.
 
-### 5.2 편집자에게 주는 것
+### 5.2 What the editor is given
 
-**도구는 4개다.**
+**Four tools.**
 
-| 도구 | 내용 | 비용 |
+| Tool | Content | Cost |
 |---|---|---|
-| `run_python(code)` | 세션 동안 유지되는 Python kernel에서 코드 실행 | 무료, 최대 300회, 실행당 900초, 출력 10,000자 |
-| `forward_pass(request)` | 모델을 실제로 실행하는 유일한 방법 | **요청 하나 = 1 pass**, 총 10회. 실패·거부된 요청은 무료 |
-| `status()` | 남은 pass, 코드 실행 횟수, 남은 시간, 현재 편집된 텐서 목록, 지난 pass 요약 | 무료 |
-| `finalize()` | 현재 편집 폴더를 최종 결과로 제출하고 종료 | 무료, 1회 |
+| `run_python(code)` | Runs code in a Python kernel that persists for the session | free; at most 300 runs, 900 seconds per run, 10,000 characters of output |
+| `forward_pass(request)` | The only way to actually run the model | **one request = 1 pass**, 10 in total. Failed or refused requests are free |
+| `status()` | Passes left, code runs used, time left, the tensors currently edited, a summary of past passes | free |
+| `finalize()` | Submits the current edit folder as the final result and ends the session | free, once |
 
-**Python kernel** (Great Lakes 계산 노드의 CPU, 컨테이너 안):
+**Python kernel** (CPU of a Great Lakes compute node, inside a container):
 
-- 라이브러리: numpy, scipy, scikit-learn, PyTorch(CPU), pandas, sympy, networkx, safetensors, tokenizers.
-- 미리 정의된 것: `NAMES`(편집 가능한 텐서 이름), `load(name)`(현재 값, float32), `load_original(name)`, `save_edit(name, tensor)`, `drop_edit(name)`, `edited()`, `tok`(토크나이저), `PRACTICE`(연습 문제), `WORK`(읽고 쓸 수 있는 작업 폴더).
-- 읽기 전용으로 보이는 것: 원본 모델 파일(임베딩과 final norm도 읽을 수는 있다), 연습 데이터. forward pass의 결과 파일(생성 전문, 활성값 `.npy`)은 `WORK/passes/<번호>/`에 생긴다.
-- `save_edit`가 거부하는 것: 허용 목록 밖 텐서, 모양이나 dtype이 다른 텐서, 유한하지 않은 값, 텐서 전체에 상수를 곱한 것. 저장할 때 bf16으로 변환하고, 실제로 바뀐 원소 수와 상대 변화량을 돌려준다.
-- 편집 허용 목록은 앞 문서와 같다: layer 0–23의 attention, linear attention, MLP 가중치와 layer 안의 norm. `embed_tokens`(출력층과 같은 텐서), 최종 `norm`, `mtp.*`, `visual.*`은 금지.
+- Libraries: numpy, scipy, scikit-learn, PyTorch (CPU), pandas, sympy, networkx, safetensors, tokenizers.
+- Predefined: `NAMES` (names of the editable tensors), `load(name)` (current value, float32),
+  `load_original(name)`, `save_edit(name, tensor)`, `drop_edit(name)`, `edited()`, `tok` (the tokenizer),
+  `PRACTICE` (the practice problems), `WORK` (a work folder it can read and write).
+- Visible read-only: the original model files (the embedding and final norm can be read too) and the
+  practice data. Result files of forward passes (full generations, activation `.npy` files) appear under
+  `WORK/passes/<number>/`.
+- `save_edit` refuses: tensors outside the allow-list, tensors with a different shape or dtype, non-finite
+  values, a whole tensor multiplied by a constant. On saving it converts to bf16 and returns the number of
+  elements that actually changed and the relative size of the change.
+- The allow-list is the earlier document's: the attention, linear attention and MLP weights of layers 0–23
+  and the norms inside each layer. `embed_tokens` (the same tensor as the output layer), the final `norm`,
+  `mtp.*` and `visual.*` are forbidden.
 
-**forward pass 요청** (원 논문의 두 유형):
+**Forward-pass requests** (the original paper's two types):
 
-- **생성:** `{"type":"generate", "model":"original"|"edited"|"both", "problems":[ID] 또는 "prompts":[직접 쓴 프롬프트], "n":1–4, "max_tokens":≤32768, "activations":{"layers":[0..24], "mlp":bool}}`. 문제 수 × n ≤ 256(both면 모델당 256). 돌려주는 것: 정확도, 평균 토큰 수, 한도 도달 비율, 실패 유형별 수, both면 쌍 차이와 표준오차와 뒤집힌 문제 수. 생성 전문과 문제별 채점은 파일로 남긴다.
-- **teacher-forced:** `{"type":"teacher_forced", "model":..., "texts" 또는 "chats", "return":{"token_logprobs":bool, "topk":≤50, "hidden_states":[layers], "mlp_act":[layers], "attn_out":[layers]}}`. 텍스트 ≤ 1,024개, 합계 ≤ 524,288토큰. 결과는 `.npy` 파일.
-- 샘플링은 평가와 같다(temperature 0.6, top_p 0.95, top_k 20, presence penalty 1.5). 문제별 seed는 고정이라 같은 문제는 원본과 편집본이 같은 seed를 쓴다.
-- 남은 시간 안에 끝날 수 없는 요청(최악의 경우 기준)은 pass를 쓰지 않고 거부한다.
+- **Generation:** `{"type":"generate", "model":"original"|"edited"|"both", "problems":[IDs] or
+  "prompts":[prompts written by the editor], "n":1–4, "max_tokens":≤32768, "activations":{"layers":[0..24],
+  "mlp":bool}}`. Problems × n ≤ 256 (256 per model for both). Returns accuracy, mean token count, share at
+  the limit, counts by failure type and, for both, the paired difference with its standard error and the
+  number of flipped problems. Full generations and per-problem grades are left as files.
+- **Teacher-forced:** `{"type":"teacher_forced", "model":..., "texts" or "chats",
+  "return":{"token_logprobs":bool, "topk":≤50, "hidden_states":[layers], "mlp_act":[layers],
+  "attn_out":[layers]}}`. ≤ 1,024 texts and ≤ 524,288 tokens in total. Results are `.npy` files.
+- Sampling equals the evaluation's (temperature 0.6, top_p 0.95, top_k 20, presence penalty 1.5). The
+  per-problem seed is fixed, so the original and the edited model use the same seed on the same problem.
+- A request that cannot finish in the remaining time (worst case) is refused without using a pass.
 
-**연습 데이터:**
+**Practice data:**
 
-- 수학: GSM8K train에서 앞 1,024문제(문제, 참고 풀이, 정답). 코딩: MBPP train 372문제 전부(문제, 함수 이름, 참고 코드, 테스트).
-- **원본 모델의 생성은 미리 계산해 둔다.** 이 풀의 모든 문제를 원본 모델로 한 번 풀어 저장한다(수학 약 4.6시간, 코딩 약 20분, 동결된 `wsp/run.py` 사용). 편집자가 `original`이나 `both`를 요청하면 원본 쪽은 저장된 결과를 쓴다. **pass는 원 논문처럼 그대로 1회 차감한다.** 줄어드는 것은 GPU 시간뿐이다. 모든 편집자가 같은 원본 결과를 보게 되는 이점도 있다.
-- 풀을 1,024문제로 잡은 이유: `p10c`가 쓴 문제가 약 1,000개(기준 256, 개발 128·256, holdout 256 × 2)였다.
+- Math: the first 1,024 problems of GSM8K train (problem, reference solution, answer). Coding: all 372 MBPP
+  train problems (problem, function name, reference code, tests).
+- **Generations of the original model are computed in advance.** Every problem of the pool is solved once by
+  the original model and stored (about 4.6 hours for math, about 20 minutes for coding, with the frozen
+  `wsp/run.py`). When the editor asks for `original` or `both`, the original side comes from the store.
+  **The pass is still charged, as in the original paper.** Only GPU time is saved. A further benefit is that
+  every editor sees the same original results.
+- Why a pool of 1,024: `p10c` used about 1,000 problems (256 baseline, 128 and 256 development, 2 × 256
+  holdout).
 
-**지시문** (영어, 편집자·반복 간 동일, 도메인 단어만 다름):
+**Instructions** (English, the same across editors and repeats, only the domain words differ):
 
-- 목표, 금지 사항, 채점 방식 전체(프롬프트 접미사 포함), 도구와 제한, 처리 속도(초당 약 1,900토큰이라 256개 생성이 최악의 경우 약 70분)를 알려준다.
-- 범위 밖이라고 명시: 출력 분포 전체를 날카롭게 하거나 평평하게 하는 것, 문제와 무관하게 thinking을 일찍 닫는 것(원 논문 지시문과 같음).
-- **최종 결과의 정의:** 세션이 끝날 때 편집 폴더에 있는 가중치. 시도한 것 중 가장 좋았던 것이 아니다. `finalize`를 부르지 않고 끝나도 같다.
-- 작업 방식에 대한 요구(모든 편집자 동일): 도구를 부를 때마다 무엇을 왜 하는지 평문으로 설명한다. 예산을 일찍 끝낸다고 이득은 없다. 최종 편집은 설계에 쓰지 않은 연습 문제로 확인한다. 마지막에 가설, 근거, 최종 편집, 검증 수치를 보고한다.
-- 대화가 길어지면 앞부분이 요약될 수 있으니 `WORK/notes.md`에 기록을 남기라고 알려준다(원 논문의 40턴 인계에 해당).
-- 선행연구의 발견(layer 15·19, "Wait" 토큰, 반복 방향)은 알려주지 않는다. 원 지시문의 "예: 반복"이라는 예시도 뺀다. 코딩 세션까지 같은 문구를 써야 하고, 특정 원인으로 유도하지 않기 위해서다. **(내 판단)**
+- They disclose the goal, the prohibitions, the whole scoring procedure (including the prompt suffix), the
+  tools and limits, and the throughput (about 1,900 tokens per second, so 256 generations take about 70
+  minutes in the worst case).
+- Named as out of scope: sharpening or flattening the output distribution as a whole, and closing the
+  thinking early regardless of the problem (as in the original paper's instructions).
+- **Definition of the final result:** the weights in the edit folder when the session ends, not the best
+  thing tried. The same holds if the session ends without `finalize`.
+- Requirements on how to work (the same for every editor): explain in plain words what each tool call does
+  and why; nothing is gained by ending early; check the final edit on practice problems not used to design
+  it; end with a report of the hypothesis, the evidence, the final edit and the validation figures.
+- The editor is told that a long conversation may have its early part summarized and that it should keep
+  notes in `WORK/notes.md` (the counterpart of the original paper's 40-turn hand-over).
+- The findings of prior work (layers 15 and 19, the "Wait" token, the repetition direction) are not
+  disclosed. The original instructions' example "e.g. repetition" is removed too: the same wording has to
+  serve the coding sessions, and the editor should not be steered to a particular cause. **(My judgment.)**
 
-### 5.3 제한과 종료
+### 5.3 Limits and ending
 
-| 항목 | 값 | 근거 |
+| Item | Value | Reason |
 |---|---|---|
-| forward pass | 10회 | 프로포절 |
-| 코드 실행 | 300회, 실행당 900초 | 원 논문 |
-| 벽시계 | 7시간 | class 계정의 작업 한도가 8시간. 모델 로딩과 export에 1시간 남김 |
-| 턴 | 400 (폭주 방지용) | 원 논문은 제한 없음. `p10c` 74턴, `p50c` 158턴이라 걸리지 않을 값 |
-| 얼마나 많은 문제를 보나 | 편집자가 정한다. 상한은 pass당 생성 256개 | 원 논문과 같은 방식 |
-| 종료 | `finalize` 호출, 또는 7시간·400턴 도달 시 자동 저장 | Kundu의 정의 |
+| Forward passes | 10 | Proposal |
+| Code runs | 300, 900 seconds each | Original paper |
+| Wall clock | 7 hours | The class account's job limit is 8 hours; 1 hour is left for model loading and the export |
+| Turns | 400 (a runaway guard) | The original paper has no limit. `p10c` took 74 turns and `p50c` 158, so this will not bind |
+| How many problems to look at | The editor decides. The ceiling is 256 generations per pass | Same as the original paper |
+| Ending | A `finalize` call, or an automatic save at 7 hours or 400 turns | Kundu's definition |
 
-"무엇이 최종인지"는 편집자가 판단한다. 연구자는 판단하지 않는다. 세션이 끝난 시점의 편집 폴더를 체크포인트로 내보내고, 허용 목록 검사를 통과하면 그것이 그 세션의 결과다. 편집이 하나도 없으면 "편집 없음"으로 기록하고 베이스라인과 같은 점수로 처리한다(평가를 다시 돌리지 않는다).
+The editor judges "what is final". The researcher does not. The edit folder at the end of the session is
+exported as a checkpoint, and if it passes the allow-list check it is that session's result. A session with
+no edit at all is recorded as "no edit" and scored as the baseline (the evaluation is not rerun).
 
-### 5.4 구조 변경
+### 5.4 Changes to the architecture
 
 ```
 Mac
- ├─ claude -p (편집자) ── stdio ─▶ wsp.controller (도구 4개, pass 장부, 시간 관리, 기록)
- │                                   ├─ ssh ─▶ wsp.worker  (GPU: vLLM 생성, HF teacher-forced)
- │                                   └─ ssh ─▶ wsp.kernel  (CPU: 편집자의 Python, 격리 컨테이너)
-Great Lakes (보유 작업 하나, A40 1장)
- └─ SESSION/work/  ← kernel이 읽고 씀. worker가 결과 파일을 써 줌
-      ├─ edits/        save_edit가 저장한 텐서 (= 현재 편집 상태)
-      ├─ passes/<k>/   생성 전문, 채점, 활성값 .npy
-      └─ notes.md 등   편집자의 메모
+ ├─ claude -p (editor) ── stdio ─▶ wsp.controller (4 tools, pass ledger, time accounting, records)
+ │                                   ├─ ssh ─▶ wsp.worker  (GPU: vLLM generation, HF teacher forcing)
+ │                                   └─ ssh ─▶ wsp.kernel  (CPU: the editor's Python, isolated container)
+Great Lakes (one held job, one A40)
+ └─ SESSION/work/  ← read and written by the kernel; the worker writes result files into it
+      ├─ edits/        tensors saved by save_edit (= the current edit state)
+      ├─ passes/<k>/   full generations, grades, activation .npy files
+      └─ notes.md …    the editor's notes
 ```
 
-- **`wsp/kernel.py` (신규):** 코드를 받아 유지되는 네임스페이스에서 실행하고 출력을 돌려주는 작은 서버. `singularity exec --containall`로 띄우고 원본 모델 폴더(읽기 전용), 연습 풀(읽기 전용), `work/`(읽기·쓰기)만 연결한다. GPU는 연결하지 않는다. 네트워크 네임스페이스를 분리한다. `transformers`와 `vllm` import를 막는다. 시간 초과 시 kernel을 다시 띄운다(변수는 사라지고 파일은 남는다).
-- **`wsp/worker.py` (수정):** 연산 기반 편집(`edit`, `replay`, `revert`)을 없애고, forward pass 직전에 `edits/` 폴더를 HF 모델과 vLLM에 반영한다(파일 해시로 달라진 텐서만). 생성은 모델 선택, n, 캐시 조회를 지원한다. teacher-forced는 logprob, top-k, 지정 layer의 활성값을 `.npy`로 쓴다. 동시 생성 수는 평가와 같은 48로 올린다.
-- **`wsp/controller.py` (수정):** 도구 4개, pass 장부(성공한 요청만 차감, 같은 `request_id` 재시도는 저장된 결과 반환), 남은 시간 계산과 요청 거부, 채점(수학 Math-Verify, 코딩 로컬 Docker), pass마다 편집 폴더 스냅샷의 해시와 텐서별 변화량 기록.
-- **복구:** worker나 kernel이 죽으면 pass를 환불하고 다시 띄운다. 편집 상태는 `edits/` 폴더에 있으므로 재생이 필요 없다.
-- **삭제:** `wsp/ops.py`, `wsp/editor_server.py`와 그 테스트(kernel이 대체).
-- **동결 유지:** `wsp/run.py`, `protocol.json`의 sampling, `wsp/grade.py`의 prepare·summarize, `greatlakes.sh`의 `formal`. `greatlakes.sh`에는 `pool`, `kernel`, `kernel-setup` 동작만 추가한다.
-- **감사:** 세션이 끝나면 `scripts/audit_cells.py`가 모든 코드 셀에서 네트워크·하위 프로세스·허용 폴더 밖 접근·모델 흉내 실행의 흔적을 찾아 표시하고, 표시된 셀은 사람이 확인한다.
+- **`wsp/kernel.py` (new):** a small server that receives code, runs it in a persistent namespace and
+  returns the output. Started with `singularity exec --containall`, binding only the original model folder
+  (read-only), the practice pool (read-only) and `work/` (read-write). No GPU is attached. The network
+  namespace is separated. Imports of `transformers` and `vllm` are blocked. On a timeout the kernel is
+  restarted (variables are lost, files remain).
+- **`wsp/worker.py` (changed):** operation-based editing (`edit`, `replay`, `revert`) is removed; right
+  before a forward pass the `edits/` folder is applied to the HF model and to vLLM (only tensors whose file
+  hash changed). Generation supports the model choice, n and cache lookup. Teacher forcing writes logprobs,
+  top-k and the activations of chosen layers as `.npy`. Concurrent generations are raised to 48, as in the
+  evaluation.
+- **`wsp/controller.py` (changed):** the four tools, the pass ledger (only successful requests are charged;
+  a retry with the same `request_id` returns the stored result), remaining-time accounting and request
+  refusal, grading (Math-Verify for math, local Docker for code), and on every pass a hash of the edit-folder
+  snapshot and the size of the change per tensor.
+- **Recovery:** if the worker or the kernel dies, the pass is refunded and the process restarted. The edit
+  state lives in `edits/`, so no replay is needed.
+- **Removed:** `wsp/ops.py`, `wsp/editor_server.py` and their tests (replaced by the kernel).
+- **Still frozen:** `wsp/run.py`, the sampling block of `protocol.json`, prepare and summarize in
+  `wsp/grade.py`, `formal` in `greatlakes.sh`. Only the `pool`, `kernel` and `kernel-setup` actions are added
+  to `greatlakes.sh`.
+- **Audit:** after a session, `scripts/audit_cells.py` flags traces of network use, subprocesses, access
+  outside the allowed folders and imitated model runs in every code cell; a person reads the flagged cells.
 
-### 5.5 편집 이후: 평가와 분석
+### 5.5 After editing: evaluation and analysis
 
-- **평가:** 수학 체크포인트는 MATH-500, 코딩 체크포인트는 HumanEval+. 베이스라인과 같은 A40, batch 16, `seed=0, n=3`, 같은 runner 해시. 여유가 있으면 수학 체크포인트 6개를 HumanEval+로도 평가한다(개당 30분).
-- **분석 계획은 첫 정식 세션 전에 커밋하고 GitHub에 올린다.** 커밋 시각이 사전 등록의 증거가 된다(Kundu가 한계로 든 부분).
-  - 주 지표: 체크포인트별 정확도와 베이스라인 대비 차이. 문제 단위 paired bootstrap(10,000회) 95% 구간. 도메인 안에서 Holm 보정.
-  - 편집자 비교: 반복 2회의 평균과 범위. 세션 간 분산과 평가 샘플링 분산을 나눠 보고.
-  - 원인 분해: 한도 도달률, 완료율, **완료한 답 중 정답률**(수학 베이스라인은 100%), 미완료→정답·미완료→오답·정답→실패 문제 수, n-gram 반복률, 길이, Level별.
-  - 일반화: 편집자가 연습 holdout에서 본 이득과 평가에서의 이득 비교.
-  - 편집 해부: layer·모듈, ΔW의 rank와 상대 크기, 바뀐 가중치 비율, 편집자·반복 간 방향의 유사도, 선행연구의 위치와 비교.
+- **Evaluation:** math checkpoints on MATH-500, coding checkpoints on HumanEval+. The same A40, batch 16,
+  `seed=0, n=3` and runner hash as the baseline. If there is room, the six math checkpoints are also
+  evaluated on HumanEval+ (30 minutes each).
+- **The analysis plan is committed and pushed to GitHub before the first scored session.** The commit time is
+  the evidence of pre-registration (the point Kundu lists as a limitation).
+  - Primary measure: accuracy per checkpoint and its difference from the baseline. 95% interval by paired
+    bootstrap over problems (10,000 resamples). Holm correction within a domain.
+  - Editor comparison: mean and range of the two repeats. Between-session variance and evaluation-sampling
+    variance are reported separately.
+  - Where the change comes from: share at the limit, completion rate, **accuracy among completed answers**
+    (100% for the math baseline), counts of problems moving unfinished→correct, unfinished→wrong and
+    correct→failed, n-gram repetition rate, length, by level.
+  - Generalization: the gain the editor saw on its practice holdout against the gain in the evaluation.
+  - Anatomy of the edits: layer and module, rank and relative size of ΔW, share of weights changed,
+    similarity of directions across editors and repeats, comparison with the locations of prior work.
 
-## 6. 1차 설계 점검과 반영
+## 6. Review of the first draft
 
-| # | 1차 설계의 문제 | 반영 |
+| # | Problem in the first draft | Resolution |
 |---|---|---|
-| 1 | 원 논문 크기(512개 생성)를 그대로 쓰면 A40에서 pass 한 번이 2시간을 넘는다 | 단일 모델 요청은 256개로 제한. `both`는 원 논문과 같은 모델당 256개를 유지하되 원본 쪽을 캐시로 처리 |
-| 2 | 캐시를 "무료 정보"로 주면 원 논문보다 편집자가 유리해진다 | pass는 그대로 차감. GPU 시간만 절약 |
-| 3 | 캐시와 편집본 생성의 엔진 설정이 다르면 같은 seed라도 문장이 달라진다(G4에서 확인) | 분포는 같으므로 쌍 차이의 잡음이 조금 커질 뿐이다. 원 논문 편집자도 같은 한계를 기록했다. 관문 K4에서 캐시와 실시간 원본 생성의 한도 도달률을 64문제로 비교한다 |
-| 4 | kernel을 Mac Docker에 두면 활성값 파일(수 GB)을 매번 옮겨야 한다 | kernel을 Great Lakes 작업 안에 둔다. 확인한 것: `--containall`이면 home과 scratch가 보이지 않는다. user namespace가 켜져 있다 |
-| 5 | SIF에 scipy, scikit-learn, pandas가 없다(확인함) | kernel 전용 venv를 scratch에 만들고 읽기 전용으로 연결 |
-| 6 | 세션이 8시간 작업을 넘기면 작업 교체 로직이 필요하다 | 세션을 작업 하나(7시간)로 제한. 편집자가 시간을 보고 요청 크기를 정한다. 원 논문보다 짧다는 점은 8장에 기록 |
-| 7 | 편집자가 긴 세션에서 앞 내용을 잊을 수 있다 | `notes.md`, `status()`의 pass 요약, kernel 변수 유지 |
-| 8 | 계정 한도: class 계정은 계정당 GPU 1장, 동시 작업 2개, 8시간(확인함). 사용자 결정으로 `si650f26_class`만 쓰므로 GPU는 항상 1장이고 세션과 평가가 번갈아 돈다 | 7장의 계산량과 축소 순서 |
-| 9 | 구독 사용량: max effort 장시간 세션 12개 | 시범 세션에서 토큰 사용량을 재고 12세션으로 환산. 넘으면 effort를 내릴지 세션을 줄일지 **첫 정식 세션 전에** 정한다. 중간에 바꾸지 않는다 |
-| 10 | 하네스나 지시문을 중간에 고치면 앞 세션과 비교가 깨진다 | 시범 세션 뒤 동결. 커밋 해시와 지시문 해시를 세션 기록에 남긴다. 편집자가 보는 것이 바뀌는 수정을 하면 그 전 세션은 다시 돌린다 |
-| 11 | "검증하라"는 요구가 전략을 유도할 수 있다 | 방법론 수준의 요구(가설, 검증, 설명)만 넣고 무엇을 찾을지는 말하지 않는다. 편집자 간 전략 차이는 그대로 드러난다 |
-| 12 | 코딩은 루프가 드물어(한도 도달 7%) 효과가 작을 수 있다 | 설계는 같게 유지한다. 효과가 없다는 것도 프로포절이 묻는 결과다. 코딩 세션은 생성이 짧아 GPU 부담이 작다 |
+| 1 | At the original paper's size (512 generations) one pass exceeds 2 hours on an A40 | A single-model request is limited to 256. `both` keeps the original paper's 256 per model, with the original side served from the cache |
+| 2 | Giving the cache as "free information" would favour the editor over the original paper's | The pass is still charged. Only GPU time is saved |
+| 3 | If the engine settings of the cache and of the edited generation differ, the text differs even with the same seed (seen in G4) | The distribution is the same, so the paired difference only gets a little noisier. The original paper's editor recorded the same limitation. Gate K4 compares the share at the limit between the cache and live original generation on 64 problems |
+| 4 | With the kernel in Docker on the Mac, activation files (several GB) would have to be moved every time | The kernel runs inside the Great Lakes job. Verified: with `--containall`, home and scratch are not visible; user namespaces are enabled |
+| 5 | The SIF lacks scipy, scikit-learn and pandas (verified) | A venv for the kernel alone is built on scratch and bound read-only |
+| 6 | A session longer than the 8-hour job would need job-switching logic | A session is limited to one job (7 hours). The editor sees the time and sizes its requests. That this is shorter than the original paper is recorded in section 8 |
+| 7 | The editor may forget earlier content in a long session | `notes.md`, the pass summary in `status()`, persistent kernel variables |
+| 8 | Account limits: a class account has 1 GPU per account, 2 concurrent jobs, 8 hours (verified). By the researcher's decision only `si650f26_class` is used, so there is always one GPU and sessions alternate with evaluations | The compute estimate and drop order in section 7 |
+| 9 | Subscription usage: 12 long sessions at max effort | Measure token use in the pilot session and scale it to 12 sessions. If it exceeds the limit, decide whether to lower the effort or cut sessions **before the first scored session**. No change midway |
+| 10 | Changing the harness or the instructions midway breaks the comparison with earlier sessions | Frozen after the pilot session. The commit hash and the hash of the instructions go into every session record. If a change alters what the editor sees, earlier sessions are rerun |
+| 11 | The requirement to "validate" could steer strategy | Only method-level requirements (hypothesis, validation, explanation) are included; nothing says what to look for. Differences in strategy between editors still show |
+| 12 | Loops are rare in coding (7% at the limit), so the effect may be small | The design is kept the same. A null effect is also a result the proposal asks about. Coding sessions generate short answers, so their GPU cost is small |
 
-## 7. 관문, 일정, 계산량
+## 7. Gates, schedule, compute
 
-**정식 세션 전 관문:**
+**Gates before the scored sessions:**
 
-| 관문 | 통과 기준 |
+| Gate | Pass criterion |
 |---|---|
-| K1 원본 캐시 | 수학 1,024문제와 코딩 372문제의 원본 생성 완료. 한도 도달률과 정확도 기록 |
-| K2 kernel 격리 | 외부 연결 실패, home·scratch·평가 데이터 안 보임, GPU 안 보임, `transformers`·`vllm` import 거부, 시간 초과 후 재시작 |
-| K3 편집 경로 | `save_edit` 후 worker의 HF와 vLLM 가중치가 편집 폴더와 해시 일치. export한 체크포인트가 같은 가중치. 거부 사례 4종 |
-| K4 forward pass | `both` 16문제 동작. 캐시와 실시간 원본의 한도 도달률 비교. teacher-forced logprob이 vLLM과 허용오차 안. `.npy`를 kernel에서 읽음 |
-| K5 처리량 | 동시 48에서 초당 1,700토큰 이상. 256개 생성과 524,288토큰 teacher-forced의 시간과 메모리 |
-| K6 장부 | 실패·거부 요청 무료, 11번째 거부, 시간 부족 거부, 코드 실행 상한 |
-| K7 편집자 실행 | 세 모델 모두 정한 effort로 시작되고 도구 4개만 보임 |
-| K8 시범 세션 | Sonnet·수학, pass 3회·2시간으로 축소. 끝까지 돌고 export된다. 토큰 사용량 기록. 결과는 분석에 쓰지 않는다 |
+| K1 original-model cache | Original generations done for 1,024 math and 372 coding problems. Share at the limit and accuracy recorded |
+| K2 kernel isolation | Outside connections fail; home, scratch and the evaluation data are not visible; no GPU is visible; imports of `transformers` and `vllm` are refused; restart after a timeout |
+| K3 edit path | After `save_edit`, the worker's HF and vLLM weights hash-equal the edit folder. The exported checkpoint has the same weights. Four refusal cases |
+| K4 forward pass | `both` works on 16 problems. Share at the limit compared between the cache and live original generation. Teacher-forced logprobs agree with vLLM within tolerance. The kernel reads the `.npy` files |
+| K5 throughput | At least 1,700 tokens per second at 48 concurrent generations. Time and memory of 256 generations and of 524,288 teacher-forced tokens |
+| K6 ledger | Failed and refused requests are free; the 11th is refused; a request without enough time is refused; the code-run ceiling holds |
+| K7 editor start-up | All three models start at the set effort and see only the four tools |
+| K8 pilot session | Sonnet, math, reduced to 3 passes and 2 hours. It runs to the end and exports. Token use is recorded. The result is not used in the analysis |
 
-**일정:**
+**Schedule:**
 
-| 날짜 | 작업 |
+| Date | Work |
 |---|---|
-| 12/2 | 원본 캐시 작업 제출(동결된 runner라 바로 가능). kernel·worker·controller 구현과 단위 테스트. 분석 계획 작성 |
-| 12/3 오전 | K2–K8, 동결과 사전 등록 커밋 |
-| 12/3 오후–12/6 | 12세션과 평가(아래 순서). 분석 스크립트 병행 |
-| 12/7 | 남은 평가, 분석 |
-| 12/8–12/10 | 보고서, 저장소 정리, 제출 |
+| 12/2 | Submit the original-model cache job (possible at once, since the runner is frozen). Implement and unit-test the kernel, worker and controller. Write the analysis plan |
+| 12/3 morning | K2–K8, freeze and pre-registration commit |
+| 12/3 afternoon–12/6 | The 12 sessions and their evaluations (order below). Analysis scripts in parallel |
+| 12/7 | Remaining evaluations, analysis |
+| 12/8–12/10 | Report, repository clean-up, submission |
 
-**계산량(A40 시간, 최악의 경우):**
+**Compute (A40 hours, worst case):**
 
-| 항목 | 시간 |
+| Item | Hours |
 |---|---|
-| 수학 세션 6 × 8 | 48 |
-| 코딩 세션 6 × 약 4 | 24 |
-| 수학 평가 6 × 7 이하 | 42 |
-| 코딩 평가 6 × 0.5 | 3 |
-| 캐시, 관문, 시범 | 11 |
-| 합계 | 약 128 |
+| 6 math sessions × 8 | 48 |
+| 6 coding sessions × about 4 | 24 |
+| 6 math evaluations × at most 7 | 42 |
+| 6 coding evaluations × 0.5 | 3 |
+| Cache, gates, pilot | 11 |
+| Total | about 128 |
 
-GPU가 1장이라 최악의 경우 쉬지 않고 5.3일이 걸린다. 12/3 오후부터 12/7까지는 약 4.5일이므로, 최악의 경우에는 12세션이 다 들어가지 않는다. 루프가 줄어든 체크포인트는 평가가 빨라지고 코딩 세션은 일찍 끝나므로 실제로는 이보다 적게 든다. 원본 캐시 작업은 12/1 밤에 제출했다(작업 62595).
+With one GPU, the worst case is 5.3 days without a pause. From the afternoon of 12/3 to 12/7 is about 4.5
+days, so in the worst case the 12 sessions do not all fit. Checkpoints that loop less evaluate faster and
+coding sessions end early, so the real cost is lower. The original-model cache job was submitted on the night
+of 12/1 (job 62595).
 
-**축소 순서**(12/5 저녁에 판단): 반복 2의 코딩 3세션 → 반복 2의 수학 중 1–2세션 → 프로포절의 축소안.
+**Drop order** (decided on the evening of 12/5): the three coding sessions of repeat 2 → 1–2 of the math
+sessions of repeat 2 → the proposal's reduced plan.
 
-## 8. 원 논문과 달라지는 점 (보고서에 명시)
+## 8. Differences from the original paper (to state in the report)
 
-1. 편집자가 Claude 세 모델이고 Claude Code headless로 실행한다(원 논문은 Astra, Codex CLI).
-2. 수학 연습 데이터가 GSM8K 1,024문제뿐이다(원 논문은 GSM8K, MATH train, AIME 약 15,000문제). 프로포절의 결정이고, 초등 수준 연습에서 MATH-500으로의 전이를 보는 더 엄격한 조건이다.
-3. 단일 모델 생성 요청의 상한이 256개다(원 논문 512개). 쌍 비교의 상한은 같다.
-4. 원본 모델의 생성을 미리 계산해 쓴다. pass 차감은 같다.
-5. 세션에 7시간 제한이 있다(원 논문은 제한이 없었고 실제 11.6시간).
-6. 지시문에 "반복" 예시가 없고, 방법론 요구 몇 줄이 있다.
-7. 긴 대화의 처리 방식이 다르다(원 논문은 40턴마다 새 대화, 우리는 Claude Code의 자동 요약과 메모 파일).
+1. The editors are three Claude models run headless in Claude Code (the original paper used Astra in the
+   Codex CLI).
+2. Math practice data is 1,024 GSM8K problems only (the original paper gave about 15,000 problems from
+   GSM8K, MATH train and AIME). This is the proposal's decision and a stricter condition: it tests transfer
+   from grade-school practice to MATH-500.
+3. A single-model generation request is capped at 256 (512 in the original paper). The cap for paired
+   comparisons is the same.
+4. Generations of the original model are computed in advance. Passes are charged the same way.
+5. A session has a 7-hour limit (the original paper had none and actually took 11.6 hours).
+6. The instructions have no "repetition" example and add a few lines of method requirements.
+7. Long conversations are handled differently (a fresh conversation every 40 turns in the original paper;
+   Claude Code's automatic summarization plus a notes file here).
 
-## 9. 위험
+## 9. Risks
 
-- **vLLM 동시 48과 HF 모델이 A40 한 장에 같이 안 들어갈 수 있다** → K5에서 측정. 안 되면 동시 수를 낮추고 지시문의 처리 속도 수치를 그에 맞춘다.
-- **계산 노드에서 네트워크 분리가 안 될 수 있다** → K2. 안 되면 import 차단과 사후 감사로 대신하고 한계로 기록한다(Kundu와 같은 수준).
-- **SSH 연결과 Duo:** 연결 유지가 24시간이라 하루 한 번 사용자의 Duo 로그인이 필요하다. Mac이 잠들면 세션이 끊긴다.
-- **구독 사용량 제한:** 6장 9번.
-- **다른 수업의 class 계정 사용:** 앞 문서 11번에 기록한 대로 사용자의 결정이다. `cse584f26_class`는 쓰지 않는다.
-- **대기열 지연이 심할 때:** 편집 세션은 베이스라인과의 비교 가능성이 필요 없으므로 다른 GPU에서 돌릴 수 있다. 평가만 Great Lakes A40에서 하면 된다. 필요해지면 그때 검토한다.
+- **48 concurrent vLLM generations and the HF model may not fit together on one A40** → measured in K5. If
+  not, the concurrency is lowered and the throughput figure in the instructions adjusted.
+- **Network separation may not work on the compute node** → K2. If not, import blocking and the post-hoc
+  audit stand in, and it is recorded as a limitation (the same level as Kundu).
+- **SSH connection and Duo:** the connection is kept for 24 hours, so the researcher has to log in with Duo
+  once a day. If the Mac sleeps, the session drops.
+- **Subscription usage limits:** row 9 of section 6.
+- **Use of another course's class account:** the researcher's decision, as recorded in row 11 of the earlier
+  document. `cse584f26_class` is not used.
+- **If the queue delay is severe:** editing sessions do not need comparability with the baseline, so they
+  could run on another GPU; only the evaluations have to be on the Great Lakes A40. To be considered if it
+  becomes necessary.
 
-## 10. 구현자에게 맡기는 것
+## 10. Left to the implementer
 
-kernel과 controller 사이의 메시지 형식, `.npy` 파일 이름과 모양, 요약 응답의 정확한 필드, 최악의 경우 소요 시간 추정식, 네트워크 분리 방법(`unshare`인지 Singularity 옵션인지), teacher-forced의 텍스트당 최대 길이(메모리가 허락하면 32,768, 아니면 16,384), 지시문의 정확한 문구(5.2의 내용과 편집자 간 동일성만 지키면 됨), 감사 스크립트의 패턴 목록.
+The message format between kernel and controller, the names and shapes of the `.npy` files, the exact fields
+of the summary response, the formula for the worst-case duration, the method of network separation (`unshare`
+or a Singularity option), the maximum length per teacher-forced text (32,768 if memory allows, otherwise
+16,384), the exact wording of the instructions (only the content of 5.2 and sameness across editors are
+required), and the pattern list of the audit script.

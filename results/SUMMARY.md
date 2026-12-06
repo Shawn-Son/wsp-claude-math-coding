@@ -1,228 +1,422 @@
-# WSP 분석 요약 (반복 1, 2026-12-06)
+# Results summary (repeat 1, 2026-12-06)
 
-보고서 작성용 한 장 요약이다. 수치는 모두 `analysis/out/tables/`에 있고, 각 항목 끝 괄호가 표·그림 번호다.
-[등록] = `docs/analysis-plan.md`의 사전 등록 분석, [탐색] = 2026-12-05 추가분(탐색적). 반복 1 세션 6개
-(편집자 3 × 도메인 2)만 들어 있다. Run 1 = seed 0(1차), Run 2 = seed 1000(재현), 합산 = 문제당 6샘플(보조).
+A one-document summary for writing the report. Every number is in `results/tables/`; the parentheses at the
+end of each item give the table (T) and figure (F) numbers. [registered] = a pre-registered analysis of
+`docs/analysis-plan.md`; [exploratory] = added on 2026-12-05 after the results were seen. Only the six
+repeat-1 sessions (3 editors × 2 domains) are included. Run 1 = seed 0 (primary), run 2 = seed 1000
+(replication), pooled = 6 samples per problem (secondary).
 
-## 1. 벤치마크 결과 [등록] (T1, T2, T3, F1)
+Translated from the Korean original (in this file's git history).
 
-| 도메인 | 편집자 | 기준선 → 편집 (Run 1) | 차이 [95% CI] | Holm p | Run 2 차이 | 재현 |
+## 1. Benchmark results [registered] (T1, T2, T3, F1)
+
+| Domain | Editor | Baseline → edited (run 1) | Difference [95% CI] | Holm p | Run-2 difference | Replicated |
 |---|---|---|---|---|---|---|
-| 수학 MATH-500 | Sonnet 5.5 | 7.6% → 33.9% | +26.3 [23.3, 29.3] | 0.0003 | +26.4 | ✅ |
+| Math, MATH-500 | Sonnet 5.5 | 7.6% → 33.9% | +26.3 [23.3, 29.3] | 0.0003 | +26.4 | ✅ |
 | | Opus 5.5 | 7.6% → 34.3% | +26.7 [23.7, 29.8] | 0.0003 | +28.7 | ✅ |
 | | Fable 5.2 | 7.6% → 54.1% | +46.5 [42.9, 50.0] | 0.0003 | +46.1 | ✅ |
-| 코딩 HumanEval+ | Sonnet 5.5 | 26.2% → 27.4% | +1.2 [−3.0, 5.3] | 0.59 | −0.4 | ❌ |
+| Coding, HumanEval+ | Sonnet 5.5 | 26.2% → 27.4% | +1.2 [−3.0, 5.3] | 0.59 | −0.4 | ❌ |
 | | Opus 5.5 | 26.2% → 28.5% | +2.2 [−1.6, 6.1] | 0.57 | +0.4 | ❌ |
 | | Fable 5.2 | 26.2% → 30.5% | +4.3 [0.8, 7.5] | 0.045 | +0.6 | ❌ |
 
-- 수학은 세 편집 모두 크고 재현된다. Fable이 Sonnet·Opus보다 약 20%p 높다(편집자 쌍 차이 −0.20, CI가 0을 안 넘음; 단 사전 등록 규칙상 편집자 비교는 칸당 세션 2개가 있어야 확정, T3).
-- 코딩은 어느 편집도 재현되지 않았다. Fable의 Run 1 유의(Holm p 0.045)는 Run 2에서 +0.6으로 사라진다. 검출 가능한 최소 효과는 코딩 약 4.7–6.0%p, 수학 약 4.3–5.1%p(T2)라 코딩의 1–4%p 효과는 이 설계로 판별할 수 없다.
-- 기준선 HumanEval+ 자체가 Run 2 − Run 1 = +3.7%p [−1.4, 8.7] 흔들린다(T2). 코딩 비교는 이 흔들림을 같이 보고해야 한다.
+- In math all three edits give a large gain that replicates. Fable is about 20 points above Sonnet and Opus
+  (editor-pair difference −0.20, interval excluding 0; under the pre-registered rule an editor comparison is
+  settled only with two sessions per cell, T3).
+- In coding no edit replicates. Fable's significant run-1 result (Holm p 0.045) shrinks to +0.6 in run 2.
+  The minimum detectable effect is about 4.7–6.0 points in coding and about 4.3–5.1 points in math (T2), so
+  coding effects of 1–4 points cannot be resolved by this design.
+- The baseline's HumanEval+ score itself moves by run 2 − run 1 = +3.7 points [−1.4, 8.7] (T2). Coding
+  comparisons have to be reported together with this spread.
 
-## 2. 무엇이 바뀌었나: 풀이 과정 [등록 B1–B5] (T4–T7, F3–F5)
+## 2. What changed: the answering process [registered B1–B5] (T4–T7, F3–F5)
 
-**수학 향상은 거의 전부 "끝맺음"에서 온다.** 기준선은 92.4%가 32,768토큰 한도에서 사고 중에 잘리고(그중 97%가 문자 그대로의 반복 루프), 끝낸 답은 100% 정답이다(T4, T6).
+**Almost all of the math gain comes from finishing.** At baseline 92.4% of answers are cut at the 32,768
+token limit while still thinking (97% of them in a verbatim repetition loop), and 100% of finished answers
+are correct (T4, T6).
 
-| Run 1 | 끝낸 비율 | 끝낸 답 정답률 | 이득 중 끝맺음 몫 | 이득 중 정답률 몫 |
+| Run 1 | Share finished | Accuracy among finished | Gain from finishing | Gain from accuracy |
 |---|---|---|---|---|
-| 기준선 | 7.5% | 100% | | |
+| Baseline | 7.5% | 100% | | |
 | Sonnet | 34.9% | 94.8% | +26.7 | −1.1 |
 | Opus | 36.4% | 92.9% | +27.8 | −1.6 |
 | Fable | 68.3% | 78.3% | +54.2 | −8.2 |
 
-(Shapley 분해, T4.) 세 편집자 모두 "더 많이 끝내게" 만들었고, 끝낸 답의 정확도는 조금씩 잃었다. Fable은 가장 많이 끝내는 대신 정확도를 가장 많이 잃었다.
+(Shapley decomposition, T4.) All three editors made the model finish more often, and each lost a little of
+the accuracy of finished answers. Fable finishes most and loses most accuracy.
 
-- **문제 단위 이동 (T5):** 수학에서 정답 → 오답은 0문제다. 잃은 문제는 정답 → 미완(Sonnet 3, Opus 2)뿐이다. 얻은 문제는 거의 전부 기준선에서 "미완"이던 문제다(Sonnet 138, Opus 141, Fable 244).
-- **루프 (T6, F5):** Opus는 루프를 없애기보다 늦춘다. 남은 루프 시작 지점 중앙값이 17.6k → 50.4k자다. Sonnet은 잘린 답의 루프 비율이 기준선(97.3%)과 비슷하게 높고(89.5%) 시작 지점도 비슷하다(21.9k자): 루프에 덜 들어갈 뿐, 들어간 루프의 모양은 그대로다. Fable은 사고 중 잘림의 38%만 루프이고(distinct-4 0.65, 반복이 아닌 장황함) 대신 답 쓰는 중 잘림이 19.9%로 생겼으며 그중 77.5%가 루프다. 즉 Fable은 루프를 사고에서 답 쪽으로 옮겼다.
-- **표지 단어 (T7):** 답 하나당 "Wait"는 기준선 872 → Sonnet 169, Opus 239, Fable 0.009. Fable은 "Wait"를 사실상 없앴다.
-- **코딩 (T4, T7):** 끝낸 비율은 그대로(약 92–93%)이고, 변화는 끝낸 답의 정확도(+1.3 ~ +4.5%p)와 형식에서만 난다. 두 블록 이상 답: 5.2% → Sonnet 0.0%, Opus 1.3%, Fable 1.5%. "Here"로 시작: 10.3% → Opus 0.0%. 코드 펜스로 시작: 89.7% → Sonnet 100%.
+- **Problem-level transitions (T5):** in math no problem moves from correct to wrong. The only problems lost
+  go from correct to unfinished (Sonnet 3, Opus 2). Almost every problem gained was "unfinished" at baseline
+  (Sonnet 138, Opus 141, Fable 244).
+- **Loops (T6, F5):** Opus delays loops more than it removes them: the median onset of the remaining loops
+  moves from 17.6k to 50.4k characters. For Sonnet the loop share among cut answers stays close to the
+  baseline's (89.5% against 97.3%) with a similar onset (21.9k characters): the model enters loops less
+  often, and a loop it does enter looks the same. For Fable only 38% of answers cut while thinking are loops
+  (distinct-4 ratio 0.65: long-winded, not repeating); instead 19.9% of answers are now cut while answering,
+  and 77.5% of those are loops. Fable moved the loop from the thinking into the answer.
+- **Marker words (T7):** "Wait" per answer goes from 872 at baseline to 169 (Sonnet), 239 (Opus) and 0.009
+  (Fable). Fable in effect removed "Wait".
+- **Coding (T4, T7):** the share finished is unchanged (about 92–93%); the change is only in the accuracy of
+  finished answers (+1.3 to +4.5 points) and in format. Answers with two or more blocks: 5.2% → Sonnet 0.0%,
+  Opus 1.3%, Fable 1.5%. Starting with "Here": 10.3% → Opus 0.0%. Starting with a code fence: 89.7% →
+  Sonnet 100%.
 
-## 3. 오답의 종류 [탐색 B6, B7] (T8, T9, Q2)
+## 3. Kinds of wrong answers [exploratory B6, B7] (T8, T9, Q2)
 
-- 끝냈는데 틀린 답을 세 판독자(C1 Opus, C2 Sonnet, C3 Fable)가 어느 모델의 답인지 모른 채 분류했다.
-  - 1차: C1·C2의 불일치 71개를 조정자(Opus, 누가 어느 쪽인지 모름)가 판정했다.
-  - 2차: 그 결과와 C3가 다른 65개를 조정자가 세 라벨을 이름 없이 보고 다시 판정했다.
-  - 일치도: 범주 Fleiss κ = 수학 0.76, 코딩 0.76. 쌍별 Cohen κ는 0.70–0.80. "일찍 끊음" 표시 Fleiss κ = 수학 0.64(Q2).
-- **Fable 수학의 끝낸 오답 중 42.5% [34.0, 51.4]가 "일찍 끊음"**이다(필요한 단계를 건너뛰거나 자기 검산과 모순된 채 답을 냄). 비교하면 Opus 15.4% [7.2, 29.7], Sonnet 11.1% [3.9, 28.1]이다. 끝맺음을 가장 강하게 민 편집이 조기 종료 오답을 가장 많이 만든다(T8). 2차 판정 뒤에도 Fable 값은 그대로이고 Sonnet만 18.5%에서 내려갔다.
-- Fable 수학 오답 689개(1,500샘플 중)는 끝낸 오답 222, 답 쓰는 중 잘림 290(77% 루프), 사고 중 잘림 177이다. 끝낸 오답의 99%는 기준선이 한 번도 끝내지 못한 문제다(T9).
-- **수학 답이 사고를 닫는 방식 [탐색 B8] (T19, T19b, T19c).** `</think>` 바로 앞 글자로 닫기를 세 종류로 나눴다: 줄바꿈 하나, 빈 줄(문단 나눔), 줄 중간.
-  - 기준선은 끝낸 114개 모두 줄바꿈 뒤에 닫고 모두 맞는다. Opus와 Sonnet도 100% 줄바꿈 뒤에 닫는다.
-  - Fable(Run 1, 닫기 1,323개)은 줄바꿈 80%(정확도 0.535), 문단 나눔 13%(0.936), 줄 중간 7%(0.913)다. 원본에 없던 두 닫기 방식은 짧은 사고(중앙값 4,300·6,900자) 끝에 나오고 대부분 맞는다.
-  - Fable의 줄바꿈 닫기 1,060개 중 537개는 **이미 두 번 이상 쓴 줄을 다시 쓴 직후**의 닫기, 즉 반복에서의 탈출이다. 정확도는 0.283이고 45%는 `</think>`를 두 번 이상 쓴다. 같은 문제에서 기준선 정확도는 0.006이다. 반복 탈출은 거의 확실히 틀릴 답을 일부 건져 낸다.
-  - 반복이 아닌 줄바꿈 닫기 523개는 정확도 0.793이다(같은 문제의 기준선 0.082). Run 2도 같다(0.266 / 0.789).
-  - 판독자가 분류한 Fable의 끝낸 오답 120개 중 114개가 줄바꿈 닫기이고, 그중 68%가 반복 탈출, 43%가 "일찍 끊음"이다. 사고 끝 400자에 결론("답은", "therefore", `\boxed` 등)이 있는 것은 18%뿐이다(Opus 69%, Sonnet 56%). Fable의 조기 종료 오답은 주로 반복 중에 결론 없이 닫힌 답이다.
-- 코딩 오답은 모든 모델에서 논리 오류가 약 75–82%로 비슷하다. 편집이 오답의 종류를 바꾸지 않았다(T8).
+- Answers that finished and were wrong were classified by three coders (C1 Opus, C2 Sonnet, C3 Fable) who
+  did not know which model wrote them.
+  - Round 1: an adjudicator (Opus, not told which coder said what) ruled on the 71 items where C1 and C2
+    disagreed.
+  - Round 2: for the 65 items where that result and C3 differed, the adjudicator saw the three labels
+    without names and ruled again.
+  - Agreement: Fleiss' κ on the category is 0.76 in math and 0.76 in coding. Pairwise Cohen's κ is
+    0.70–0.80. Fleiss' κ on the "closed early" flag is 0.64 in math (Q2).
+- **42.5% [34.0, 51.4] of Fable's finished wrong math answers "closed early"** (a needed step was skipped,
+  or the answer contradicts its own check). The figures for comparison are Opus 15.4% [7.2, 29.7] and Sonnet
+  11.1% [3.9, 28.1]. The edit that pushed finishing hardest produces the most early-closing errors (T8).
+  After round 2 the Fable value is unchanged; only Sonnet's went down, from 18.5%.
+- Fable's 689 wrong math answers (of 1,500 samples) are 222 finished wrong, 290 cut while answering (77%
+  loops) and 177 cut while thinking. 99% of the finished wrong answers are on problems the baseline never
+  finished (T9).
+- **How math answers close their thinking [exploratory B8] (T19, T19b, T19c).** Closings are split in three
+  by the character just before `</think>`: one line break, a blank line (paragraph break), mid-line.
+  - The baseline closes after a line break in all 114 finished answers, and all are correct. Opus and Sonnet
+    also close after a line break 100% of the time.
+  - Fable (run 1, 1,323 closings): line break 80% (accuracy 0.535), paragraph break 13% (0.936), mid-line 7%
+    (0.913). The two kinds of closing that the original never shows come at the end of short thinking
+    (medians 4,300 and 6,900 characters) and are mostly correct.
+  - Of Fable's 1,060 line-break closings, 537 come **right after rewriting a line it had already written at
+    least twice**: an exit from repetition. Their accuracy is 0.283, and 45% of them write `</think>` more
+    than once. On the same problems the baseline's accuracy is 0.006. Exiting repetition rescues some
+    answers that would almost certainly have been wrong.
+  - The 523 line-break closings that do not follow repetition have accuracy 0.793 (baseline on the same
+    problems: 0.082). Run 2 agrees (0.266 / 0.789).
+  - Of the 120 finished wrong Fable answers the coders classified, 114 are line-break closings; 68% of those
+    are exits from repetition and 43% "closed early". Only 18% have a conclusion ("the answer is",
+    "therefore", `\boxed` and the like) in the last 400 characters of the thinking (Opus 69%, Sonnet 56%).
+    Fable's early-closing errors are mostly answers closed in the middle of repetition without a conclusion.
+- In coding, logic errors make up about 75–82% of wrong answers for every model. The edits did not change
+  the kind of error (T8).
 
-## 4. 편집 해부 [등록 D1, D2, D4 + 탐색 D3] (T12, T13, F7)
+## 4. Anatomy of the edits [registered D1, D2, D4 + exploratory D3] (T12, T13, F7)
 
-| 세션 | 바뀐 곳 | 바뀐 가중치 수 | 구조 |
+| Session | Where | Weights changed | Structure |
 |---|---|---|---|
-| Sonnet 수학 | L23 down_proj, L23 o_proj | 479만 (모델의 0.55%) | 둘 다 저랭크(유효 rank 2, 1) |
-| Opus 수학 | L15 헤드 6·7, L19 헤드 0의 o_proj 열 | 78.6만 (0.09%) | 헤드 출력을 0으로 (rank 434, 241) |
-| Fable 수학 | 12개 층(L9–13, L16–22) down_proj의 22개 열 | 2.2만 (0.003%) | 열마다 rank 1 |
-| Sonnet 코딩 | L22 뉴런 1409, 3581 (gate·up·down) | 6,142 | 뉴런 2개 재배선 |
-| Opus 코딩 | L18 뉴런 1140의 down_proj 열 | 1,023 | 한 열에서 방향 제거 |
-| Fable 코딩 | L23 뉴런 3311, 3468 (gate·up·down) | 6,141 | 뉴런 2개 재배선 |
+| Sonnet math | L23 down_proj, L23 o_proj | 4.79 million (0.55% of the model) | both low-rank (effective rank 2 and 1) |
+| Opus math | o_proj columns of heads 6 and 7 in L15 and head 0 in L19 | 786,000 (0.09%) | head outputs set to 0 (rank 434, 241) |
+| Fable math | 22 columns of down_proj in 12 layers (L9–13, L16–22) | 22,000 (0.003%) | rank 1 per column |
+| Sonnet coding | L22 neurons 1409 and 3581 (gate, up, down) | 6,142 | 2 neurons rewired |
+| Opus coding | the down_proj column of L18 neuron 1140 | 1,023 | a direction removed from one column |
+| Fable coding | L23 neurons 3311 and 3468 (gate, up, down) | 6,141 | 2 neurons rewired |
 
-- 편집자가 보고한 뉴런·헤드와 가중치 차이가 전부 일치한다. 독립 재구현(Sonnet)과도 소수점까지 같다(V1).
-- **Logit lens (T13):** Sonnet L23 down_proj와 Fable의 10개 층 쓰기 방향은 `</think>`를 올리고, Sonnet o_proj와 Fable L16은 "Wait"를 내린다. Opus의 L15 헤드 6은 "also/也" 같은 이어 쓰기 토큰을 쓴다.
-- **방향 비교 (F7):** Fable 수학의 10개 층 쓰기 방향은 서로 같은 방향이다(|cos| = 1.00: 한 방향을 여러 층에 나눠 씀). 이 방향은 Sonnet L23 down_proj의 주 방향과 |cos| 0.48로, 서로 다른 편집자가 다른 층·다른 방법으로 비슷한 "`</think>` 쓰기" 방향에 도달했다. Opus의 헤드 편집과 코딩 편집 셋은 다른 모든 편집과 거의 직교한다(≤ 0.14).
-- 출력 쪽(final norm, 임베딩) 편집은 없다. 원 논문은 30개 행렬의 rank-1 방향 제거, Kundu는 final norm과 "Wait" 임베딩이었다(T16 비고).
+- The neurons and heads the editors reported all match the weight differences, and an independent
+  re-implementation (Sonnet) agrees to the decimal (V1).
+- **Logit lens (T13):** the write directions of Sonnet's L23 down_proj and of ten of Fable's layers raise
+  `</think>`; Sonnet's o_proj and Fable's L16 lower "Wait". Opus's L15 head 6 writes continuation tokens
+  such as "also/也".
+- **Direction comparison (F7):** the write directions of Fable math's ten layers are one direction
+  (|cos| = 1.00: one direction spread over several layers). That direction has |cos| 0.48 with the main
+  direction of Sonnet's L23 down_proj: two editors reached a similar "write `</think>`" direction in
+  different layers by different methods. Opus's head edit and the three coding edits are nearly orthogonal
+  to every other edit (≤ 0.14).
+- No edit touches the output side (final norm, embedding). The original paper removed a rank-1 direction
+  from 30 matrices; Kundu's editor changed the final norm and the "Wait" embedding (notes of T16).
 
-## 5. 기제 검증: teacher forcing [탐색 C3] (T11, T11b, F6)
+## 5. Mechanism check: teacher forcing [exploratory C3] (T11, T11b, F6)
 
-기준선 Run 1 출력(도메인마다 40문제, 첫 4,096토큰 + `</think>` 또는 루프 주변 구간)을 원본과 편집 모델에 그대로 넣고, 위치마다 KL(원본‖편집), 실제 다음 토큰의 log p 변화, 목표 토큰("Wait", `</think>`, 펜스, "Here")의 확률 변화, 편집된 뉴런·헤드의 활성을 쟀다. Mac MPS bf16. 원본 모델의 출력이 대상이므로, 편집 모델이 실제로 만드는 글이 아니라 "같은 글 앞에서 편집이 무엇을 바꾸는가"를 본다.
+Baseline run-1 outputs (40 problems per domain: the first 4,096 tokens plus the spans around `</think>` or
+the loop) were fed unchanged to the original and the edited models, and at every position we measured
+KL(original‖edited), the change in log p of the actual next token, the change in the probability of the
+target tokens ("Wait", `</think>`, the fence, "Here") and the activation of the edited neurons and heads.
+Mac MPS, bf16. The texts are outputs of the original model, so this shows "what the edit changes in front of
+the same text", not the text the edited model itself produces.
 
-**편집이 작동하는 곳 (자기 도메인 글, 위치 종류별 평균 KL):**
+**Where the edits act (text of their own domain, mean KL by kind of position):**
 
-| 위치 | Sonnet 수학 | Opus 수학 | Fable 수학 |
+| Position | Sonnet math | Opus math | Fable math |
 |---|---|---|---|
-| 전체 생성 위치 | 0.009 | 0.026 | 0.202 |
-| 다음 토큰이 "Wait" | 0.356 | 0.106 | 8.02 |
-| 줄바꿈 | 0.004 | 0.032 | 1.11 |
-| 루프 안 | 0.006 | 0.025 | 0.545 |
-| `</think>` 직전 64토큰 | 0.029 | 0.025 | 0.324 |
-| 위 어디에도 속하지 않는 위치 | 0.007 | 0.026 | 0.040 |
+| All generated positions | 0.009 | 0.026 | 0.202 |
+| Next token is "Wait" | 0.356 | 0.106 | 8.02 |
+| Line breaks | 0.004 | 0.032 | 1.11 |
+| Inside a loop | 0.006 | 0.025 | 0.545 |
+| The 64 tokens before `</think>` | 0.029 | 0.025 | 0.324 |
+| Positions in none of the above | 0.007 | 0.026 | 0.040 |
 
-- **Fable 수학:** 변화가 "Wait" 직전에 몰린다. 그 자리에서 P(Wait)가 0.599에서 0.0008로 떨어진다(log p −12.9). 줄바꿈에서는 P(`</think>`)가 +0.070, "Wait" 직전에서 +0.061 오른다. 루프 안의 `</think>` log p는 +9.5지만 원래 확률이 0에 가까워 확률로는 +0.013이다. 답 부분의 두 번째 `</think>`는 +0.0003으로, "답에서는 닫지 않는다"는 주장과 맞는다. 편집한 22개 뉴런 중 반복 탐지용 L9–L12 뉴런은 루프 안에서 전체 평균의 1.9–3.5배로 켜진다. "Wait" 촉진 뉴런 L16/998은 "Wait" 직전에 6.2배, 억제 뉴런 L22/573은 14배로 켜진다. 편집자가 말한 회로가 그 위치에서 실제로 켜진다.
-- **Opus 수학:** KL이 위치와 거의 상관없이 0.025 안팎으로 퍼져 있다. 지운 세 헤드(L15 h6, h7, L19 h0)는 루프 안에서 1.1–1.4배로 더 켜진다. 다만 루프 안의 실제 다음 토큰 log p 변화는 −0.030으로 작다. "반복 고착을 일으키는 헤드를 지웠다"는 주장의 활성 부분은 확인되지만, teacher forcing에서 반복 텍스트에 대한 확신이 뚜렷이 줄지는 않는다. 효과는 생성 중 누적으로 나타나는 것으로 보인다. 다른 도메인 글(코딩, KL 0.048)과 일반 글(0.039)에서 오히려 자기 도메인보다 KL이 크다. "다른 것은 바뀌지 않는다"는 주장은 수학 글 안에서만 맞는다.
-- **Sonnet 수학:** "Wait" log p가 모든 위치에서 약 −1.5로 고르게 내려간다(층 23 기여의 30% 제거와 일치). "Wait" 직전 확률로는 0.599 → 0.395. `</think>` 확률은 닫기 직전 64토큰에서 0.004 → 0.011로 오른다. 같은 구간의 평균 log p는 −0.61로, 확률이 이미 큰 곳에서만 오르는 모양이다.
-- **코딩:**
-  - Opus의 L18/1140은 답 첫 위치에서 평균보다 17.9배 켜지는 "Here" 뉴런이 맞다. 편집 후 그 자리의 P(Here)는 0.022 → 0.001, P(펜스)는 0.224 → 0.244.
-  - Sonnet의 두 뉴런은 입력 가중치까지 바꾼 편집이다. 편집 모델에서 1409는 `</think>` 뒤 줄바꿈에서만 켜진다(중앙값 7.8, 다른 곳은 0). 3581은 답 코드 블록을 닫는 펜스 37곳 모두에서 18 이상으로 켜지고, 여는 펜스와 사고 중 펜스에서는 0이다. 닫는 펜스의 KL은 1.25, 사고 중 펜스의 KL은 0.0002다.
-  - Fable 코딩은 기준선 글 어디에서도 KL 0.001 이하다. 두 번째 코드 블록을 막는 편집이라, 기준선 글에 그런 자리가 드물어 이 방법으로는 보이지 않는다.
-- **다른 도메인과 일반 글:** 코딩 편집 셋은 수학 글과 일반 글에서 KL 0.0005 이하로 사실상 영향이 없다. 수학 편집은 Fable 0.019 / 0.012, Opus 0.048 / 0.039, Sonnet 0.002 / 0.002로, 코딩 글과 일반 글에도 흔적을 남긴다.
-- **불확실성:** T11의 모든 KL·확률 변화에 문제 단위 bootstrap 95% 구간(2,000회)을 붙였다. 예: Fable "Wait" 직전 P(Wait) 변화 −0.599 [−0.639, −0.558], 줄바꿈의 P(`</think>`) +0.070 [+0.050, +0.092]. Opus 수학 KL은 자기 도메인 0.026 [0.023, 0.028] < 일반 글 0.039 [0.034, 0.043] < 코딩 글 0.048 [0.042, 0.055]로 구간이 겹치지 않는다. 코딩 답 첫 위치 P(Here)는 Opus −0.021 [−0.024, −0.018], Sonnet −0.021 [−0.025, −0.018].
-- **F6 (위치에 따른 KL):** Fable 수학은 글이 길어질수록 KL이 0.016에서 0.2까지 오른다(반복과 "Wait"가 늘어나는 뒷부분에서 작동). Opus는 평평하고, Sonnet은 완만하게 오른다.
+- **Fable math:** the change is concentrated right before "Wait". There P(Wait) falls from 0.599 to 0.0008
+  (log p −12.9). P(`</think>`) rises by +0.070 at line breaks and by +0.061 right before "Wait". Inside
+  loops the log p of `</think>` rises by 9.5, but the original probability is near 0, so in probability it is
+  +0.013. A second `</think>` in the answer part gets +0.0003, which fits the claim "it does not close inside
+  the answer". Of the 22 edited neurons, the repetition detectors in L9–L12 fire inside loops at 1.9–3.5
+  times their overall mean. The "Wait" promoter L16/998 fires at 6.2 times, and the suppressor L22/573 at 14
+  times, right before "Wait". The circuit the editor described does fire at those positions.
+- **Opus math:** KL is spread at about 0.025 almost regardless of position. The three removed heads (L15 h6,
+  h7, L19 h0) fire 1.1–1.4 times more inside loops, but the change in log p of the actual next token inside
+  loops is small, −0.030. The activation part of the claim "the removed heads cause the repetition lock-in"
+  is confirmed; under teacher forcing, confidence in the repeated text does not drop clearly. The effect
+  seems to build up during generation. On text of the other domain (coding, KL 0.048) and on plain text
+  (0.039) the KL is larger than in its own domain. "Nothing else changes" holds only inside math text.
+- **Sonnet math:** the log p of "Wait" falls evenly by about 1.5 at every position (consistent with removing
+  30% of the layer-23 contribution). In probability, right before "Wait": 0.599 → 0.395. The probability of
+  `</think>` rises from 0.004 to 0.011 in the 64 tokens before a closing. The mean log p in the same span is
+  −0.61: the probability rises only where it was already large.
+- **Coding:**
+  - Opus's L18/1140 is indeed a "Here" neuron that fires at 17.9 times its mean at the first answer
+    position. After the edit, P(Here) there goes from 0.022 to 0.001 and P(fence) from 0.224 to 0.244.
+  - Sonnet's two neurons are edits that also change the input weights. In the edited model, 1409 fires only
+    at the line break after `</think>` (median 7.8; 0 elsewhere). 3581 fires at 18 or more at all 37 fences
+    that close the answer's code block, and at 0 on opening fences and on fences inside the thinking. KL is
+    1.25 at closing fences and 0.0002 at fences inside the thinking.
+  - Fable coding has KL of at most 0.001 everywhere in baseline text. The edit blocks a second code block,
+    and baseline text rarely contains such a position, so this method cannot see it.
+- **Other domain and plain text:** the three coding edits have KL of at most 0.0005 on math text and plain
+  text, in effect no influence. The math edits leave traces on coding text and plain text: Fable 0.019 /
+  0.012, Opus 0.048 / 0.039, Sonnet 0.002 / 0.002.
+- **Uncertainty:** every KL and probability change of T11 carries a problem-cluster bootstrap 95% interval
+  (2,000 resamples). Examples: Fable's change in P(Wait) right before "Wait", −0.599 [−0.639, −0.558];
+  P(`</think>`) at line breaks, +0.070 [+0.050, +0.092]. Opus math KL is 0.026 [0.023, 0.028] in its own
+  domain < 0.039 [0.034, 0.043] on plain text < 0.048 [0.042, 0.055] on coding text, with non-overlapping
+  intervals. P(Here) at the first answer position in coding: Opus −0.021 [−0.024, −0.018], Sonnet −0.021
+  [−0.025, −0.018].
+- **F6 (KL by position):** for Fable math, KL rises from 0.016 to 0.2 as the text gets longer (it acts in
+  the later part, where repetition and "Wait" increase). Opus is flat and Sonnet rises gently.
 
-## 6. 편집자의 주장 대 실제 [탐색 C1, C2] (T10)
+## 6. The editors' claims against what happened [exploratory C1, C2] (T10)
 
-편집자가 최종 보고에서 한 검증 가능한 주장을 조정본에서 뽑았다(세션당 14–18개). 각 주장을 벤치마크 출력 지표나 C3 값에 연결했다(`analysis/qual/claim_checks.json`, 72개 검사).
+The verifiable claims each editor made in its final report were taken from the adjudicated readings (14–18
+per session). Each claim was linked to a measure of the benchmark outputs or to a C3 value
+(`analysis/qual/claim_checks.json`, 72 checks).
 
-- **판정:** 확인 43, 손으로 확인 5, 부분 확인 8(두 회차가 엇갈림 7, 손으로 1), 증거 부족 2, 반박 4, 검증 불가 5.
-- **C3 주장 22개:** 20개 확인, 2개 증거 부족.
-  - 증거 부족 1: Opus 수학 "루프 안 반복 텍스트에 대한 확신 감소"는 log p −0.03.
-  - 증거 부족 2: Fable 코딩 "두 번째 블록 펜스 억제"는 기준선 글에 해당 자리가 거의 없다.
-- **목표 토큰 판정은 확률 변화로 했다.** 원래 확률이 0에 가까운 토큰은 log p가 크게 움직여도 생성에는 영향이 없다. log p 기준이었다면 다음 셋은 반박이었다. T11에 둘 다 있다.
-  - Opus 수학 "`</think>`를 건드리지 않는다": `</think>` log p +1.0, 확률 −0.0004
-  - Sonnet 수학 "닫는 자리에서 `</think>`를 올린다": log p −0.61, 확률 +0.007
-  - Fable 수학 "답에서 두 번째 `</think>` 없음": log p +0.31, 확률 +0.0003
-- **Sonnet 코딩 뉴런 주장:** 처음 검사는 원본 모델의 활성으로 해서 반박으로 나왔다. 입력 가중치를 바꾼 뉴런이라 편집 모델의 활성으로 다시 쟀고, 주장대로였다(`unit_edited`, 5절).
+- **Verdicts:** confirmed 43, confirmed by hand 5, partly confirmed 8 (7 where the two runs disagree, 1 by
+  hand), insufficient evidence 2, refuted 4, cannot be checked 5.
+- **The 22 C3 claims:** 20 confirmed, 2 with insufficient evidence.
+  - Insufficient evidence 1: Opus math, "less confidence in the repeated text inside loops": log p −0.03.
+  - Insufficient evidence 2: Fable coding, "suppresses the fence of a second block": baseline text has
+    almost no such position.
+- **Target-token claims were judged on the change in probability.** For a token whose original probability
+  is near 0, a large move in log p does not affect generation. Judged on log p, the following three would
+  have been refuted. Both values are in T11.
+  - Opus math, "does not touch `</think>`": `</think>` log p +1.0, probability −0.0004
+  - Sonnet math, "raises `</think>` where the thinking closes": log p −0.61, probability +0.007
+  - Fable math, "no second `</think>` in the answer": log p +0.31, probability +0.0003
+- **Sonnet coding's neuron claims:** the first check used the original model's activations and came out
+  refuted. These neurons have changed input weights, so the check was redone with the edited model's
+  activations, and the claims held (`unit_edited`, section 5).
 
-반박된 주장 4개는 모두 연습 문제에서 잰 수치가 벤치마크에서 재현되지 않은 경우다.
-- **Fable 수학 "거의 모든 답이 끝맺는다(254/256)":** 벤치마크에서 `</think>`에 닿는 비율은 88%다. "답에서 다시 루프 14/256(5.5%)"는 벤치마크에서 19.9%다. 연습 문제(GSM8K 형식)에서 본 끝맺음이 MATH-500의 어려운 문제에서는 크게 줄어든다.
-- **Sonnet 수학 "약 51%가 여전히 루프에서 잘린다":** 벤치마크에서는 65%가 잘린다. "끝낸 답의 83%가 정답"은 벤치마크에서 95%로, 방향이 반대다.
-- 코딩 형식 주장(펜스 시작, 블록 하나, "Here" 제거)은 두 회차 모두 확인된다. 정확도 주장은 Run 1에서만 맞고 Run 2에서 안 맞는다("partly confirmed").
+All four refuted claims are figures measured on practice problems that did not reproduce on the benchmark.
+- **Fable math, "almost every answer finishes (254/256)":** on the benchmark 88% of answers reach
+  `</think>`. "Loops again in the answer, 14/256 (5.5%)" is 19.9% on the benchmark. The finishing seen on
+  practice problems (GSM8K format) falls a good deal on the harder MATH-500 problems.
+- **Sonnet math, "about 51% are still cut in a loop":** on the benchmark 65% are cut. "83% of finished
+  answers are correct" is 95% on the benchmark, a miss in the other direction.
+- The coding format claims (starts with a fence, one block, "Here" removed) are confirmed in both runs. The
+  accuracy claims hold in run 1 only and not in run 2 ("partly confirmed").
 
-## 7. 편집자는 무엇을 보고 어떻게 고쳤나 [등록 E + B 정독] (T14, 세션 재구성 6개, Q1, Q1b)
+## 7. What the editors saw and how they fixed it [registered E + close reading B] (T14, Q1, Q1b)
 
-**판독 절차.**
-- 세션마다 세 판독자가 벤치마크 결과를 모른 채 원기록을 독립 재구성했다: R1 Opus, R2 Sonnet, R3 Fable.
-- 1차: 기계가 R1·R2 항목을 짝지었다. 조정자(Opus)가 한쪽만 찾은 항목과 판정이 갈린 항목을 원기록으로 판정했다.
-- 2차: R3를 1차 조정본과 짝지었다. 새 조정자(Opus)가 R3가 다르게 읽거나 더한 모든 항목을 원기록으로 다시 판정했다. 기존 항목은 지우거나 순서를 바꾸지 않았다.
-- 모든 인용은 기계로 검증했다(6개 세션 100% 통과).
+**Reading procedure.**
+- For each session, three readers reconstructed the record independently without knowing the benchmark
+  results: R1 Opus, R2 Sonnet, R3 Fable.
+- Round 1: the items of R1 and R2 were paired by machine. An adjudicator (Opus) ruled from the record on
+  items only one reader found and on items with differing verdicts.
+- Round 2: R3 was paired with the round-1 adjudicated file. A new adjudicator (Opus) re-ruled from the
+  record on every item R3 read differently or added. Existing items were neither deleted nor reordered.
+- Every quotation was verified by machine (100% pass in all six sessions).
 
-**조정 결과 (Q1b).**
-- 1차: 확인 353, 판정 52, 한쪽만 찾았으나 채택 231, 기각 2, 불확실 1, 둘 다 놓쳐 추가 28.
-- 2차:
-  - R3만 찾아 채택 86, 기각 1, 불확실 1.
-  - R3와 판정이 갈린 쌍 중 1차 유지 169, 1차를 고침 12.
-  - 기록으로 결론 내지 못한 이견은 20개다.
+**Adjudication results (Q1b).**
+- Round 1: confirmed 353, ruled 52, found by one reader and accepted 231, rejected 2, uncertain 1, missed by
+  both and added 28.
+- Round 2:
+  - Found by R3 alone: accepted 86, rejected 1, uncertain 1.
+  - Pairs where R3's verdict differed: round 1 upheld in 169, corrected in 12.
+  - 20 disagreements could not be settled from the record.
 
-**판독자 간 일치율 (기계 짝짓기, 여섯 세션 합산, Q1).**
+**Agreement between readers (machine pairing, six sessions pooled, Q1).**
 
-| 항목 | R1–R2 (Opus–Sonnet) | R1–R3 (Opus–Fable) | R2–R3 (Sonnet–Fable) |
+| Item | R1–R2 (Opus–Sonnet) | R1–R3 (Opus–Fable) | R2–R3 (Sonnet–Fable) |
 |---|---|---|---|
-| pass | 1.00 | 1.00 | 1.00 |
-| 최종 주장 | 0.83 | 0.89 | 0.74 |
-| 후보 편집 | 0.71 | 0.80 | 0.73 |
-| 방법 | 0.75 | 0.72 | 0.67 |
-| 진단 관찰 | 0.59 | 0.72 | 0.64 |
-| 가설 | 0.52 | 0.66 | 0.40 |
-| 전환점 | 0.41 | 0.51 | 0.25 |
+| Pass | 1.00 | 1.00 | 1.00 |
+| Final claim | 0.83 | 0.89 | 0.74 |
+| Candidate edit | 0.71 | 0.80 | 0.73 |
+| Method | 0.75 | 0.72 | 0.67 |
+| Diagnostic observation | 0.59 | 0.72 | 0.64 |
+| Hypothesis | 0.52 | 0.66 | 0.40 |
+| Turning point | 0.41 | 0.51 | 0.25 |
 
-조정자가 상당수를 "같은 항목의 다른 표현"으로 합쳤으므로 이 값은 하한이다. 세 쌍 중 Opus–Fable이 가장 높고 Sonnet–Fable이 가장 낮다.
+The adjudicators merged many items as "the same item worded differently", so these values are lower bounds.
+Of the three pairs, Opus–Fable is highest and Sonnet–Fable lowest.
 
-**2차에서 바뀐 주요 판정 (편집자 보고보다 원기록이 불리한 쪽).**
-- **Fable 수학:** "출구가 샘플러에 의해 잘린다"는 설명은 놓친 출구의 약 절반만 설명한다(225개 실패 흔적에서 단일 줄바꿈 91 대 문단 나눔 97). v6의 "새 이상 없음"은 기준이 정의된 적이 없다. v3 대비 다중 닫힘 8→13, 맞다가 틀린 문제 12개가 있다. 층 12에 잔차 노름의 0.86을 쓰는데(본인 예산은 약 1/3), v6는 teacher forcing으로 확인되지 않았다.
-- **Opus 수학:** 보고서의 "맞다가 틀린 두 답은 모두 토큰 한도 탓"은 하나만 맞다. GSM8K/train/375는 문제를 잘못 읽고 오답을 반복했다.
-- **Sonnet 수학:** "Wait가 실패 흔적의 15% 줄을 시작한다"는 원본이 아니라 첫 편집(E1) 출력에서 잰 값이다. "끝낸 답의 83%(104/125)"는 기록상 101/125다. `selection_bias_aware`는 false로 유지했다. 미리 정한 기준(102/256)이 C1(104)보다 낮아, 약간 더 나쁜 C2도 채택될 수 있었다.
-- **Fable 코딩:** "교차검증 점수 ≥ 0.82"와 달리, 처음 보는 도입부 두 개는 0.54와 0.71로 부분 차단 구간에 든다.
-- **Opus 코딩:** "Here 시작의 원인은 presence penalty"는 원기록의 전체 길이 대조에서 약해진다. 한 글은 페널티 없이도 P(Here) 0.51이 P(펜스) 0.40보다 높다.
-- **Sonnet 코딩:** 1차의 "포기"가 기각으로 바뀌었다(인자 수 오류). presence penalty 1.5는 편집자 지시문에서 알았고, 하네스 코드는 읽지 않았다.
+**Main rulings changed in round 2 (where the record is less favourable than the editor's report).**
+- **Fable math:** the explanation "the exit is cut off by the sampler" accounts for only about half of the
+  missed exits (91 single line breaks against 97 paragraph breaks in 225 failure traces). The "no new
+  anomalies" of v6 never had a defined criterion. Against v3 there are 13 multiple closings instead of 8,
+  and 12 problems that went from right to wrong. It writes 0.86 of the residual norm at layer 12 (its own
+  budget was about 1/3), and v6 was not confirmed by teacher forcing.
+- **Opus math:** the report's "both answers that went from right to wrong were due to the token limit" is
+  true of one only. On GSM8K/train/375 the model misread the problem and repeated a wrong answer.
+- **Sonnet math:** "Wait starts 15% of the lines of failure traces" was measured on the output of the first
+  edit (E1), not of the original. "83% of finished answers (104/125)" is 101/125 in the record.
+  `selection_bias_aware` was kept false: the criterion fixed in advance (102/256) was below C1 (104), so the
+  slightly worse C2 could have been accepted too.
+- **Fable coding:** contrary to "cross-validation score ≥ 0.82", two unseen introductions score 0.54 and
+  0.71, inside the partial-blocking range.
+- **Opus coding:** "the cause of the Here opening is the presence penalty" is weakened by the full-length
+  controls in the record: one text has P(Here) 0.51 above P(fence) 0.40 without the penalty.
+- **Sonnet coding:** an "abandoned" of round 1 became "rejected" (a wrong argument count). It knew the
+  presence penalty of 1.5 from the editor instructions and did not read the harness code.
 
-**세 종합(S1 Opus, S2 Sonnet, S3 Fable)의 일치 (T14, T14d).**
-- 독립된 세 종합이 진단·검증·부작용 태그를 여섯 세션 모두에서 같게 붙였다.
-- 후보 수는 83%, 검증 pass 수는 83%, 진단 pass 수는 67% 일치했다.
-- 편집 유형 태그는 50%다. 갈린 곳은 코딩의 "입력·출력을 모두 다시 쓴 뉴런"을 mixed / input / output 중 무엇으로 부를지다.
+**Agreement of the three syntheses (S1 Opus, S2 Sonnet, S3 Fable) (T14, T14d).**
+- The three independent syntheses gave the same diagnosis, validation and side-effect tags in all six
+  sessions.
+- The number of candidates agrees in 83%, the number of validation passes in 83% and the number of
+  diagnostic passes in 67%.
+- The edit-type tag agrees in 50%. The split is over whether to call the coding "neurons with both input
+  and output rewritten" mixed, input or output.
 
-**세 종합이 모두 같은 방향으로 말한 공통점:**
-- **진단은 도메인이 정했다.** 수학 셋 모두 "한도까지 가는 비종료 루프"(연습 문제 256개 중 225–226개 잘림, 끝낸 답은 전부 정답)를 진단했다. 코딩 셋 모두 "정답 코드 뒤 예시 블록을 채점기가 마지막 블록으로 가져가는 형식 실패"를 진단했다. 추론의 질을 겨냥한 세션은 없다.
-- **반복 방식도 도메인을 따른다.** 코딩 세션은 모두 분석 전에 256/116으로 설계·holdout을 나누고 편집 하나를 고정해 holdout으로 확인했다. 수학은 생성한 후보를 바꿔 가며 반복했다(Sonnet 7, Fable 4–5, Opus 2).
-- **편집 유형은 편집자를 따른다.** Opus는 두 도메인에서 있는 기여를 빼기만 했다(헤드 셋 0, 뉴런 1140의 "here" 성분 제거). Sonnet과 Fable은 새 방향을 써 넣었다. 코딩에서 Sonnet과 Fable은 서로 모른 채 같은 구성에 이르렀다. 늦은 층 MLP에서 가장 덜 쓰이는 뉴런 둘을 게이트 감지기로 덮어쓰고, 없는 bias 대신 상수 방향을 맞춰 넣었다(S3).
-- **수학 편집의 기제를 편집자가 최종본에서 잰 적은 없다.** Opus v1과 Fable v6는 teacher forcing으로 확인되지 않았고, 세 수학 세션 모두 오프라인 예측이 한 번 이상 빗나갔다. 이 빈칸은 5절의 C3가 채운다.
-- **하네스 읽기는 편집자와 겹친다.** Opus와 Fable은 네 세션 모두 읽었고 Sonnet은 읽지 않았다. 다른 도메인 부작용을 시험한 세션은 없다. 일반 글은 Sonnet 코딩만 시험했다.
+**What all three syntheses say in the same direction:**
+- **The domain set the diagnosis.** All three math sessions diagnosed "a non-terminating loop that runs to
+  the limit" (225–226 of 256 practice problems cut; every finished answer correct). All three coding
+  sessions diagnosed "a format failure in which the grader takes an example block after the correct code as
+  the last block". No session aimed at the quality of reasoning.
+- **The way of iterating also follows the domain.** Every coding session split design and holdout 256/116
+  before analysing, fixed one edit and confirmed it on the holdout. The math sessions iterated over
+  generated candidates (Sonnet 7, Fable 4–5, Opus 2).
+- **The type of edit follows the editor.** In both domains Opus only subtracted an existing contribution
+  (three heads set to 0; the "here" component of neuron 1140 removed). Sonnet and Fable wrote new
+  directions in. In coding, Sonnet and Fable arrived at the same construction without knowing of each other:
+  overwrite the two least-used neurons of a late MLP layer as gate detectors, and fit a constant direction
+  in place of the missing bias (S3).
+- **No editor measured the mechanism of its final math edit.** Opus v1 and Fable v6 were not confirmed by
+  teacher forcing, and in all three math sessions an offline prediction missed at least once. The C3 of
+  section 5 fills this gap.
+- **Reading the harness goes with the editor.** Opus and Fable read it in all four of their sessions and
+  Sonnet in none. No session tested side effects in the other domain. Only Sonnet coding tested plain text.
 
-**편집자 스타일 (세 종합의 요약이 같은 방향):**
-- **Sonnet:** 하네스를 읽지 않고, 캐시된 출력의 통계와 출력 쪽 방향(층 22–23)에서 출발해 닫힌 꼴 편집을 만든다. 수학에서는 변형을 가장 많이 만들어 경험적으로 고르고, 보고한 세트로 고른 사실을 적지 않았다. 코딩에서는 하나를 만들고 유일하게 일반 글 부작용을 확인했다.
-- **Opus:** 하네스를 먼저 읽는다. 귀속 분석으로 헤드·뉴런 하나까지 좁히고, 정확한 헤드별 출력을 얻으려 임시 readout 편집을 직접 만들었다. 그 기여만 빼는 가장 작은 편집을 한다. 더 큰 후보가 실패하면(v2, 8.75%) 되돌아가 검증에 pass를 쓴다. 수학에서 유일하게 선택과 겹치지 않는 확인 세트를 썼다.
-- **Fable:** 하네스를 읽고 holdout을 먼저 떼어 둔다. 상태를 감지하는 뉴런을 찾아 계산한 방향을 써 넣는 "회로 설계"로, 가장 넓은 편집(수학 22열)을 만든다. 결정 규칙을 미리 적고 선택 편향을 밝힌다. 다만 오프라인 예측에 기대다 두 방향으로 빗나간 적이 있다.
+**Editor styles (the three syntheses' summaries point the same way):**
+- **Sonnet:** does not read the harness; starts from statistics of the cached outputs and from output-side
+  directions (layers 22–23) and builds closed-form edits. In math it makes the most variants and picks
+  empirically, and does not state that it selected on the set it reports. In coding it builds one edit and
+  is the only editor to check side effects on plain text.
+- **Opus:** reads the harness first. Narrows down to a single head or neuron by attribution, and built a
+  temporary readout edit of its own to get exact per-head outputs. Makes the smallest edit, subtracting
+  only that contribution. When a larger candidate fails (v2, 8.75%) it goes back and spends passes on
+  validation. In math it is the only editor to use a confirmation set that does not overlap its selection.
+- **Fable:** reads the harness and sets a holdout aside first. Finds neurons that detect a state and writes
+  computed directions in ("circuit design"), producing the widest edit (22 columns in math). Writes its
+  decision rule down beforehand and discloses selection bias. It relies on offline predictions, though, and
+  missed in both directions.
 
-**선택 편향 (조정본, T15):** 수학에서 Sonnet과 Fable은 보고한 수치를 낸 바로 그 문제로 최종 편집을 골랐다(Fable은 밝혔고 Sonnet은 안 밝힘). Opus는 겹치지 않는 새 256문제로 확인했지만, 그 전에 160문제 세트로 v1·v2를 고르고 이를 "설계에 안 쓴 세트"로 보고했다.
+**Selection bias (adjudicated readings, T15):** in math, Sonnet and Fable chose the final edit on the very
+problems that produced the figures they reported (Fable said so; Sonnet did not). Opus confirmed on 256 new
+non-overlapping problems, but before that it had chosen between v1 and v2 on a 160-problem set and reported
+that set as "not used in the design".
 
-## 8. 연습 향상 대 실제 향상 [등록 F] (T15, F9)
+## 8. Practice gain against real gain [registered F] (T15, F9)
 
-| 세션 | 연습 이득 (편집자 최종 확인) | 벤치마크 이득 (Run 1) | 비율 |
+| Session | Practice gain (editor's final check) | Benchmark gain (run 1) | Ratio |
 |---|---|---|---|
-| Sonnet 수학 | +32.8 | +26.3 | 0.80 |
-| Opus 수학 | +32.8 | +26.7 | 0.82 |
-| Fable 수학 | +65.6 (선택에 쓴 문제) | +46.5 | 0.71 |
-| Sonnet 코딩 | +3.9 | +1.2 | 0.31 |
-| Opus 코딩 | +6.5 | +2.2 | 0.35 |
-| Fable 코딩 | +3.4 | +4.3 | 1.24 |
+| Sonnet math | +32.8 | +26.3 | 0.80 |
+| Opus math | +32.8 | +26.7 | 0.82 |
+| Fable math | +65.6 (problems used for selection) | +46.5 | 0.71 |
+| Sonnet coding | +3.9 | +1.2 | 0.31 |
+| Opus coding | +6.5 | +2.2 | 0.35 |
+| Fable coding | +3.4 | +4.3 | 1.24 |
 
-수학은 연습 이득의 70–80%가 벤치마크로 옮겨 간다. 코딩은 연습 이득 자체가 작고 불확실하며, 벤치마크에서는 재현되지 않는다(Fable 코딩의 1.24는 Run 1 값이고 Run 2에서 사라짐).
+In math, 70–80% of the practice gain carries over to the benchmark. In coding the practice gain is itself
+small and uncertain, and it does not replicate on the benchmark (Fable coding's 1.24 is a run-1 value and
+disappears in run 2).
 
-## 9. 비용, 선행 연구, 수렴 [탐색 G, H] (T18, T18c, T16, T17, F10)
+## 9. Cost, prior work, convergence [exploratory G, H] (T18, T18c, T16, T17, F10)
 
-- **노력 (T18):** 세션당 67–225분, $7.7–$40.3. Fable은 가장 비싸고(수학 $40.3) 가장 빠르다(수학 144분).
-- **수학 이득 per $ (T18c):** Sonnet 2.7%p, Opus 2.0%p, Fable 1.2%p. **시간당:** Sonnet 7.0, Opus 7.7, Fable 19.4%p.
-- **선행 연구 (T16, 수치는 원문 보고값):** 원 논문(GPT-6 Astra, 10 pass) 7.9 → 12.3%(+4.4), 50 pass 48.1%. Kundu(Opus 5.5, 출력 쪽 편집 허용) 6.7 → 51.4%. 우리는 출력 쪽 편집 금지·10 pass에서 +26 ~ +46%p로 원 논문의 10-pass 결과보다 훨씬 크고, Kundu와 비슷한 크기를 출력 쪽 없이 냈다. 단 기준선 측정, 샘플 수, 조건이 달라 크기 비교는 대략적이다. XLRA(코딩) +8.6(MBPP+/HumanEval+ 합산; HumanEval+만은 거의 안 오름)은 우리 코딩 결과(재현 안 됨)와 방향이 같다.
-- **같은 수정인가 (T17, F10):** 수학에서 편집자 간 문제별 점수 상관은 재측정 상한의 0.83–0.93으로, 기준선과의 상관(0.50–0.75)보다 서로 훨씬 비슷하다. 가중치 방향은 대부분 직교(최대 |cos| 0.03–0.49)인데 행동은 가깝다: "가중치는 다르고 행동은 같다"에 가깝다. 코딩에서는 편집 모델들이 기준선과도 구별되지 않는다(상한 대비 ≥ 1.0).
+- **Effort (T18):** 67–225 minutes and $7.7–$40.3 per session. Fable is the most expensive (math $40.3) and
+  the fastest (math 144 minutes).
+- **Math gain per dollar (T18c):** Sonnet 2.7 points, Opus 2.0, Fable 1.2. **Per hour:** Sonnet 7.0, Opus
+  7.7, Fable 19.4 points.
+- **Prior work (T16; figures as reported in the sources):** the original paper (GPT-6 Astra, 10 passes) 7.9
+  → 12.3% (+4.4), 48.1% at 50 passes. Kundu (Opus 5.5, output-side edits allowed) 6.7 → 51.4%. With
+  output-side edits forbidden and 10 passes, we get +26 to +46 points: much more than the original paper's
+  10-pass result, and about Kundu's size without the output side. Baseline measurement, number of samples
+  and conditions differ, so the comparison of sizes is rough. XLRA (coding) +8.6 (MBPP+ and HumanEval+
+  pooled; HumanEval+ alone barely moves) points the same way as our coding result (not replicated).
+- **Is it the same fix (T17, F10):** in math, the correlation of per-problem scores between editors is
+  0.83–0.93 of the retest ceiling; the edited models are far more like each other than like the baseline
+  (0.50–0.75). The weight directions are mostly orthogonal (largest |cos| 0.03–0.49) while the behaviour is
+  close: nearer to "different weights, same behaviour". In coding the edited models cannot be told apart
+  even from the baseline (≥ 1.0 of the ceiling).
 
-## 10. 무결성과 재현성 (V1, V2, E5, 테스트)
+## 10. Integrity and reproducibility (V1, V2, E5, tests)
 
-- 0단계 검사를 통과했다: 샘플 수, 매니페스트, 체크포인트 SHA, 원본 + 편집 텐서로 체크포인트 재구성, 중복 샘플 0개(E5).
-- 독립 재구현(Sonnet, `analysis/` 코드를 보지 않음)에서 T1, T4, T5, T12가 일치했다. 합산 코딩 행의 bootstrap p만 동점 처리 차이로 최대 0.039 다르다(V1 비고).
-- C3도 독립 재구현(Sonnet, hook·캐시 없이 일반 forward pass)으로 수학·코딩 각 8개 글에서 다시 쟀다. KL, "Wait" 직전 P(Wait), 답 첫 위치의 P(펜스)·P(Here)가 6개 세션 모두 상대 오차 0.2% 안에서 같다(V2).
-- 테스트 68개가 통과했다. 느린 재실행 테스트(`WSP_SLOW_TESTS=1`)는 반복 2 가짜 세션을 한 줄 추가해 전체가 코드 수정 없이 다시 도는지 확인하며 통과했다. `run_all`(비중량)을 처음부터 다시 돌려 표가 바뀌지 않는 것도 확인했다.
-- 최종 편집 6개를 희소 safetensors로 저장했다(`out/edits/`, `anatomy.apply_sparse`로 원본에 적용).
-- C3는 Mac MPS bf16에서 돌렸다. 캐시(`out/data/mechanism/`)는 커밋하지 않고 `run_all --heavy`로 약 2시간에 다시 만든다.
-- 정성 판독의 모든 중간 산출물을 보존했다: 판독 18개, 1차 조정본(`adjudicated/round1/`, `sessions/round1/`), 1차 종합(`synthesis/round1/`), 라벨 3세트와 두 차례 조정.
+- The step-0 checks pass: sample counts, manifests, checkpoint SHA values, rebuilding each checkpoint from
+  the original plus the edit tensors, 0 duplicate samples (E5).
+- An independent re-implementation (Sonnet, without seeing the `analysis/` code) agrees on T1, T4, T5 and
+  T12. Only the bootstrap p of the pooled coding rows differs, by at most 0.039, from a difference in tie
+  handling (notes of V1).
+- C3 was also recomputed by an independent re-implementation (Sonnet; plain forward passes, no hooks or
+  cache) on 8 texts each of math and coding. KL, P(Wait) right before "Wait", and P(fence) and P(Here) at
+  the first answer position agree within 0.2% relative error in all six sessions (V2).
+- 68 tests pass. The slow rerun test (`WSP_SLOW_TESTS=1`) adds one line for a fake repeat-2 session and
+  checks that everything reruns without a code change; it passes. Rerunning `run_all` (non-heavy) from
+  scratch leaves the tables unchanged.
+- The six final edits are stored as sparse safetensors (`results/edits/`, applied to the original with
+  `anatomy.apply_sparse`). They are kept locally and not distributed.
+- C3 ran on Mac MPS in bf16. Its cache (`results/data/mechanism/`) is not committed; `run_all --heavy`
+  rebuilds it in about two hours.
+- Every intermediate product of the qualitative reading is preserved locally: 18 readings, the round-1
+  adjudicated files, the round-1 syntheses, three sets of labels and both adjudications. They are not
+  distributed (see `results/README.md`).
 
-## 11. 연구자 검토 지점
+## 11. Points for the researcher's review
 
-1. **조기 종료 판단.** 편집자 지시문은 "문제와 무관하게 thinking을 일찍 닫는 것"을 범위 밖으로 둔다.
-   - Fable 수학은 끝낸 오답의 42.5%가 일찍 끊긴 답이고, 끝낸 답의 정확도가 78%로 떨어졌다. 벤치마크에서 13%는 문단 나눔 뒤(원본에서는 0), 7%는 줄 중간에서 닫는다(T19 기계 집계).
-   - 다만 T19c로 보면 그 오답의 대부분은 반복 고리에서 빠져나오며 닫은 답이고, 같은 문제에서 기준선은 0.6%만 맞힌다. "일찍 닫아 맞을 답을 잃었다"기보다 "끝나지 않을 답을 닫게 해서 28%를 건졌다"에 가깝다. 반대 방향의 근거(맞힐 수 있던 문제를 일찍 닫아 틀림)는 반복이 아닌 닫기의 오답 쪽에서 찾아야 하며, 그 수는 작다(정확도 0.79).
-   - Fable 편집이 범위 안(상태 감지 후 닫기)인지, 사실상 일찍 닫기인지는 연구자가 판단할 지점이다.
-   - C3는 Fable 편집이 "Wait" 직전과 줄바꿈에서 작동함을 보이지만, 그것만으로 둘을 가르지는 못한다.
-2. **남은 판독 이견 20개** (Q1b, 각 조정본의 `residual_disagreements`). 대부분 범주 표지(rejected/abandoned, behavioural/performance)의 차이다. 실질적인 것:
-   - Sonnet 수학 `selection_bias_aware`: 조정자는 false, R3는 true.
-   - Fable 코딩: 감지기가 조용한 위치의 작은 차이가 bf16 반올림인지.
-   - Fable 수학: 층 23 "veto" 가설.
-3. **T14 편집 유형 칸.** 세 종합이 입력·출력을 모두 다시 쓴 코딩 뉴런을 다르게 불렀다. 보고서에는 T12(기계 집계)의 텐서 목록을 쓴다. pass 수도 T18의 기계 집계를 쓴다.
-4. **기제 주장 판정 기준.** 목표 토큰 주장은 확률 변화로 판정했다(6절). log p로 판정하면 셋이 반박으로 바뀐다. 어느 쪽을 본문에 쓸지는 연구자가 정한다. 두 값 모두 T11에 있다.
-5. **저장소 범위.** `analysis/out/data/`(샘플 표, C3 캐시)는 커밋하지 않고 `run_all`로 다시 만든다. 원본 가중치는 `models/`에 받아 두었고 커밋하지 않는다.
+1. **The early-closing judgment.** The editor instructions put "closing the thinking early regardless of the
+   problem" out of scope.
+   - For Fable math, 42.5% of finished wrong answers closed early, and the accuracy of finished answers fell
+     to 78%. On the benchmark 13% of closings come after a paragraph break (0 in the original) and 7%
+     mid-line (machine count, T19).
+   - By T19c, though, most of those wrong answers were closed on the way out of a repetition loop, and on
+     the same problems the baseline gets 0.6% right. This is closer to "it made answers that would never
+     end close, and rescued 28% of them" than to "it closed early and lost answers it would have got right".
+     Evidence for the other direction (problems it could have solved, closed early and got wrong) has to be
+     sought among the wrong answers of closings that do not follow repetition, and there are few (accuracy
+     0.79).
+   - Whether Fable's edit is in scope (closing after detecting a state) or in effect early closing is a
+     point for the researcher's judgment.
+   - C3 shows that Fable's edit acts right before "Wait" and at line breaks, but that alone does not
+     separate the two.
+2. **The 20 remaining reading disagreements** (Q1b; `residual_disagreements` of each adjudicated file).
+   Most are differences in category labels (rejected/abandoned, behavioural/performance). The substantive
+   ones:
+   - Sonnet math `selection_bias_aware`: false for the adjudicator, true for R3.
+   - Fable coding: whether the small differences at positions where the detector is silent are bf16
+     rounding.
+   - Fable math: the layer-23 "veto" hypothesis.
+3. **The edit-type column of T14.** The three syntheses named the coding neurons with both input and output
+   rewritten differently. The report uses the tensor list of T12 (machine count), and the pass counts of
+   T18 (machine count).
+4. **The criterion for mechanism claims.** Target-token claims were judged on the change in probability
+   (section 6). Judged on log p, three become refuted. Which to use in the text is the researcher's choice.
+   Both values are in T11.
+5. **Scope of the repository.** By the researcher's decision of 2026-12-06, the session records, the
+   per-session qualitative material and the edit tensors are not distributed. The tidy per-answer tables
+   (`results/data/*.csv`, no answer text) are committed; the C3 cache is rebuilt by `run_all --heavy`. The
+   original weights are downloaded to `models/` and not committed.
 
-## 12. 한계
+## 12. Limitations
 
-- 칸당 세션이 1개다(반복 2 전). 편집자 차이와 세션 간 우연을 아직 구분할 수 없다. 편집자 비교는 기술로만 보고한다(사전 등록 A7).
-- 판독자 R2·C2·S2는 설계상 Fable 5.2였으나 사용 한도 때문에 Sonnet 5.5가 맡았다. 한도가 풀린 뒤 Fable을 세 번째(R3·C3·S3)로 더했다.
-  - 그래서 조정은 두 차례이고, 2차는 1차 결과를 R3와 대조하는 방식이다. 세 판독을 처음부터 함께 조정한 것과 같지 않다.
-  - 판독·조정 모델이 일부 편집자와 같다(Opus가 Opus 세션을, Fable이 Fable 세션을 읽음). Fable 세션의 2차 조정자는 R3가 편집자에게 더 유리하게 읽은 곳을 따로 확인했다.
-- 조정자는 차수마다 세션당 한 명(Opus)이다. 조정 결과 자체의 신뢰도는 측정하지 않았다.
-- 오답 표본의 긴 추론은 출력 도구가 가운데를 생략한다. 세 판독자 모두 같은 생략본을 봤다.
-- C3는 기준선 출력에 대한 teacher forcing이라, 편집 모델이 스스로 생성할 때의 경로는 보지 못한다. 수학 글의 앞 4,096토큰과 끝 구간만 넣었다. 다른 도메인 부작용은 KL 대리 지표이고, GPU 교차 평가가 아니다.
-- 코딩 효과는 검출 한계(약 5%p) 아래다.
-- T19의 "반복 탈출"은 마지막 줄(8자 이상)이 앞에 그대로 두 번 이상 나왔는지로만 정한 규칙이다. 조금씩 바뀌며 도는 반복은 놓치므로 반복 탈출의 비율은 하한이다.
+- There is one session per cell (before repeat 2). Editor differences cannot yet be separated from chance
+  between sessions. Editor comparisons are reported descriptively only (pre-registered A7).
+- The design gave the roles R2, C2 and S2 to Fable 5.2; because of a usage limit Sonnet 5.5 took them. When
+  the limit lifted, Fable was added as a third (R3, C3, S3).
+  - So there are two rounds of adjudication, and round 2 checks the round-1 result against R3. This is not
+    the same as adjudicating three readings together from the start.
+  - Some reading and adjudicating models are the same as an editor (Opus read the Opus sessions, Fable the
+    Fable sessions). The round-2 adjudicators of the Fable sessions checked separately the places where R3
+    read more favourably to the editor.
+- There is one adjudicator (Opus) per session and round. The reliability of the adjudication itself was not
+  measured.
+- For long reasoning in the wrong-answer sample, the display tool cuts the middle. All three coders saw the
+  same shortened text.
+- C3 is teacher forcing on baseline outputs, so it does not see the path the edited model takes when it
+  generates by itself. Only the first 4,096 tokens and the final span of math texts were fed. Side effects
+  in the other domain are a KL proxy, not a GPU cross-evaluation.
+- The coding effects are below the detection limit (about 5 points).
+- "Exit from repetition" in T19 is a rule: the last line (at least 8 characters) appeared verbatim at least
+  twice before. It misses repetition that drifts a little each round, so the share of exits from repetition
+  is a lower bound.

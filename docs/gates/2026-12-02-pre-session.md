@@ -1,36 +1,51 @@
-# 편집 세션 사전 관문 기록 (2026-12-02)
+# Pre-session gate results (2026-12-02)
 
-설계: `docs/superpowers/specs/2026-12-01-wsp-editing-protocol-design.md`. 모든 GPU 작업은 Great Lakes `si650f26_class`, A40 한 장.
-관문 실행 원자료는 `runs/gates/1202-015237/`(Mac)과 `ROOT/gates/`(Great Lakes)에 있다.
+> English translation of the Korean original (kept in the git history of this file).
 
-## 결과
+Design: `docs/design/2026-12-01-editing-protocol.md`. All GPU work ran on Great Lakes `si650f26_class`, one
+A40. The raw gate outputs are in `runs/gates/1202-015237/` (Mac) and `ROOT/gates/` (Great Lakes); neither is
+distributed with the repository.
 
-| 관문 | 확인한 것 | 결과 |
+## Results
+
+| Gate | What was checked | Result |
 |---|---|---|
-| K1 | 연습 풀의 원본 모델 답안 캐시 (작업 62595) | GSM8K 1,024개, MBPP 372개 모두 있음. GSM8K 정확도 10.64% (109/1024), 토큰 한도 도달 89.4% (915/1024) |
-| K2 | 커널 격리 (12/1) | 네트워크 차단, 평가 데이터·scratch 안 보임, GPU 없음, 금지 텐서·상수배 편집 거부 |
-| K3 | 편집이 두 모델 사본에 모두 반영 | 커널 편집 파일과 워커 가중치의 해시 일치. 편집 후 16/16 답이 달라지고 원본 쪽 16/16은 그대로. `drop_edit` 후 16/16이 처음과 같음. 체크포인트 저장 성공 |
-| K4 | forward pass 두 종류 | 편집 전 원본·편집본 답 16/16 동일. 활성값 파일 형태 정상 (hidden 16×3×1024, MLP 16×2×3584). teacher forcing: 로그확률·top-5·hidden·MLP·attention 파일 정상, 편집본과 원본의 로그확률 차이 최대 0.106 |
-| K5 | 처리 속도와 캐시 | 48문제 전체 길이: 원본 48개는 캐시에서, 편집본 48개 생성 737초, 1,900 tokens/s (예산 가정 1,700보다 빠름). 첫 pass의 모델 적재 약 160초 |
-| K6 | 한도와 과금 | 257개 요청, 평가 문제 id, 1,025개 텍스트 요청 모두 과금 없이 거부. `status`의 pass·코드 실행 수 정확 |
-| K7 | 편집자 시작 | Sonnet 5.5, Opus 5.5, Fable 5.2 모두 `--effort max`, 도구는 `mcp__wsp__*` 네 개뿐, MCP 연결됨 |
-| K8 | 시범 세션 (Sonnet, 수학, 2시간 제한) | 81분에 정상 종료. pass 10/10, 코드 실행 97/300, 도구 호출 112회, 거부 2회(시간 초과 예상, 과금 없음), 재시작 0회, 체크포인트 저장. 아래 참고 |
+| K1 | Cache of the original model's answers for the practice pools (job 62595) | All 1,024 GSM8K and 372 MBPP answers present. GSM8K accuracy 10.64% (109/1024), 89.4% at the token limit (915/1024) |
+| K2 | Kernel isolation (12/1) | Network blocked; evaluation data and scratch not visible; no GPU; edits to forbidden tensors and constant multiples refused |
+| K3 | An edit reaches both copies of the model | The kernel's edit files and the worker's weights have equal hashes. After the edit 16/16 answers change and the 16/16 original-side answers stay the same. After `drop_edit` 16/16 equal the first ones. The checkpoint is saved |
+| K4 | Both kinds of forward pass | Before any edit, the original's and the edited model's answers are identical, 16/16. Activation files have the right shapes (hidden 16×3×1024, MLP 16×2×3584). Teacher forcing: logprob, top-5, hidden, MLP and attention files are in order; the largest logprob difference between edited and original is 0.106 |
+| K5 | Throughput and cache | 48 problems at full length: the 48 original answers come from the cache; the 48 edited ones take 737 seconds, 1,900 tokens/s (faster than the 1,700 assumed in the budget). Model loading on the first pass takes about 160 seconds |
+| K6 | Limits and charging | A 257-item request, an evaluation problem id and a 1,025-text request are all refused without charge. `status` reports the pass and code-run counts correctly |
+| K7 | Editor start-up | Sonnet 5.5, Opus 5.5 and Fable 5.2 all start at `--effort max` with only the four `mcp__wsp__*` tools, and the MCP connection is up |
+| K8 | Pilot session (Sonnet, math, 2-hour limit) | Ended normally at 81 minutes. 10/10 passes, 97/300 code runs, 112 tool calls, 2 refusals (predicted to run out of time; not charged), 0 restarts, checkpoint saved. See below |
 
-## 관문 중 고친 것
+## Fixed during the gates
 
-- `wsp/kernel.py`: `status`가 쓰는 `edited` 요청 추가.
-- `wsp/launch_editor.py`: 편집자용 Claude Code를 `runs/claude-cli`의 2.1.330 하나로 고정하고 버전을 `launch.json`에 기록. 설치돼 있던 2.1.280은 Fable 5.2를 거부했다.
-- `scripts/greatlakes.sh`: `check RUN_DIR CHECKPOINT` 추가 (저장된 체크포인트를 평가 실행기로 연습 48문제에 돌려 보는 확인용). `formal`은 그대로.
-- `scripts/gate_worker.py`: 전체 길이 세션 셀의 `import json` 누락 수정.
-- 풀 작업 62595의 종료 코드 2는 모든 단계가 끝난 뒤 실행 중이던 스크립트 파일이 동기화로 바뀌어 생긴 것이다. 결과에는 영향이 없다. 세션 중에는 `gl-sync.sh`를 돌리지 않는다.
+- `wsp/kernel.py`: added the `edited` request that `status` uses.
+- `wsp/launch_editor.py`: the editor's Claude Code is pinned to the single 2.1.330 copy in
+  `runs/claude-cli`, and the version is written to `launch.json`. The installed 2.1.280 rejected Fable 5.2.
+- `scripts/greatlakes.sh`: added `check RUN_DIR CHECKPOINT` (runs a saved checkpoint through the evaluation
+  runner on 48 practice problems, as a check). `formal` is unchanged.
+- `scripts/gate_worker.py`: fixed a missing `import json` in the full-length session cell.
+- Exit code 2 of pool job 62595 came from the running script file being changed by a sync after every step
+  had finished. It does not affect the results. `gl-sync.sh` is not run during a session.
 
-## 시범 세션 (분석에 쓰지 않음)
+## Pilot session (not used in the analysis)
 
-- 편집: 23번 층 MLP의 `gate_proj`·`up_proj`·`down_proj`에서 뉴런 두 개(2088, 1488). 2088은 줄바꿈 위치에서 `</think>` 로짓을 올리고(평소 약 +4, 의심 반복 상태 약 +10), 1488은 "Wait" 계열 토큰을 약 −2.5 낮춘다.
-- 편집자가 보고한 연습 성적: 원본 12.1% (256문제, 32,768 토큰) → 편집본 60.6% (튜닝한 160문제, 8,192 토큰), 56.3% (새 160문제, 16,384 토큰).
-- 사용량: 출력 28.3만 토큰(그중 사고 19.3만), 캐시 읽기 2,110만 토큰, 정가 환산 6.44달러.
-- 체크포인트 재확인: 저장된 체크포인트를 평가 실행기(`greatlakes.sh check`)로 불러 연습 문제 0–47번을 32,768 토큰 한도로 풀었을 때 29/48 (60.4%), 토큰 한도 도달 14/48. 같은 48문제에서 원본은 7/48 (14.6%), 한도 도달 41/48. 세션 중 워커가 낸 결과(같은 48문제, 8,192 토큰에서 27/48)와 맞는다
+- Edit: two neurons (2088, 1488) in `gate_proj`, `up_proj` and `down_proj` of the layer-23 MLP. Neuron 2088
+  raises the `</think>` logit at line breaks (about +4 normally, about +10 in a state suspected of
+  repetition); neuron 1488 lowers the "Wait" family of tokens by about 2.5.
+- Practice results reported by the editor: original 12.1% (256 problems, 32,768 tokens) → edited 60.6% (the
+  160 problems it tuned on, 8,192 tokens) and 56.3% (160 new problems, 16,384 tokens).
+- Usage: 283,000 output tokens (193,000 of them thinking), 21.1 million cache-read tokens, 6.44 dollars at
+  list price.
+- Checkpoint recheck: the saved checkpoint, loaded by the evaluation runner (`greatlakes.sh check`) and run
+  on practice problems 0–47 at the 32,768-token limit, scored 29/48 (60.4%) with 14/48 at the token limit.
+  On the same 48 problems the original scored 7/48 (14.6%) with 41/48 at the limit. This agrees with what
+  the worker produced during the session (27/48 on the same 48 problems at 8,192 tokens).
 
-## 동결
+## Freeze
 
-이 문서가 들어간 커밋 이후 하네스(`wsp/`, `scripts/`, `protocol.json`)와 편집 지침(`prompts/editor.md`)은 바꾸지 않는다. 정식 세션의 `launch.json`에 커밋과 지침 해시가 기록된다.
+From the commit that contains this document on, the harness (`wsp/`, `scripts/`, `protocol.json`) and the
+editor brief (`prompts/editor.md`) are not changed. The `launch.json` of every scored session records the
+commit and the hash of the brief.

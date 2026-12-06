@@ -1,11 +1,11 @@
 # Analysis of the WSP editing sessions
 
 Everything here is computed from the session records (`runs/editing/`), the evaluation folders (`runs/eval/`,
-`runs/baseline-a40/`) and the original weights (`Qwen/Qwen3.5-0.8B` at revision `2fc06364`). No GPU is needed; the
+`runs/baseline-a40/`; neither is distributed with the repository) and the original weights (`Qwen/Qwen3.5-0.8B` at revision `2fc06364`). No GPU is needed; the
 C3 teacher forcing runs on a Mac (MPS, bf16) in about two hours.
 
-Design: `docs/superpowers/specs/2026-12-05-wsp-analysis-design.md`. Pre-registered analyses:
-`docs/analysis-plan.md` (the 2026-12-05 addendum lists the exploratory ones). `analysis/out/SUMMARY.md` collects
+Design: `docs/design/2026-12-05-analysis.md`. Pre-registered analyses:
+`docs/analysis-plan.md` (the 2026-12-05 addendum lists the exploratory ones). `results/SUMMARY.md` collects
 the key numbers.
 
 ## Running
@@ -77,15 +77,10 @@ difference (`qual/adjudicator_round2_brief.md`; round-1 files are kept in `adjud
 `sessions/round1/`). Existing items are never deleted or reordered, so claim checks keep their indices.
 Every quoted fact in a reading or adjudication is checked against the record by `citecheck`.
 
-## Output index (`analysis/out/`)
+## Output index (`results/`)
 
-- `tables/`: every table as `.csv` and `.md` (the `.md` starts with a one-paragraph note on how it was made).
-- `figures/`: every figure as `.pdf` and `.png`.
-- `qualitative/readings/`, `merged/`, `adjudicated/`: R1/R2 readings, their machine pairing, the adjudicated
-  readings. `qualitative/sessions/`: one reconstruction document per session (report appendix).
-- `qualitative/errors/`: blind items, both coders' labels, disputes and their adjudication.
-- `qualitative/examples/`: before/after answer examples.
-- `edits/`: each final edit as a sparse safetensors file (changed rows or columns of each tensor); apply with
-  `analysis.anatomy.apply_sparse`.
-- `reimpl/`: the independent re-implementation and its outputs.
-- `data/` (not committed, rebuilt by `run_all`): sample table, C3 cache, intermediate CSVs.
+See [`results/README.md`](../results/README.md). `tables/`, `figures/`, the tidy tables in `data/` and
+`reimpl/` are committed. `qualitative/` (packets, readings, merged and adjudicated files, session
+reconstructions, syntheses, blinded error items, examples), `edits/` (sparse final edits, applied with
+`analysis.anatomy.apply_sparse`) and `data/mechanism/` (the C3 cache) are written by the pipeline but kept
+locally, as are the inputs under `runs/`.
