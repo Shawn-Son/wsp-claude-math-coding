@@ -258,8 +258,31 @@ def fable_errors():
     return t9
 
 
+def adjudication_summary(sessions=None):
+    sessions = sessions or config.SESSIONS
+    rows = []
+    for s in sessions:
+        f = ADJ / f"{s.name}.json"
+        if not f.exists():
+            continue
+        a = json.loads(f.read_text())
+        counts = {}
+        for field in LISTS:
+            for it in get(a, field) or []:
+                if isinstance(it, dict):
+                    st = str(it.get("status", "?")).lower()
+                    counts[st] = counts.get(st, 0) + 1
+        rows.append({"session": s.name, **counts, "residual_disagreements": len(a.get("residual_disagreements", []))})
+    df = pd.DataFrame(rows).fillna(0)
+    tables.write(df, "Q1b_adjudication", "Outcome of adjudication per session (Opus 5.5 adjudicator, back to the record for "
+                 "every item not found by both readers): confirmed = both readers, same verdict; resolved = both readers, "
+                 "different verdicts settled; adopted / rejected / uncertain = one reader only; added = missed by both.")
+    return df
+
+
 def run():
     q1 = reader_agreement()
+    adjudication_summary()
     q2 = None
     if (config.OUT / "qualitative" / "errors_key.json").exists():
         q2, _ = label_agreement()

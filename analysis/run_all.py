@@ -14,7 +14,7 @@ import time
 from . import config
 
 STEPS = ["samples", "integrity", "outcomes", "process", "examples", "timeline", "practice", "anatomy", "mechanism",
-         "agreement", "claims", "effort", "convergence", "verify"]
+         "agreement", "claims", "synthesis", "effort", "convergence", "verify"]
 HEAVY = {"mechanism"}
 
 
@@ -47,6 +47,9 @@ def step(name, heavy):
     elif name == "claims":
         from . import claims
         claims.run()
+    elif name == "synthesis":
+        from . import synthesis
+        synthesis.run()
     elif name == "effort":
         effort.run()
     elif name == "convergence":
