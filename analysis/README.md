@@ -50,6 +50,7 @@ The original weights are read from `models/Qwen3.5-0.8B/` (or `WSP_BASE_MODEL`, 
 | `anatomy` | D | T12, T12b, T13, F7, sparse deltas in `out/edits/` |
 | `mechanism` | C3 | T11, T11b, F6 |
 | `agreement` | 5.4, B6, B7 | Q1, Q2, T8, T9, merged readings, label disputes |
+| `closing` | B8 (exploratory) | T19, T19b, T19c (how math answers end their thinking) |
 | `claims` | C1, C2 | T10 |
 | `effort` | G | T18c, T16 |
 | `convergence` | H | T17, F10 |

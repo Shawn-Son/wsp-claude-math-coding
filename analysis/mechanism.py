@@ -291,6 +291,28 @@ def summarize(results, sessions):
     return pd.DataFrame(rows), pd.DataFrame(units)
 
 
+CI_COLS = ("kl", "dll", "dp_Wait", "dp_</think>", "dp_```", "dp_Here")
+
+
+def _cluster_ci(g, cols, reps=2000, seed=config.SEED):
+    """95% bootstrap interval of the mean of per-text means, resampling problems (a problem's head and tail texts
+    stay together)."""
+    rng = np.random.default_rng(seed)
+    probs = g.problem.unique()
+    idx = {p: np.flatnonzero(g.problem.values == p) for p in probs}
+    out = {}
+    for c in cols:
+        if c not in g:
+            continue
+        v = g[c].values.astype(float)
+        sums = np.array([np.nansum(v[idx[p]]) for p in probs])
+        cnts = np.array([np.isfinite(v[idx[p]]).sum() for p in probs])
+        pick = rng.integers(0, len(probs), size=(reps, len(probs)))
+        means = sums[pick].sum(1) / np.maximum(cnts[pick].sum(1), 1)
+        out[f"{c}_lo"], out[f"{c}_hi"] = np.percentile(means, [2.5, 97.5]) if len(probs) > 1 else (np.nan, np.nan)
+    return pd.Series(out)
+
+
 def tables_from(per_text, per_unit):
     plain = per_text.text_kind == "plain"
     t = per_text.copy()
@@ -299,11 +321,13 @@ def tables_from(per_text, per_unit):
     extra = [c for c in t.columns if c.startswith(("p_orig_", "dp_"))]
     t11 = g.agg(texts=("problem", "size"), positions_n=("n", "sum"), kl=("kl", "mean"), dll=("dll", "mean"),
                 **{f"dlogp_{k}": (f"dlogp_{k}", "mean") for k in TARGETS}, **{c: (c, "mean") for c in extra}).reset_index()
+    ci = g.apply(lambda x: _cluster_ci(x, CI_COLS)).reset_index()
+    t11 = t11.merge(ci, on=["session", "text_kind", "text_domain", "positions"], how="left")
     tables.write(t11, "T11_mechanism",
                  "Teacher forcing of run-1 baseline outputs (sample 0, 40 problems per domain drawn with seed 0; a 4,096-token head "
                  "window and, when the end of thinking or the loop lies later, a tail window: prompt + the stretch around it) and of plain practice-problem statements. kl = mean KL(original||edited) per position; dll = mean change in "
                  "log p(actual next token); dlogp_X = change in log-probability of token group X (large for rare tokens even when "
-                 "the probability barely moves); p_orig_X = original probability of X; dp_X = change in probability of X. Means are over texts of per-text means. "
+                 "the probability barely moves); p_orig_X = original probability of X; dp_X = change in probability of X. Means are over texts of per-text means; *_lo / *_hi = 95% bootstrap interval resampling problems (2,000 draws). "
                  "positions: next_wait = the next token is 'Wait'; pre_close = 64 tokens before </think>; loop = inside the verbatim "
                  "loop at the end; after_fence = first token after a ``` token; answer_start = the 4 tokens from </think> on; answer_fence = "
                  "``` tokens after </think> (the next token there is often the end of the answer); reasoning_fence = after_fence inside "
