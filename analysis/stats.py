@@ -9,7 +9,7 @@ def paired_bootstrap(diff, reps=BOOT_REPS, seed=SEED):
     diff = np.asarray(diff, dtype=float)
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(diff), size=(reps, len(diff)))
-    boot = diff[idx].mean(axis=1)
+    boot = np.round(diff[idx].mean(axis=1), 12)  # ties at 0 must not depend on float rounding
     lo, hi = np.percentile(boot, [2.5, 97.5])
     p = 2 * min((boot <= 0).mean(), (boot >= 0).mean())
     return {"mean": float(diff.mean()), "lo": float(lo), "hi": float(hi),
