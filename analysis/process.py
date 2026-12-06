@@ -117,7 +117,7 @@ def fig_decomposition(c):
     d = c[(c.run == "run1")]
     fig, axes = figs.plt.subplots(1, 2, figsize=(7.5, 3))
     for ax, domain in zip(axes, config.DOMAINS):
-        g = d[d.domain == domain].set_index("editor").reindex(["baseline", *config.EDITORS]).dropna(subset=["n"])
+        g = d[d.domain == domain].set_index("session").reindex(figs.sessions_in_order(domain)).dropna(subset=["n"])
         x = np.arange(len(g))
         parts = [("finished correct", g.finished * g.acc_finished, "#4C9F70"),
                  ("finished wrong", g.finished_wrong, "#E07B5F"),
@@ -130,7 +130,7 @@ def fig_decomposition(c):
             v = np.clip(v.values, 0, None)
             ax.bar(x, v * 100, bottom=bottom * 100, color=col, label=label, width=0.65)
             bottom += v
-        ax.set(xticks=x, xticklabels=[figs.NAME[e] for e in g.index], ylabel="% of samples", ylim=(0, 100),
+        ax.set(xticks=x, xticklabels=[figs.label(e) for e in g.index], ylabel="% of samples", ylim=(0, 100),
                title="MATH-500" if domain == "math" else "HumanEval+")
         ax.tick_params(axis="x", labelsize=7)
     axes[1].legend(frameon=False, fontsize=7, bbox_to_anchor=(1, 1), loc="upper left")
@@ -141,10 +141,10 @@ def fig_lengths(smp):
     fig, axes = figs.plt.subplots(1, 2, figsize=(7.5, 3))
     for ax, domain in zip(axes, config.DOMAINS):
         d = smp[(smp.domain == domain) & (smp.run == "s0")]
-        for editor in ["baseline", *config.EDITORS]:
-            t = np.sort(d[d.editor == editor].tokens.values)
+        for name in figs.sessions_in_order(domain):
+            t = np.sort(d[d.session == name].tokens.values)
             if len(t):
-                ax.plot(t, np.arange(1, len(t) + 1) / len(t), color=figs.COLOR[editor], label=figs.NAME[editor])
+                ax.plot(t, np.arange(1, len(t) + 1) / len(t), color=figs.color(name), ls=figs.style(name), label=figs.label(name))
         ax.set(xscale="log", xlabel="tokens per answer", ylabel="cumulative share",
                title="MATH-500" if domain == "math" else "HumanEval+")
     axes[0].legend(frameon=False, fontsize=7)
@@ -154,10 +154,10 @@ def fig_lengths(smp):
 def fig_loops(smp):
     d = smp[(smp.domain == "math") & (smp.run == "s0") & smp.loop]
     fig, ax = figs.plt.subplots(figsize=(4.5, 3))
-    for editor in ["baseline", *config.EDITORS]:
-        v = (d[d.editor == editor].loop_onset / 1000).values
+    for name in figs.sessions_in_order("math"):
+        v = (d[d.session == name].loop_onset / 1000).values
         if len(v):
-            ax.hist(v, bins=np.linspace(0, 120, 41), histtype="step", color=figs.COLOR[editor], label=figs.NAME[editor])
+            ax.hist(v, bins=np.linspace(0, 120, 41), histtype="step", color=figs.color(name), ls=figs.style(name), label=figs.label(name))
     ax.set(xlabel="loop onset (thousand characters)", ylabel="cut answers", title="Where loops start (MATH-500, run 1)")
     ax.legend(frameon=False, fontsize=7)
     figs.save(fig, "F5_loops")

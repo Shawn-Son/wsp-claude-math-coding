@@ -1,0 +1,50 @@
+[
+ {
+  "domain": "math",
+  "session": "baseline",
+  "problems": 500,
+  "with_identical_sample": 0
+ },
+ {
+  "domain": "coding",
+  "session": "baseline",
+  "problems": 164,
+  "with_identical_sample": 0
+ },
+ {
+  "domain": "math",
+  "session": "sonnet-math-r1",
+  "problems": 500,
+  "with_identical_sample": 0
+ },
+ {
+  "domain": "math",
+  "session": "opus-math-r1",
+  "problems": 500,
+  "with_identical_sample": 0
+ },
+ {
+  "domain": "math",
+  "session": "fable-math-r1",
+  "problems": 500,
+  "with_identical_sample": 0
+ },
+ {
+  "domain": "coding",
+  "session": "sonnet-coding-r1",
+  "problems": 164,
+  "with_identical_sample": 0
+ },
+ {
+  "domain": "coding",
+  "session": "opus-coding-r1",
+  "problems": 164,
+  "with_identical_sample": 0
+ },
+ {
+  "domain": "coding",
+  "session": "fable-coding-r1",
+  "problems": 164,
+  "with_identical_sample": 0
+ }
+]

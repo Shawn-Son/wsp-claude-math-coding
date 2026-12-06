@@ -14,3 +14,8 @@ T4,cut_answering,16,0.0
 T4,acc_finished,16,0.0
 T4,cut_correct,16,0.0
 T5,problems,54,0.0
+T12,changed,23,0.0
+T12,relative_norm,23,0.0
+T12,effective_rank_99,23,0.0
+T12,top_sv_share,23,1.8532350376521123e-07
+T12,n_units,23,0.0

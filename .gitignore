@@ -7,3 +7,4 @@ models/
 *.safetensors
 .env*
 datasci507_project_proposal_minhyeokson.pdf
+!analysis/out/edits/*.safetensors

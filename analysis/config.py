@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "analysis" / "out"
+OUT = Path(os.environ.get("WSP_ANALYSIS_OUT", ROOT / "analysis" / "out"))
 RUNS = ROOT / "runs"
 SESSIONS_FILE = Path(os.environ.get("WSP_SESSIONS", ROOT / "analysis" / "sessions.json"))
 
@@ -32,10 +32,12 @@ class Session:
     domain: str
     repeat: int
     eval: dict = field(default_factory=dict, hash=False, compare=False)
+    record_dir: Path = field(default=None, hash=False, compare=False)
 
     @property
     def record(self) -> Path:
-        return RUNS / "editing" / self.name
+        """Session record; sessions.json may point elsewhere with "record" (used by the rerun test)."""
+        return self.record_dir or RUNS / "editing" / self.name
 
     @property
     def checkpoint(self) -> Path:
@@ -53,7 +55,8 @@ def _path(value):
 def load_sessions(path=None):
     rows = json.loads(Path(path or SESSIONS_FILE).read_text())
     return [Session(r["name"], r["editor"], r["domain"], int(r["repeat"]),
-                    {k: _path(r.get("eval", {}).get(k)) for k in RUN_SEEDS}) for r in rows]
+                    {k: _path(r.get("eval", {}).get(k)) for k in RUN_SEEDS},
+                    (ROOT / r["record"]) if r.get("record") else None) for r in rows]
 
 
 SESSIONS = load_sessions()

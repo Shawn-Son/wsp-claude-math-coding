@@ -16,3 +16,26 @@ def save(fig, name):
     for ext in ("pdf", "png"):
         fig.savefig(config.out("figures", f"{name}.{ext}"))
     plt.close(fig)
+
+
+def sessions_in_order(domain):
+    """'baseline' then the domain's sessions, by editor then repeat."""
+    ss = sorted((s for s in config.SESSIONS if s.domain == domain),
+                key=lambda s: (list(COLOR).index(s.editor), s.repeat))
+    return ["baseline"] + [s.name for s in ss]
+
+
+def label(session):
+    if session == "baseline":
+        return NAME["baseline"]
+    s = next(x for x in config.SESSIONS if x.name == session)
+    many = sum(x.editor == s.editor and x.domain == s.domain for x in config.SESSIONS) > 1
+    return NAME[s.editor] + (f" r{s.repeat}" if many else "")
+
+
+def color(session):
+    return COLOR["baseline"] if session == "baseline" else COLOR[session.split("-")[0]]
+
+
+def style(session):
+    return "--" if session.endswith("-r2") else "-"
