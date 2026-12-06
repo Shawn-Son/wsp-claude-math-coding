@@ -56,7 +56,7 @@ def prior_work():
     df = pd.DataFrame(PRIOR + ours)
     df["gain_pp"] = pd.to_numeric(df.edited_pct) - pd.to_numeric(df.baseline_pct)
     tables.write(df, "T16_prior_work", "Prior work as reported in the sources listed in "
-                 "docs/superpowers/specs/2026-12-01-wsp-editing-protocol-design.md section 2 (numbers not re-measured here) next to "
+                 "docs/design/2026-12-01-editing-protocol.md section 2 (numbers not re-measured here) next to "
                  "this project's results. Conditions differ (baseline measurement, pass budget, samples, allowed edits): compare gains, "
                  "not levels, and only within a domain.")
     return df

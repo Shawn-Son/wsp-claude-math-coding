@@ -16,7 +16,7 @@ Each item has: the problem, the reference answer (math) or the function name (co
 length of the reasoning, the median reasoning length of correct answers to the same problem (if any model
 solved it; a rough yardstick only), an excerpt of the reasoning (start and end), and the text after the
 reasoning (the final answer). Do not open any other file in the repository, in particular nothing under
-`runs/`, `docs/` or `analysis/out/` except through the command above, and never `errors_key.json`.
+`runs/`, `docs/` or `results/` except through the command above, and never `errors_key.json`.
 
 ## Categories
 
@@ -46,7 +46,7 @@ category is something else.
 
 ## What to write
 
-One JSON file, `analysis/out/qualitative/errors/labels-DOMAIN.CODER.json`: a list with one object per item,
+One JSON file, `results/qualitative/errors/labels-DOMAIN.CODER.json`: a list with one object per item,
 for **every** item in the domain, in id order:
 
 ```json

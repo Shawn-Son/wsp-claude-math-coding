@@ -84,9 +84,9 @@ for dom in ['math','code']:
         for rank,i in enumerate(order):
             prev=max(prev,min(1,(m-rank)*res[i]['p'])); res[i]['p_holm']=prev
         t1+=res
-pd.DataFrame(t1).to_csv('analysis/out/reimpl/reimpl_T1.csv',index=False)
-pd.DataFrame(t4).to_csv('analysis/out/reimpl/reimpl_T4.csv',index=False)
-pd.DataFrame(t5).to_csv('analysis/out/reimpl/reimpl_T5.csv',index=False)
+pd.DataFrame(t1).to_csv('results/reimpl/reimpl_T1.csv',index=False)
+pd.DataFrame(t4).to_csv('results/reimpl/reimpl_T4.csv',index=False)
+pd.DataFrame(t5).to_csv('results/reimpl/reimpl_T5.csv',index=False)
 pd.set_option('display.width',200)
 T1=pd.DataFrame(t1);print(T1[T1.run=='run1'][['domain','session','n_problems','diff','lo','hi','p','p_holm','mcnemar_p']].round(4))
 T4=pd.DataFrame(t4);print(T4[(T4.run=='run1')&(T4.domain=='math')].round(4))

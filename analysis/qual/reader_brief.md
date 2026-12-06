@@ -12,7 +12,7 @@ doing the same work independently, and the two readings will be compared item by
 
 ## What you may read
 
-- The reading packet for your session: `analysis/out/qualitative/packets/<SESSION>/part-*.md`, in order. Every
+- The reading packet for your session: `results/qualitative/packets/<SESSION>/part-*.md`, in order. Every
   entry carries its location tag: `[msg:N]`, `[cell:N]`, `[pass:N]`, `[notes]`, `[final_report]`.
 - Full text of any location, when the packet shortened it:
   `.venv/bin/python -m analysis.show <SESSION> <LOC>` (for `pass:N` this also prints the pass's raw outputs).
@@ -22,14 +22,14 @@ doing the same work independently, and the two readings will be compared item by
 ## What you must not read
 
 Do not open anything else. In particular: `runs/eval/`, `runs/baseline-a40/`, `runs/checkpoints/`, any file
-under `docs/`, `analysis/out/` other than your own packet folder and your own output file, any other session's
-packet, and any other reader's output (`analysis/out/qualitative/readings/`). The benchmark results of the
+under `docs/`, `results/` other than your own packet folder and your own output file, any other session's
+packet, and any other reader's output (`results/qualitative/readings/`). The benchmark results of the
 edited models are deliberately withheld from you, so that the reconstruction is not coloured by how the edit
 turned out. Do not run anything that loads a model or writes outside your output file.
 
 ## What to write
 
-One JSON file: `analysis/out/qualitative/readings/<SESSION>.<READER>.json`, following
+One JSON file: `results/qualitative/readings/<SESSION>.<READER>.json`, following
 `analysis/qual/reader_schema.json`. Rules:
 
 1. **Every factual item carries `where` (a list of one or more locations) and `quote`**: a short verbatim
@@ -50,7 +50,7 @@ One JSON file: `analysis/out/qualitative/readings/<SESSION>.<READER>.json`, foll
 When the file is written, check it:
 
 ```bash
-.venv/bin/python -m analysis.citecheck analysis/out/qualitative/readings/<SESSION>.<READER>.json <SESSION>
+.venv/bin/python -m analysis.citecheck results/qualitative/readings/<SESSION>.<READER>.json <SESSION>
 ```
 
 Fix every reported problem and run the check again until it prints "all citations verified". Then reply with

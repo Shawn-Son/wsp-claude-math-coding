@@ -1,0 +1,708 @@
+session,index,minute,category,ok,seconds,reads_code_dir
+sonnet-math-r1,1,2.030229655901591,weight statistics,True,0.0,False
+sonnet-math-r1,2,2.070774185657501,other,True,0.0,False
+sonnet-math-r1,3,2.090633249282837,weight statistics,True,0.0,False
+sonnet-math-r1,4,2.151833434899648,practice outputs,True,0.0,True
+sonnet-math-r1,5,2.2279831687609355,other,True,0.0,False
+sonnet-math-r1,6,2.8562559366226195,practice outputs,True,0.0,True
+sonnet-math-r1,7,3.237862984339396,practice outputs,True,0.08,False
+sonnet-math-r1,8,3.277135185400645,practice outputs,True,0.01,False
+sonnet-math-r1,9,3.3386836369832356,practice outputs,True,0.0,False
+sonnet-math-r1,10,4.163924769560496,practice outputs,True,1.77,False
+sonnet-math-r1,11,4.293187435468038,practice outputs,True,1.95,False
+sonnet-math-r1,12,4.374032620588938,practice outputs,True,0.0,False
+sonnet-math-r1,13,4.442031272252401,practice outputs,True,0.06,False
+sonnet-math-r1,14,5.513270819187165,weight statistics,True,2.88,False
+sonnet-math-r1,15,6.308873983224233,other,False,0.3,False
+sonnet-math-r1,16,6.387684551874797,other,True,0.01,False
+sonnet-math-r1,17,7.176880288124084,practice outputs,True,1.8,False
+sonnet-math-r1,18,7.882268150647481,practice outputs,True,2.44,False
+sonnet-math-r1,19,9.193013234933217,activations,True,0.0,False
+sonnet-math-r1,20,10.090507102012634,activations,True,0.0,False
+sonnet-math-r1,21,10.840820336341858,activations,True,0.01,False
+sonnet-math-r1,22,10.938034419218699,weight statistics,True,0.01,False
+sonnet-math-r1,23,11.275047918160757,practice outputs,True,4.26,False
+sonnet-math-r1,24,11.386486836274464,other,True,0.0,False
+sonnet-math-r1,25,11.645647283395132,other,True,0.01,False
+sonnet-math-r1,26,12.261342469851176,practice outputs,True,0.28,False
+sonnet-math-r1,27,13.06418206691742,other,True,0.03,False
+sonnet-math-r1,28,13.225781186421711,other,True,0.01,False
+sonnet-math-r1,29,13.313613752524057,other,True,0.02,False
+sonnet-math-r1,30,13.379187552134196,other,True,0.0,False
+sonnet-math-r1,31,14.370396268367767,activations,True,0.0,False
+sonnet-math-r1,32,14.43068848848343,weight statistics,True,0.29,False
+sonnet-math-r1,33,14.560318617026011,other,True,0.03,False
+sonnet-math-r1,34,14.77346427043279,logit lens,True,1.87,False
+sonnet-math-r1,35,15.56740487019221,other,True,39.09,False
+sonnet-math-r1,36,15.676667686303457,other,True,0.05,False
+sonnet-math-r1,37,15.775604502360027,other,True,0.25,False
+sonnet-math-r1,38,16.021158520380656,other,True,0.09,False
+sonnet-math-r1,39,16.116176855564117,other,True,0.0,False
+sonnet-math-r1,40,16.293322122097017,other,True,0.0,False
+sonnet-math-r1,41,16.813149853547415,logit lens,True,9.91,False
+sonnet-math-r1,42,17.139882802963257,other,True,6.81,False
+sonnet-math-r1,43,18.527223149935406,other,True,6.61,False
+sonnet-math-r1,44,18.980015953381855,logit lens,True,1.14,False
+sonnet-math-r1,45,20.072480952739717,logit lens,True,0.0,False
+sonnet-math-r1,46,20.414240137736,practice outputs,True,1.81,False
+sonnet-math-r1,47,20.647085837523143,other,True,0.0,False
+sonnet-math-r1,48,20.781659066677094,other,True,0.0,False
+sonnet-math-r1,49,21.49055953423182,practice outputs,True,1.08,False
+sonnet-math-r1,50,21.80528401931127,direction/SVD,True,0.73,False
+sonnet-math-r1,51,22.017126353581748,activations,True,0.89,False
+sonnet-math-r1,52,22.18988446791967,logit lens,True,0.02,False
+sonnet-math-r1,53,23.348204052448274,practice outputs,True,4.5,False
+sonnet-math-r1,54,24.232127952575684,direction/SVD,True,0.1,False
+sonnet-math-r1,55,24.999523969491324,activations,True,0.76,False
+sonnet-math-r1,56,25.59730485280355,logit lens,True,0.01,False
+sonnet-math-r1,57,26.4170573870341,activations,True,0.58,False
+sonnet-math-r1,58,26.707117335001627,logit lens,True,0.52,False
+sonnet-math-r1,59,26.90687430302302,logit lens,False,0.08,False
+sonnet-math-r1,60,27.79976473649343,direction/SVD,True,0.0,False
+sonnet-math-r1,61,28.50712720155716,other,True,5.16,False
+sonnet-math-r1,62,29.200788100560505,logit lens,True,0.15,False
+sonnet-math-r1,63,30.509903971354166,direction/SVD,True,0.0,False
+sonnet-math-r1,64,30.63486042022705,weight statistics,True,0.22,False
+sonnet-math-r1,65,31.037512250741322,edit,True,0.1,False
+sonnet-math-r1,66,44.64846535523733,weight statistics,True,0.03,False
+sonnet-math-r1,67,45.131971689065296,practice outputs,True,0.82,False
+sonnet-math-r1,68,45.49402155081431,weight statistics,True,0.1,False
+sonnet-math-r1,69,46.04443213542302,practice outputs,True,2.37,False
+sonnet-math-r1,70,46.47509421904882,practice outputs,True,2.66,False
+sonnet-math-r1,71,47.58098921775818,direction/SVD,True,31.78,False
+sonnet-math-r1,72,47.99859118461609,logit lens,True,2.86,False
+sonnet-math-r1,73,48.13814535140991,edit,True,0.1,False
+sonnet-math-r1,74,58.02782133420308,weight statistics,True,0.02,False
+sonnet-math-r1,75,58.13085025548935,practice outputs,True,0.01,False
+sonnet-math-r1,76,58.33344887097677,practice outputs,True,2.11,False
+sonnet-math-r1,77,58.83400721947352,practice outputs,True,0.1,False
+sonnet-math-r1,78,60.075105301539104,practice outputs,True,0.0,False
+sonnet-math-r1,79,60.487280718485515,practice outputs,True,0.55,False
+sonnet-math-r1,80,60.97897898753484,other,True,0.34,False
+sonnet-math-r1,81,61.1940390865008,logit lens,True,0.03,False
+sonnet-math-r1,82,62.02124981880188,practice outputs,True,3.19,False
+sonnet-math-r1,83,62.25127521753311,other,True,0.0,False
+sonnet-math-r1,84,62.53254898389181,practice outputs,True,0.11,False
+sonnet-math-r1,85,63.103627769152325,practice outputs,True,0.4,False
+sonnet-math-r1,86,63.53222505648931,practice outputs,True,0.02,False
+sonnet-math-r1,87,64.31556498607,logit lens,True,0.02,False
+sonnet-math-r1,88,64.7444308201472,direction/SVD,True,10.86,False
+sonnet-math-r1,89,65.12806508541107,logit lens,True,0.13,False
+sonnet-math-r1,90,65.43688748280208,direction/SVD,True,0.03,False
+sonnet-math-r1,91,65.70271130005519,logit lens,True,0.06,False
+sonnet-math-r1,92,66.05043588876724,logit lens,True,0.0,False
+sonnet-math-r1,93,66.24104038476943,logit lens,True,0.0,False
+sonnet-math-r1,94,66.76182276805243,edit,True,0.21,False
+sonnet-math-r1,95,76.94465335210164,weight statistics,True,0.43,False
+sonnet-math-r1,96,77.18498789866766,practice outputs,True,0.92,False
+sonnet-math-r1,97,78.29790823856989,logit lens,True,0.01,False
+sonnet-math-r1,98,78.55561435222626,edit,True,0.18,False
+sonnet-math-r1,99,90.84004740317663,activations,True,0.02,False
+sonnet-math-r1,100,91.69792807102203,direction/SVD,True,2.99,False
+sonnet-math-r1,101,92.3502325852712,weight statistics,True,0.04,False
+sonnet-math-r1,102,93.09851498603821,edit,True,0.2,False
+sonnet-math-r1,103,93.16358031829198,other,True,0.0,False
+sonnet-math-r1,104,134.85828992128373,practice outputs,True,0.0,False
+sonnet-math-r1,105,134.9793087363243,weight statistics,True,0.14,False
+sonnet-math-r1,106,135.290420850118,practice outputs,True,2.9,False
+sonnet-math-r1,107,136.02953535318375,other,True,0.01,False
+sonnet-math-r1,108,136.67190165519713,logit lens,True,0.04,False
+sonnet-math-r1,109,137.09067268768948,edit,True,0.13,False
+sonnet-math-r1,110,179.11995618740718,practice outputs,True,0.0,False
+sonnet-math-r1,111,179.55584731896718,other,True,20.05,False
+sonnet-math-r1,112,179.6561053196589,weight statistics,True,0.0,False
+sonnet-math-r1,113,180.0652436176936,practice outputs,True,2.33,False
+sonnet-math-r1,114,180.78236341873804,practice outputs,True,3.3,False
+sonnet-math-r1,115,181.24354976812998,edit,True,0.11,False
+sonnet-math-r1,116,181.47589141925175,edit,True,0.29,False
+sonnet-math-r1,117,222.66104071935018,practice outputs,True,0.0,False
+sonnet-math-r1,118,223.0831596851349,weight statistics,True,16.82,False
+sonnet-math-r1,119,223.33064717054367,practice outputs,True,0.0,False
+sonnet-math-r1,120,223.63043095270794,edit,True,0.23,False
+sonnet-math-r1,121,224.18608428637188,other,True,0.02,False
+sonnet-math-r1,122,224.60529061953227,notes,True,0.0,False
+opus-math-r1,1,1.7476328492164612,other,True,0.0,False
+opus-math-r1,2,1.7900103290875753,practice outputs,True,0.0,False
+opus-math-r1,3,1.8106849670410157,weight statistics,True,0.0,False
+opus-math-r1,4,1.882022750377655,weight statistics,True,0.0,False
+opus-math-r1,5,1.9284409284591675,other,True,0.0,False
+opus-math-r1,6,1.9881770809491475,weight statistics,True,0.05,True
+opus-math-r1,7,2.0385650475819905,other,True,0.0,False
+opus-math-r1,8,2.0579209129015603,practice outputs,True,0.0,True
+opus-math-r1,9,2.121092915534973,harness code,True,0.0,True
+opus-math-r1,10,2.123600947856903,harness code,True,0.0,True
+opus-math-r1,11,2.6268812815348306,activations,True,0.0,True
+opus-math-r1,12,2.6468435645103456,other,True,0.0,False
+opus-math-r1,13,2.8539072314898175,harness code,True,0.0,True
+opus-math-r1,14,2.922116200129191,harness code,True,0.0,True
+opus-math-r1,15,2.92714608112971,other,True,0.0,False
+opus-math-r1,16,3.271259562174479,harness code,True,0.0,True
+opus-math-r1,17,3.4623501658439637,practice outputs,True,0.0,True
+opus-math-r1,18,3.513114281495412,practice outputs,True,0.0,False
+opus-math-r1,19,3.6406583984692893,practice outputs,True,0.0,False
+opus-math-r1,20,3.6938474973042807,other,True,0.0,False
+opus-math-r1,21,3.885443079471588,other,True,0.5,False
+opus-math-r1,22,4.133751197655996,other,True,0.0,False
+opus-math-r1,23,4.16612161397934,other,True,0.0,False
+opus-math-r1,24,5.306708232561747,practice outputs,False,26.19,False
+opus-math-r1,25,5.401585749785105,practice outputs,True,3.4,False
+opus-math-r1,26,5.784529197216034,weight statistics,True,3.33,False
+opus-math-r1,27,5.843200965722402,other,True,0.01,False
+opus-math-r1,28,7.238414597511292,practice outputs,True,0.04,False
+opus-math-r1,29,7.612119181950887,practice outputs,True,2.54,False
+opus-math-r1,30,8.822460198402405,practice outputs,True,0.04,False
+opus-math-r1,31,9.14024824698766,activations,True,0.26,False
+opus-math-r1,32,9.57512751420339,weight statistics,True,0.67,False
+opus-math-r1,33,10.349492398897807,practice outputs,True,0.01,False
+opus-math-r1,34,10.436104349295299,practice outputs,True,0.0,False
+opus-math-r1,35,10.593280665079753,other,True,0.0,False
+opus-math-r1,36,10.61395893494288,other,True,0.0,False
+opus-math-r1,37,10.698227099577586,other,True,0.0,False
+opus-math-r1,38,10.729317430655161,other,True,0.0,False
+opus-math-r1,39,10.765593496958415,other,True,0.0,False
+opus-math-r1,40,12.929386015733083,weight statistics,True,0.43,False
+opus-math-r1,41,13.026552780469258,other,True,0.01,False
+opus-math-r1,42,13.22171132961909,other,False,0.0,False
+opus-math-r1,43,13.307194312413534,other,True,0.01,False
+opus-math-r1,44,13.57299664815267,other,True,0.0,False
+opus-math-r1,45,13.957582314809164,logit lens,True,1.83,False
+opus-math-r1,46,14.25886854728063,logit lens,True,7.01,False
+opus-math-r1,47,15.050633613268534,logit lens,True,2.95,False
+opus-math-r1,48,15.258072165648143,logit lens,True,2.35,False
+opus-math-r1,49,15.845713313420614,direction/SVD,True,3.12,False
+opus-math-r1,50,16.10028353134791,weight statistics,True,2.12,False
+opus-math-r1,51,16.327209679285684,logit lens,True,0.19,False
+opus-math-r1,52,16.622042878468832,other,True,0.06,False
+opus-math-r1,53,17.040198731422425,weight statistics,True,3.05,False
+opus-math-r1,54,17.757899061838785,activations,True,14.31,False
+opus-math-r1,55,18.60059963464737,other,True,10.41,False
+opus-math-r1,56,19.01020050048828,weight statistics,True,1.22,False
+opus-math-r1,57,20.21004473368327,weight statistics,True,29.56,False
+opus-math-r1,58,21.870361785093944,other,True,0.34,False
+opus-math-r1,59,22.377494247754417,direction/SVD,True,1.4,False
+opus-math-r1,60,24.22012388308843,direction/SVD,True,48.32,False
+opus-math-r1,61,24.681854764620464,direction/SVD,True,8.79,False
+opus-math-r1,62,25.780305016040803,direction/SVD,True,1.73,False
+opus-math-r1,63,26.660887964566548,direction/SVD,True,5.13,False
+opus-math-r1,64,27.01521774927775,other,True,6.15,False
+opus-math-r1,65,27.538532749811807,edit,True,1.88,False
+opus-math-r1,66,32.44069726467133,edit,True,195.66,False
+opus-math-r1,67,32.74980924924215,other,True,10.04,False
+opus-math-r1,68,33.170581897099815,weight statistics,True,11.64,False
+opus-math-r1,69,33.50416647990544,other,True,0.37,False
+opus-math-r1,70,33.77374424934387,edit,True,4.85,False
+opus-math-r1,71,39.0968772649765,edit,True,220.85,False
+opus-math-r1,72,40.18402683337529,weight statistics,True,0.75,False
+opus-math-r1,73,40.87099038362503,other,True,6.97,False
+opus-math-r1,74,41.0499695499738,other,True,1.11,False
+opus-math-r1,75,41.543839712937675,other,True,14.06,False
+opus-math-r1,76,42.032779864470164,other,True,11.31,False
+opus-math-r1,77,42.29385396639506,edit,True,0.2,False
+opus-math-r1,78,42.3448663632075,other,True,0.0,False
+opus-math-r1,79,71.33546406428019,practice outputs,True,7.22,False
+opus-math-r1,80,71.5527635494868,practice outputs,True,0.0,False
+opus-math-r1,81,71.69687806367874,other,True,1.71,False
+opus-math-r1,82,72.61330284674962,edit,True,5.03,False
+opus-math-r1,83,77.94209751288096,edit,True,223.22,False
+opus-math-r1,84,78.93021926482518,other,True,35.44,False
+opus-math-r1,85,79.51314076582591,practice outputs,True,11.93,False
+opus-math-r1,86,79.89111078182856,other,True,1.45,False
+opus-math-r1,87,80.61643284956614,other,True,24.72,False
+opus-math-r1,88,81.21345553000768,other,True,22.82,False
+opus-math-r1,89,81.5960608124733,other,True,1.92,False
+opus-math-r1,90,81.93861569563548,edit,True,0.42,False
+opus-math-r1,91,124.70184523264567,weight statistics,True,0.11,False
+opus-math-r1,92,125.18999653259912,practice outputs,True,22.57,False
+opus-math-r1,93,125.69346379836401,edit,True,0.26,False
+opus-math-r1,94,126.5342129945755,other,True,0.0,False
+opus-math-r1,95,126.83147283395131,other,True,0.0,False
+opus-math-r1,96,127.0826391975085,other,True,0.0,False
+opus-math-r1,97,159.194917345047,practice outputs,True,0.03,False
+opus-math-r1,98,159.46461609999338,practice outputs,True,3.01,False
+opus-math-r1,99,159.7400743285815,weight statistics,True,8.53,False
+opus-math-r1,100,160.17842058340707,other,True,0.02,False
+opus-math-r1,101,207.02209626436235,weight statistics,True,12.91,False
+opus-math-r1,102,207.36444511413575,weight statistics,True,0.06,False
+fable-math-r1,1,1.867094349861145,weight statistics,True,0.0,False
+fable-math-r1,2,1.9385095993677774,practice outputs,False,0.0,False
+fable-math-r1,3,1.9845350821812948,weight statistics,True,0.8,False
+fable-math-r1,4,2.088347081343333,other,True,0.0,False
+fable-math-r1,5,2.832905932267507,other,True,0.07,False
+fable-math-r1,6,2.8598315834999086,other,True,0.0,False
+fable-math-r1,7,2.9209147850672403,other,True,0.0,False
+fable-math-r1,8,3.8690652012825013,practice outputs,True,0.0,False
+fable-math-r1,9,4.052281069755554,other,False,0.0,False
+fable-math-r1,10,4.148653634389242,other,True,0.28,False
+fable-math-r1,11,5.6192045489947,practice outputs,True,2.61,False
+fable-math-r1,12,5.819173983732859,other,True,0.26,False
+fable-math-r1,13,5.932370249430338,other,True,0.0,False
+fable-math-r1,14,6.1755913654963175,other,True,0.67,False
+fable-math-r1,15,8.633844316005707,other,True,17.46,False
+fable-math-r1,16,10.1071981827418,other,True,1.36,False
+fable-math-r1,17,10.451953466733297,other,True,0.32,False
+fable-math-r1,18,10.70506143172582,weight statistics,True,0.0,False
+fable-math-r1,19,10.954843151569367,harness code,True,0.03,True
+fable-math-r1,20,11.023753865559895,harness code,True,0.0,True
+fable-math-r1,21,11.214809846878051,harness code,True,0.0,True
+fable-math-r1,22,11.244672966003417,other,True,0.0,False
+fable-math-r1,23,12.477708268165589,direction/SVD,True,1.35,False
+fable-math-r1,24,12.920102417469025,logit lens,True,0.0,True
+fable-math-r1,25,13.127355349063873,other,True,0.4,False
+fable-math-r1,26,13.28733731508255,other,True,0.0,False
+fable-math-r1,27,14.101589397589366,other,True,0.0,False
+fable-math-r1,28,14.45219779809316,other,True,0.03,False
+fable-math-r1,29,14.89318401813507,other,True,0.03,False
+fable-math-r1,30,14.938612496852874,other,True,0.0,False
+fable-math-r1,31,14.979220565160116,other,True,0.0,False
+fable-math-r1,32,15.035270567735036,other,True,0.0,False
+fable-math-r1,33,15.216083518664043,other,True,0.01,False
+fable-math-r1,34,17.623523982365928,weight statistics,True,0.1,False
+fable-math-r1,35,17.747914282480874,other,True,0.0,False
+fable-math-r1,36,19.038835080464683,weight statistics,True,1.9,False
+fable-math-r1,37,19.291860699653625,other,True,3.76,False
+fable-math-r1,38,20.657225732008616,other,True,65.46,False
+fable-math-r1,39,21.538580401738486,other,True,0.62,False
+fable-math-r1,40,22.953508969148,logit lens,True,12.24,False
+fable-math-r1,41,23.81018023490906,direction/SVD,True,5.21,False
+fable-math-r1,42,25.037419664859772,direction/SVD,True,9.25,False
+fable-math-r1,43,25.38034591674805,logit lens,True,2.92,False
+fable-math-r1,44,25.778010686238606,logit lens,True,1.79,False
+fable-math-r1,45,27.58196611404419,other,True,0.0,False
+fable-math-r1,46,27.870434101422628,logit lens,True,0.94,False
+fable-math-r1,47,28.897805750370026,activations,True,8.96,False
+fable-math-r1,48,29.268811202049257,other,True,3.34,False
+fable-math-r1,49,30.098558429876963,other,True,0.02,False
+fable-math-r1,50,31.654166917006176,logit lens,True,10.66,False
+fable-math-r1,51,32.520523369312286,activations,True,19.44,False
+fable-math-r1,52,34.23445880015691,other,True,0.01,False
+fable-math-r1,53,34.751126964886986,practice outputs,True,0.81,False
+fable-math-r1,54,35.76949553092321,logit lens,True,14.31,False
+fable-math-r1,55,36.126186581452686,logit lens,True,8.62,False
+fable-math-r1,56,36.4166560292244,activations,True,7.3,False
+fable-math-r1,57,37.41586761474609,logit lens,True,10.75,False
+fable-math-r1,58,37.717874348163605,logit lens,True,7.07,False
+fable-math-r1,59,39.551312351226805,weight statistics,True,0.61,False
+fable-math-r1,60,41.24366591771444,other,True,46.81,False
+fable-math-r1,61,42.073448483149214,practice outputs,True,0.0,True
+fable-math-r1,62,42.18531186580658,harness code,True,0.0,True
+fable-math-r1,63,42.75579121510188,direction/SVD,True,0.0,True
+fable-math-r1,64,43.00707079966863,other,True,0.08,False
+fable-math-r1,65,43.94701353708903,weight statistics,True,0.01,False
+fable-math-r1,66,45.0604698697726,logit lens,True,1.25,False
+fable-math-r1,67,45.83512888352076,other,True,0.07,False
+fable-math-r1,68,46.19806152979533,edit,True,0.66,False
+fable-math-r1,69,46.48327836592992,other,True,0.0,False
+fable-math-r1,70,49.10620760122935,weight statistics,True,76.08,False
+fable-math-r1,71,49.32295418183009,other,True,0.01,False
+fable-math-r1,72,49.643224799633025,other,True,0.01,False
+fable-math-r1,73,50.23716031710307,logit lens,True,0.07,False
+fable-math-r1,74,50.781017033259076,logit lens,True,13.43,False
+fable-math-r1,75,51.24897530078888,activations,True,0.57,False
+fable-math-r1,76,57.87554653088252,weight statistics,True,1.52,False
+fable-math-r1,77,58.14358858267466,practice outputs,True,1.0,False
+fable-math-r1,78,58.26384828488032,practice outputs,True,0.0,False
+fable-math-r1,79,58.94260026613871,practice outputs,True,0.12,False
+fable-math-r1,80,60.40245214700699,practice outputs,True,0.68,False
+fable-math-r1,81,62.40910558303197,weight statistics,True,23.49,False
+fable-math-r1,82,63.05281389951706,other,True,11.41,False
+fable-math-r1,83,63.66529614925385,weight statistics,True,0.18,False
+fable-math-r1,84,64.2739843527476,logit lens,True,0.44,False
+fable-math-r1,85,64.92605451742808,edit,True,0.81,False
+fable-math-r1,86,71.08022301594416,weight statistics,True,1.07,False
+fable-math-r1,87,71.40767493247986,practice outputs,True,0.09,False
+fable-math-r1,88,71.67818506956101,practice outputs,True,0.04,False
+fable-math-r1,89,72.32499151627222,other,True,0.19,False
+fable-math-r1,90,72.80212286710739,practice outputs,True,0.02,False
+fable-math-r1,91,73.67204125324885,logit lens,True,0.03,False
+fable-math-r1,92,74.27875009775161,activations,True,0.15,False
+fable-math-r1,93,74.97843058506648,weight statistics,True,3.56,False
+fable-math-r1,94,76.02979126771291,activations,True,5.01,False
+fable-math-r1,95,76.51346674760183,practice outputs,True,0.0,False
+fable-math-r1,96,76.76307908296585,practice outputs,True,1.67,False
+fable-math-r1,97,77.11002876758576,activations,True,0.2,False
+fable-math-r1,98,77.94080398082733,activations,True,0.06,False
+fable-math-r1,99,78.34217739899954,logit lens,True,5.92,False
+fable-math-r1,100,79.40692616701126,activations,True,0.25,False
+fable-math-r1,101,79.64995131492614,logit lens,True,0.18,False
+fable-math-r1,102,80.41144248644511,other,True,11.76,False
+fable-math-r1,103,80.80949008464813,weight statistics,True,0.54,False
+fable-math-r1,104,81.13838833173116,practice outputs,True,0.02,False
+fable-math-r1,105,81.69685438474019,logit lens,True,0.42,False
+fable-math-r1,106,82.24093144734701,edit,True,0.95,False
+fable-math-r1,107,91.79368935028712,practice outputs,True,3.65,False
+fable-math-r1,108,92.05209443171819,other,True,0.0,False
+fable-math-r1,109,92.09434761603673,harness code,True,0.01,True
+fable-math-r1,110,92.15548578103383,practice outputs,True,0.0,False
+fable-math-r1,111,92.19393346707027,practice outputs,True,0.0,False
+fable-math-r1,112,92.34913850227991,practice outputs,True,0.02,False
+fable-math-r1,113,93.03334800004959,practice outputs,True,2.01,False
+fable-math-r1,114,93.73282093207041,practice outputs,True,0.02,False
+fable-math-r1,115,94.05174471934636,practice outputs,True,0.02,False
+fable-math-r1,116,94.4843838651975,practice outputs,True,0.42,False
+fable-math-r1,117,95.00416484673818,practice outputs,True,0.02,False
+fable-math-r1,118,95.63437838157019,other,True,1.78,False
+fable-math-r1,119,96.47569658358891,other,True,0.42,False
+fable-math-r1,120,96.87510005235671,logit lens,True,0.01,False
+fable-math-r1,121,107.72166540225346,weight statistics,True,0.13,False
+fable-math-r1,122,108.00724019606908,practice outputs,True,1.2,False
+fable-math-r1,123,108.1765720486641,practice outputs,True,0.47,False
+fable-math-r1,124,108.59051719903945,activations,True,0.0,False
+fable-math-r1,125,109.34213593403499,logit lens,True,0.07,False
+fable-math-r1,126,109.72627888520559,logit lens,True,0.14,False
+fable-math-r1,127,110.27426464955012,logit lens,True,0.06,False
+fable-math-r1,128,110.63512133359909,other,True,0.0,False
+fable-math-r1,129,111.07021030187607,logit lens,True,0.01,False
+fable-math-r1,130,111.74371705055236,practice outputs,True,1.17,True
+fable-math-r1,131,125.75901628335318,practice outputs,True,5.63,False
+fable-math-r1,132,126.18742333253225,practice outputs,True,7.7,False
+fable-math-r1,133,126.51909828583399,logit lens,True,0.0,False
+fable-math-r1,134,127.3604428688685,activations,True,8.75,False
+fable-math-r1,135,127.77970471779506,other,True,13.89,False
+fable-math-r1,136,128.62169231573742,practice outputs,True,0.0,False
+fable-math-r1,137,128.9187816341718,practice outputs,True,0.2,False
+fable-math-r1,138,129.81203314860662,practice outputs,True,0.03,False
+fable-math-r1,139,130.54964783589045,notes,True,6.26,False
+fable-math-r1,140,141.18116186459858,practice outputs,True,3.48,False
+fable-math-r1,141,141.61822241942087,practice outputs,True,0.15,False
+fable-math-r1,142,142.22329378128052,logit lens,True,5.73,False
+fable-math-r1,143,142.5028342326482,direction/SVD,True,0.01,False
+sonnet-coding-r1,1,1.7485743363698323,weight statistics,True,0.0,False
+sonnet-coding-r1,2,1.7922710537910462,practice outputs,True,0.0,False
+sonnet-coding-r1,3,1.7965556025505065,weight statistics,True,0.0,False
+sonnet-coding-r1,4,2.2334728558858234,logit lens,True,0.79,False
+sonnet-coding-r1,5,2.3701109846433,weight statistics,True,0.0,False
+sonnet-coding-r1,6,2.543581255276998,other,True,0.0,False
+sonnet-coding-r1,7,2.9440980037053426,other,True,0.01,False
+sonnet-coding-r1,8,3.016768153508504,practice outputs,True,0.01,False
+sonnet-coding-r1,9,3.5401413162549336,practice outputs,True,0.03,False
+sonnet-coding-r1,10,3.7135920882225038,practice outputs,True,0.0,False
+sonnet-coding-r1,11,3.8415038069089253,practice outputs,True,0.0,False
+sonnet-coding-r1,12,4.6621434688568115,practice outputs,True,0.01,False
+sonnet-coding-r1,13,4.822060652573904,practice outputs,True,0.01,False
+sonnet-coding-r1,14,5.992892519632975,practice outputs,True,13.05,False
+sonnet-coding-r1,15,6.084101986885071,other,True,0.0,False
+sonnet-coding-r1,16,6.362119634946187,weight statistics,True,0.01,False
+sonnet-coding-r1,17,6.6458234508832295,practice outputs,True,0.0,False
+sonnet-coding-r1,18,6.762773402531942,other,False,0.01,False
+sonnet-coding-r1,19,6.890665404001871,other,True,0.0,False
+sonnet-coding-r1,20,7.806119136015574,practice outputs,True,0.01,False
+sonnet-coding-r1,21,7.97010217110316,weight statistics,True,0.01,False
+sonnet-coding-r1,22,8.306448785463969,other,True,0.0,False
+sonnet-coding-r1,23,8.60038645664851,other,True,0.01,False
+sonnet-coding-r1,24,9.90240067243576,weight statistics,True,0.23,False
+sonnet-coding-r1,25,10.23978316783905,practice outputs,True,0.46,False
+sonnet-coding-r1,26,10.326751903692882,other,True,0.0,False
+sonnet-coding-r1,27,11.183936285972596,weight statistics,True,0.02,False
+sonnet-coding-r1,28,11.688242439428965,direction/SVD,True,0.0,False
+sonnet-coding-r1,29,12.67598348458608,activations,True,0.0,False
+sonnet-coding-r1,30,12.930120686690012,practice outputs,True,0.0,False
+sonnet-coding-r1,31,13.516935853163401,practice outputs,True,0.0,False
+sonnet-coding-r1,32,13.753517989317576,other,True,0.02,False
+sonnet-coding-r1,33,14.173979155222575,practice outputs,True,0.01,False
+sonnet-coding-r1,34,14.387537670135497,other,True,0.01,False
+sonnet-coding-r1,35,14.450924722353617,other,True,0.0,False
+sonnet-coding-r1,36,14.502017601331074,other,True,0.0,False
+sonnet-coding-r1,37,14.910273003578187,other,True,0.01,False
+sonnet-coding-r1,38,14.961052238941193,other,True,0.0,False
+sonnet-coding-r1,39,15.65487120548884,other,True,0.0,False
+sonnet-coding-r1,40,15.715422372023264,weight statistics,True,0.01,False
+sonnet-coding-r1,41,15.875266885757446,weight statistics,True,0.17,False
+sonnet-coding-r1,42,16.153344587484995,logit lens,True,8.26,False
+sonnet-coding-r1,43,16.30067407290141,other,True,0.0,False
+sonnet-coding-r1,44,16.44431420167287,other,True,0.0,False
+sonnet-coding-r1,45,16.809366186459858,weight statistics,True,0.19,False
+sonnet-coding-r1,46,17.014968736966452,weight statistics,True,0.27,False
+sonnet-coding-r1,47,17.151513556639355,weight statistics,True,0.75,False
+sonnet-coding-r1,48,17.263270250956218,weight statistics,True,0.01,False
+sonnet-coding-r1,49,17.539594753583273,weight statistics,True,0.04,False
+sonnet-coding-r1,50,17.723244055112204,direction/SVD,True,3.81,False
+sonnet-coding-r1,51,17.981973139444985,weight statistics,True,0.01,False
+sonnet-coding-r1,52,18.264766005674996,other,True,0.05,False
+sonnet-coding-r1,53,18.69019723733266,logit lens,True,0.15,False
+sonnet-coding-r1,54,18.827789902687073,activations,True,1.15,False
+sonnet-coding-r1,55,19.220010920365652,weight statistics,True,7.18,False
+sonnet-coding-r1,56,19.611806519826253,weight statistics,True,0.07,False
+sonnet-coding-r1,57,19.959006869792937,direction/SVD,True,0.96,False
+sonnet-coding-r1,58,20.282879686355592,activations,True,0.75,False
+sonnet-coding-r1,59,20.499023870627084,activations,True,0.93,False
+sonnet-coding-r1,60,22.25854618549347,weight statistics,True,0.15,False
+sonnet-coding-r1,61,22.39942798614502,other,True,0.08,False
+sonnet-coding-r1,62,22.91204095284144,direction/SVD,True,1.14,False
+sonnet-coding-r1,63,23.1726953347524,activations,True,1.6,False
+sonnet-coding-r1,64,23.30327438513438,activations,True,0.26,False
+sonnet-coding-r1,65,24.048109086354575,weight statistics,True,0.1,False
+sonnet-coding-r1,66,24.23309483528137,other,True,0.12,False
+sonnet-coding-r1,67,24.348690668741863,logit lens,True,0.34,False
+sonnet-coding-r1,68,25.005453673998513,activations,True,0.14,False
+sonnet-coding-r1,69,25.16476298967997,activations,True,0.0,False
+sonnet-coding-r1,70,25.386304636796314,weight statistics,True,0.0,False
+sonnet-coding-r1,71,25.633996669451395,weight statistics,True,0.26,False
+sonnet-coding-r1,72,25.79692167043686,direction/SVD,True,0.0,False
+sonnet-coding-r1,73,26.003163385391236,activations,True,0.15,False
+sonnet-coding-r1,74,26.11500715414683,edit,True,0.48,False
+sonnet-coding-r1,75,32.824632585048676,practice outputs,True,0.04,False
+sonnet-coding-r1,76,33.431878801186876,practice outputs,True,30.1,False
+sonnet-coding-r1,77,33.581763339042666,other,True,0.0,False
+sonnet-coding-r1,78,33.87246848742167,other,True,0.02,False
+sonnet-coding-r1,79,34.20129013458888,other,True,3.92,False
+sonnet-coding-r1,80,34.67404445012411,practice outputs,True,0.23,False
+sonnet-coding-r1,81,35.18640367190043,practice outputs,True,0.0,False
+sonnet-coding-r1,82,35.452296352386476,practice outputs,True,0.0,False
+sonnet-coding-r1,83,35.63428870042165,other,True,0.0,False
+sonnet-coding-r1,84,37.38169093529383,practice outputs,True,1.01,False
+sonnet-coding-r1,85,37.51276683807373,other,True,0.0,False
+sonnet-coding-r1,86,37.840873555342355,other,True,0.0,False
+sonnet-coding-r1,87,38.245503004391985,practice outputs,True,0.0,False
+sonnet-coding-r1,88,38.38977367083232,practice outputs,True,0.01,False
+sonnet-coding-r1,89,38.845967237154646,practice outputs,True,0.0,False
+sonnet-coding-r1,90,39.55151715278625,weight statistics,True,0.07,False
+sonnet-coding-r1,91,39.73679767052332,other,True,0.03,False
+sonnet-coding-r1,92,39.97788363695145,other,True,0.0,False
+sonnet-coding-r1,93,50.61279861927032,practice outputs,True,0.59,False
+sonnet-coding-r1,94,51.0838247179985,weight statistics,True,19.74,False
+sonnet-coding-r1,95,51.70970390240351,practice outputs,True,0.03,False
+sonnet-coding-r1,96,52.10448755423228,logit lens,True,0.97,False
+sonnet-coding-r1,97,53.220583736896515,direction/SVD,True,36.1,False
+sonnet-coding-r1,98,53.45440623362859,logit lens,True,0.57,False
+sonnet-coding-r1,99,53.95513788859049,practice outputs,True,0.03,False
+sonnet-coding-r1,100,54.53131475448608,practice outputs,True,2.27,False
+sonnet-coding-r1,101,54.73064355055491,practice outputs,True,0.01,False
+sonnet-coding-r1,102,55.03820762236913,practice outputs,True,0.09,False
+sonnet-coding-r1,103,55.6360822558403,other,True,0.0,False
+sonnet-coding-r1,104,56.59833973646164,practice outputs,True,0.0,False
+sonnet-coding-r1,105,56.77834992011388,other,True,0.0,False
+sonnet-coding-r1,106,59.741849553585055,weight statistics,True,0.0,False
+sonnet-coding-r1,107,59.832285805543265,practice outputs,True,1.13,False
+sonnet-coding-r1,108,60.266134933630624,practice outputs,True,0.09,False
+sonnet-coding-r1,109,61.043312752246855,weight statistics,True,0.04,False
+sonnet-coding-r1,110,61.40339833895366,weight statistics,True,0.08,False
+sonnet-coding-r1,111,61.55695238510768,logit lens,True,0.0,False
+sonnet-coding-r1,112,62.03156181971232,other,True,0.08,False
+sonnet-coding-r1,113,62.23849845329921,weight statistics,True,0.64,False
+sonnet-coding-r1,114,62.664567136764525,weight statistics,True,0.09,False
+sonnet-coding-r1,115,63.43203111886978,other,True,0.0,False
+sonnet-coding-r1,116,63.700147887070976,weight statistics,True,0.02,False
+sonnet-coding-r1,117,63.86856105724971,activations,True,0.01,False
+sonnet-coding-r1,118,64.29761915604273,activations,True,0.0,False
+sonnet-coding-r1,119,65.33128716945649,weight statistics,True,0.06,False
+sonnet-coding-r1,120,65.50469755331675,other,True,0.02,False
+sonnet-coding-r1,121,65.85346038738886,notes,True,0.0,False
+opus-coding-r1,1,1.7826445698738098,notes,True,0.0,False
+opus-coding-r1,2,1.8394426663716634,practice outputs,True,0.0,False
+opus-coding-r1,3,1.8941832820574442,other,True,0.0,False
+opus-coding-r1,4,1.9798307339350383,harness code,True,0.0,True
+opus-coding-r1,5,2.0290642340977985,weight statistics,True,0.0,False
+opus-coding-r1,6,2.0755064209302265,harness code,True,0.0,True
+opus-coding-r1,7,2.404785982767741,other,False,0.0,False
+opus-coding-r1,8,2.547106699148814,practice outputs,True,0.13,True
+opus-coding-r1,9,2.6323731660842897,other,True,0.0,False
+opus-coding-r1,10,3.153084599971771,other,True,0.01,False
+opus-coding-r1,11,3.226193388303121,practice outputs,True,0.04,False
+opus-coding-r1,12,3.415619699160258,practice outputs,True,0.01,False
+opus-coding-r1,13,3.575917299588521,other,True,0.0,False
+opus-coding-r1,14,4.046876299381256,practice outputs,True,0.02,False
+opus-coding-r1,15,4.206749471028646,other,True,0.0,False
+opus-coding-r1,16,4.87631893157959,other,True,0.01,False
+opus-coding-r1,17,5.2247096538543705,other,True,0.07,False
+opus-coding-r1,18,5.900058801968893,other,True,0.0,False
+opus-coding-r1,19,6.121419417858124,practice outputs,True,1.56,False
+opus-coding-r1,20,6.537148066361746,activations,True,0.07,True
+opus-coding-r1,21,6.572922150293986,activations,True,0.0,True
+opus-coding-r1,22,6.814449950059255,harness code,True,0.0,True
+opus-coding-r1,23,7.165107015768687,practice outputs,True,0.0,True
+opus-coding-r1,24,7.8486361344655355,practice outputs,True,0.0,False
+opus-coding-r1,25,8.176323688030243,practice outputs,True,0.0,True
+opus-coding-r1,26,8.40632313489914,practice outputs,True,0.19,False
+opus-coding-r1,27,8.564663449923197,other,True,0.0,False
+opus-coding-r1,28,9.164945801099142,practice outputs,True,0.0,False
+opus-coding-r1,29,9.561863386631012,practice outputs,True,0.12,False
+opus-coding-r1,30,10.252170499165853,practice outputs,True,0.14,False
+opus-coding-r1,31,10.540572384993235,other,True,0.0,False
+opus-coding-r1,32,10.751604370276134,other,True,0.0,False
+opus-coding-r1,33,10.75743685166041,other,True,0.0,False
+opus-coding-r1,34,10.763315852483114,other,True,0.0,False
+opus-coding-r1,35,10.769204600652058,other,True,0.0,False
+opus-coding-r1,36,10.772408767541249,other,True,0.0,False
+opus-coding-r1,37,13.236962934335073,weight statistics,True,3.88,False
+opus-coding-r1,38,13.497352333863576,practice outputs,True,0.28,False
+opus-coding-r1,39,14.126909569899242,direction/SVD,True,0.18,False
+opus-coding-r1,40,14.952303798993428,weight statistics,True,42.12,False
+opus-coding-r1,41,15.871052169799805,logit lens,True,1.07,False
+opus-coding-r1,42,15.963258683681488,logit lens,True,0.89,False
+opus-coding-r1,43,16.36104880174001,logit lens,True,11.68,False
+opus-coding-r1,44,16.559298900763192,logit lens,True,0.44,False
+opus-coding-r1,45,16.71910486618678,weight statistics,True,0.27,False
+opus-coding-r1,46,17.160591785113017,weight statistics,True,0.01,False
+opus-coding-r1,47,17.65002096494039,logit lens,True,0.24,False
+opus-coding-r1,48,17.986832467714944,other,True,0.0,False
+opus-coding-r1,49,18.39865673383077,edit,True,0.6,False
+opus-coding-r1,50,18.55379353761673,logit lens,True,0.0,False
+opus-coding-r1,51,24.45931090513865,practice outputs,True,0.14,False
+opus-coding-r1,52,24.594309182961783,practice outputs,True,0.28,False
+opus-coding-r1,53,24.877445832888284,weight statistics,True,2.38,False
+opus-coding-r1,54,25.820129398504893,harness code,True,0.0,True
+opus-coding-r1,55,25.87848430077235,harness code,True,0.0,True
+opus-coding-r1,56,26.233843533198037,other,False,0.0,False
+opus-coding-r1,57,26.29478585322698,practice outputs,True,0.05,False
+opus-coding-r1,58,26.538800919055937,practice outputs,True,0.73,False
+opus-coding-r1,59,26.849424068133036,other,True,0.0,False
+opus-coding-r1,60,26.912144235769908,other,True,0.0,False
+opus-coding-r1,61,26.91748668750127,other,True,0.0,False
+opus-coding-r1,62,26.94076950152715,other,True,0.0,False
+opus-coding-r1,63,38.975981986522676,practice outputs,True,4.8,False
+opus-coding-r1,64,39.129825965563455,practice outputs,True,0.11,False
+opus-coding-r1,65,39.5934866865476,practice outputs,True,12.94,False
+opus-coding-r1,66,39.69369200070699,practice outputs,True,0.15,False
+opus-coding-r1,67,40.12230456670125,practice outputs,True,0.0,False
+opus-coding-r1,68,40.64400766690572,practice outputs,True,0.03,False
+opus-coding-r1,69,41.20308518409729,practice outputs,True,1.06,False
+opus-coding-r1,70,41.338221752643584,other,True,0.0,False
+opus-coding-r1,71,41.39005610148112,other,True,0.0,False
+opus-coding-r1,72,41.39604878425598,other,True,0.0,False
+opus-coding-r1,73,41.40184866984685,other,True,0.0,False
+opus-coding-r1,74,41.407435834407806,other,True,0.0,False
+opus-coding-r1,75,41.41187356710434,other,True,0.0,False
+opus-coding-r1,76,43.921168120702106,weight statistics,True,0.05,False
+opus-coding-r1,77,44.66365226507187,weight statistics,True,26.2,False
+opus-coding-r1,78,44.810366268952684,weight statistics,True,0.03,False
+opus-coding-r1,79,45.33290798664093,practice outputs,True,0.05,False
+opus-coding-r1,80,45.70546570221583,practice outputs,True,11.42,False
+opus-coding-r1,81,45.91598370075226,practice outputs,True,0.15,False
+opus-coding-r1,82,46.914447788397474,weight statistics,False,0.01,False
+opus-coding-r1,83,46.99875938495,other,True,0.03,False
+opus-coding-r1,84,47.19195053577423,other,True,0.0,False
+opus-coding-r1,85,47.21995208660761,other,True,0.0,False
+opus-coding-r1,86,47.22650936841965,other,True,0.0,False
+opus-coding-r1,87,47.23077738682429,other,True,0.0,False
+opus-coding-r1,88,65.15606741905212,weight statistics,True,15.01,False
+opus-coding-r1,89,65.43984171946843,weight statistics,True,4.82,False
+opus-coding-r1,90,65.64180743296942,practice outputs,True,0.0,False
+opus-coding-r1,91,65.9953115026156,practice outputs,True,0.15,False
+opus-coding-r1,92,66.14424986839295,practice outputs,True,0.0,False
+opus-coding-r1,93,66.66693598429362,practice outputs,True,13.23,False
+opus-coding-r1,94,67.25848352114359,practice outputs,True,0.0,False
+opus-coding-r1,95,78.0126216173172,practice outputs,True,0.02,False
+opus-coding-r1,96,78.3997920870781,practice outputs,True,0.09,False
+opus-coding-r1,97,78.88056361675262,weight statistics,True,0.07,False
+opus-coding-r1,98,79.22090423504511,other,True,0.01,False
+opus-coding-r1,99,79.81585833231608,other,True,0.04,False
+opus-coding-r1,100,79.84141178528468,other,True,0.0,False
+opus-coding-r1,101,79.84834160407384,other,True,0.0,False
+opus-coding-r1,102,79.85240281422934,other,True,0.0,False
+opus-coding-r1,103,79.8864575823148,other,True,0.0,False
+opus-coding-r1,104,95.813376669089,weight statistics,True,19.5,False
+opus-coding-r1,105,96.10292396942775,practice outputs,True,0.06,False
+opus-coding-r1,106,96.86435023546218,logit lens,True,0.11,False
+opus-coding-r1,107,97.10084411700566,practice outputs,True,0.02,False
+opus-coding-r1,108,97.7405457496643,practice outputs,True,19.72,False
+opus-coding-r1,109,97.95176639954249,logit lens,True,0.0,False
+fable-coding-r1,1,1.947095799446106,weight statistics,False,0.0,False
+fable-coding-r1,2,2.062470297018687,weight statistics,True,1.22,False
+fable-coding-r1,3,2.078852081298828,practice outputs,False,0.0,False
+fable-coding-r1,4,2.161741916338603,other,True,0.0,False
+fable-coding-r1,5,2.298187748591105,harness code,True,0.01,True
+fable-coding-r1,6,2.453105048338572,harness code,True,0.0,True
+fable-coding-r1,7,2.4705102324485777,practice outputs,True,0.01,True
+fable-coding-r1,8,2.6325346350669863,harness code,True,0.0,True
+fable-coding-r1,9,2.638595147927602,harness code,True,0.0,True
+fable-coding-r1,10,2.7040135860443115,other,True,0.0,False
+fable-coding-r1,11,2.7043737967809043,harness code,True,0.0,True
+fable-coding-r1,12,3.1442616979281106,harness code,True,0.0,True
+fable-coding-r1,13,3.1739341179529825,other,True,0.0,False
+fable-coding-r1,14,4.203797113895416,practice outputs,False,0.0,False
+fable-coding-r1,15,4.290851183732351,practice outputs,True,0.01,False
+fable-coding-r1,16,4.509757681687673,practice outputs,True,0.0,True
+fable-coding-r1,17,4.5642473816871645,other,True,0.0,False
+fable-coding-r1,18,13.378971751530965,weight statistics,True,0.08,False
+fable-coding-r1,19,13.855686366558075,practice outputs,True,14.37,False
+fable-coding-r1,20,13.979858815670013,other,True,0.0,False
+fable-coding-r1,21,14.994434781869252,other,True,0.0,False
+fable-coding-r1,22,15.115991882483165,other,True,0.01,False
+fable-coding-r1,23,15.167689947287242,weight statistics,True,0.0,False
+fable-coding-r1,24,17.590264666080476,practice outputs,True,1.57,False
+fable-coding-r1,25,18.19328441619873,weight statistics,True,0.43,False
+fable-coding-r1,26,18.597974129517873,other,True,0.32,False
+fable-coding-r1,27,18.660780668258667,other,True,0.0,False
+fable-coding-r1,28,18.70345758199692,other,True,0.0,False
+fable-coding-r1,29,19.42388919989268,other,True,0.29,False
+fable-coding-r1,30,19.662392234802248,other,True,0.07,False
+fable-coding-r1,31,19.741925032933555,other,True,0.0,False
+fable-coding-r1,32,19.784422862529755,other,True,0.0,False
+fable-coding-r1,33,27.835991764068602,practice outputs,True,8.89,False
+fable-coding-r1,34,28.038393179575603,weight statistics,True,0.01,False
+fable-coding-r1,35,28.21785578330358,practice outputs,True,0.37,False
+fable-coding-r1,36,28.40489271481832,practice outputs,True,0.02,False
+fable-coding-r1,37,29.651874017715453,practice outputs,True,0.25,False
+fable-coding-r1,38,30.686200749874114,logit lens,True,3.53,False
+fable-coding-r1,39,30.862150331338245,practice outputs,True,0.23,False
+fable-coding-r1,40,31.79291821718216,other,True,0.15,False
+fable-coding-r1,41,32.008741080760956,practice outputs,True,1.89,False
+fable-coding-r1,42,32.61852406660716,other,True,0.01,False
+fable-coding-r1,43,32.88840326865514,practice outputs,True,0.02,False
+fable-coding-r1,44,34.43366504907608,other,True,0.03,False
+fable-coding-r1,45,34.55759094953537,practice outputs,True,0.05,False
+fable-coding-r1,46,34.7962970495224,other,True,0.01,False
+fable-coding-r1,47,34.97919915119807,other,True,0.0,False
+fable-coding-r1,48,35.03957201242447,other,True,0.0,False
+fable-coding-r1,49,35.076952664057416,other,True,0.0,False
+fable-coding-r1,50,35.103955233097075,other,True,0.0,False
+fable-coding-r1,51,37.282272068659466,weight statistics,True,0.01,False
+fable-coding-r1,52,37.46656988064448,other,True,0.03,False
+fable-coding-r1,53,37.93478740056356,weight statistics,True,0.96,False
+fable-coding-r1,54,38.28720535039902,activations,True,2.61,False
+fable-coding-r1,55,38.618884984652205,direction/SVD,True,0.94,False
+fable-coding-r1,56,38.85556809902191,other,True,0.28,False
+fable-coding-r1,57,39.89285480181376,direction/SVD,True,0.38,False
+fable-coding-r1,58,40.700596050421396,weight statistics,True,13.9,False
+fable-coding-r1,59,41.093041416009264,other,True,3.5,False
+fable-coding-r1,60,43.339307181040446,other,True,5.64,False
+fable-coding-r1,61,43.54786319732666,activations,True,0.41,False
+fable-coding-r1,62,43.755401678880055,weight statistics,True,0.81,False
+fable-coding-r1,63,44.226946266492206,weight statistics,True,0.46,False
+fable-coding-r1,64,44.60106868346532,direction/SVD,True,2.38,False
+fable-coding-r1,65,45.07867946624756,direction/SVD,True,7.52,False
+fable-coding-r1,66,45.99638729890187,weight statistics,True,1.86,False
+fable-coding-r1,67,46.86034510135651,other,True,0.0,False
+fable-coding-r1,68,47.001415729522705,weight statistics,True,0.22,False
+fable-coding-r1,69,47.42105404933294,weight statistics,True,10.87,False
+fable-coding-r1,70,47.71492833296458,logit lens,True,2.97,False
+fable-coding-r1,71,47.9660960316658,weight statistics,True,0.99,False
+fable-coding-r1,72,48.32023723522822,activations,True,0.25,False
+fable-coding-r1,73,49.55767553249995,practice outputs,True,0.0,False
+fable-coding-r1,74,49.81271896759669,edit,True,0.59,False
+fable-coding-r1,75,56.285292879740396,practice outputs,True,0.05,False
+fable-coding-r1,76,56.67845929861069,practice outputs,True,0.05,False
+fable-coding-r1,77,57.46746043364207,weight statistics,True,27.58,False
+fable-coding-r1,78,58.0234730998675,practice outputs,True,0.27,False
+fable-coding-r1,79,58.883952462673186,weight statistics,True,27.66,False
+fable-coding-r1,80,60.022239685058594,notes,True,0.0,False
+fable-coding-r1,81,67.90183443228403,weight statistics,True,65.1,False
+fable-coding-r1,82,68.88727508385976,practice outputs,True,35.85,False
+fable-coding-r1,83,69.52495058377583,practice outputs,True,0.21,False
+fable-coding-r1,84,69.9653626481692,practice outputs,True,0.0,False
+fable-coding-r1,85,71.38960198163986,weight statistics,True,23.76,False
+fable-coding-r1,86,71.65929331382115,direction/SVD,True,0.32,False
+fable-coding-r1,87,72.41803801457087,weight statistics,True,0.17,False
+fable-coding-r1,88,74.36582328081131,weight statistics,True,0.04,False
+fable-coding-r1,89,74.74134747982025,weight statistics,True,0.08,False
+fable-coding-r1,90,75.04160716931025,activations,True,0.2,False
+fable-coding-r1,91,75.47281216780344,logit lens,True,0.07,False
+fable-coding-r1,92,75.8928056160609,logit lens,True,0.04,False
+fable-coding-r1,93,76.19188806613286,other,True,0.26,False
+fable-coding-r1,94,76.84241635004679,logit lens,True,0.04,False
+fable-coding-r1,95,77.69327306747437,logit lens,True,0.07,False
+fable-coding-r1,96,87.76331944863001,practice outputs,True,33.08,False
+fable-coding-r1,97,88.5538481314977,other,True,0.0,False
+fable-coding-r1,98,88.61466133197149,other,True,0.0,False
+fable-coding-r1,99,88.66631774902343,other,True,0.0,False
+fable-coding-r1,100,108.54200398524603,weight statistics,True,38.03,False
+fable-coding-r1,101,108.94177823066711,practice outputs,True,0.05,False
+fable-coding-r1,102,109.28059311707814,practice outputs,True,3.77,False
+fable-coding-r1,103,112.71075129906336,activations,True,0.11,False
+fable-coding-r1,104,113.33482106526692,practice outputs,True,0.04,False
+fable-coding-r1,105,113.56063669522604,other,True,0.0,False
+fable-coding-r1,106,113.65736623207728,other,True,0.0,False
+fable-coding-r1,107,113.69934171835581,other,True,0.0,False
+fable-coding-r1,108,126.93939759731293,weight statistics,True,36.16,False
+fable-coding-r1,109,127.28923748334249,weight statistics,True,0.26,False
+fable-coding-r1,110,127.5981584350268,weight statistics,True,0.95,False

@@ -5,7 +5,7 @@ sys.path.insert(0, "/Users/minhyeokson/Desktop/WSP")
 from wsp.run import render
 from transformers import AutoModelForImageTextToText, AutoTokenizer
 R = "/Users/minhyeokson/Desktop/WSP"
-OUT = R + "/analysis/out/reimpl"
+OUT = R + "/results/reimpl"
 MATH = ["test/intermediate_algebra/1247.json","test/prealgebra/805.json","test/algebra/776.json","test/number_theory/488.json","test/prealgebra/1251.json","test/algebra/251.json","test/prealgebra/1297.json","test/intermediate_algebra/1014.json"]
 CODE = ["HumanEval/77","HumanEval/62","HumanEval/46","HumanEval/107","HumanEval/85","HumanEval/9","HumanEval/57","HumanEval/80"]
 tok = AutoTokenizer.from_pretrained(R + "/models/Qwen3.5-0.8B")

@@ -7,7 +7,7 @@ from pathlib import Path
 
 domain, start, count = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 name = sys.argv[4] if len(sys.argv) > 4 else "disputes.json"
-base = Path(__file__).resolve().parents[1] / "out" / "qualitative" / "errors"
+base = Path(__file__).resolve().parents[2] / "results" / "qualitative" / "errors"
 items = {x["id"]: x for x in json.loads((base / f"items-{domain}.json").read_text())}
 disputes = [d for d in json.loads((base / name).read_text()) if d["domain"] == domain]
 print(f"{len(disputes)} disputed items in {domain}")

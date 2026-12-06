@@ -24,6 +24,6 @@ for s in sessions:
         elif 'self_attn.o_proj' in t: kind='head';u=sorted(set((torch.nonzero(nz.any(0)).flatten()//256).tolist()))
         else: kind='other';u=[]
         rows.append(dict(session=s,tensor=t,changed=int(nz.sum()),relative_norm=(d.norm()/o.norm()).item(),effective_rank_99=k,top_sv_share=top,unit_kind=kind,n_units=len(u),units=' '.join(map(str,u[:40]))))
-with open(root+'analysis/out/reimpl/reimpl_T12.csv','w',newline='') as f:
+with open(root+'results/reimpl/reimpl_T12.csv','w',newline='') as f:
     w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 for r in rows: print(r['session'],r['tensor'].replace('model.language_model.layers.','L'),r['changed'],round(r['relative_norm'],4),r['effective_rank_99'],r['n_units'],round(r['top_sv_share'],3))

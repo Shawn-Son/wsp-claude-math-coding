@@ -1,4 +1,4 @@
-"""Compare the independent re-implementation (analysis/out/reimpl/) with the main tables."""
+"""Compare the independent re-implementation (results/reimpl/) with the main tables."""
 import numpy as np
 import pandas as pd
 
@@ -44,7 +44,7 @@ def compare():
 
 
 def ours_c3(problems):
-    """The re-implementation's C3 measures, computed from the main C3 cache (analysis/out/data/mechanism/) on the same texts."""
+    """The re-implementation's C3 measures, computed from the main C3 cache (results/data/mechanism/) on the same texts."""
     import pickle
     from . import mechanism as M
     flags = {(t["domain"], t["id"]): t["flags"] for d in ("math", "coding") for t in M.baseline_texts(d, 40, 4096)
@@ -85,7 +85,7 @@ def compare_c3():
     g = m.groupby(["session", "measure"]).agg(texts=("value", "size"), ours=("value", "mean"), reimpl=("value_re", "mean"),
                                              max_abs_diff=("abs_diff", "max"), max_rel_diff=("rel_diff", "max")).reset_index()
     return tables.write(g, "V2_reimplementation_C3",
-                        "C3 teacher forcing re-implemented independently (Sonnet 5.5, analysis/out/reimpl/reimpl_C3.py: full-sequence "
+                        "C3 teacher forcing re-implemented independently (Sonnet 5.5, results/reimpl/reimpl_C3.py: full-sequence "
                         "forward pass with transformers, no hooks, no chunking) on 8 math and 8 coding head texts, compared per text "
                         "with the main cache. The output head is applied in 256-token chunks only to bound memory on a 16 GB laptop (changed by Opus after the first full-matrix run swapped). "
                         "Every measure agrees to within 0.2% relative (largest absolute difference 6e-5): bf16 rounding. kl_all = mean KL(orig||edited) over generated positions; p_wait = probability of "

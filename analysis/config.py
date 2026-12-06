@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = Path(os.environ.get("WSP_ANALYSIS_OUT", ROOT / "analysis" / "out"))
+OUT = Path(os.environ.get("WSP_ANALYSIS_OUT", ROOT / "results"))
 RUNS = ROOT / "runs"
 SESSIONS_FILE = Path(os.environ.get("WSP_SESSIONS", ROOT / "analysis" / "sessions.json"))
 

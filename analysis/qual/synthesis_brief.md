@@ -9,16 +9,16 @@ Other analysts are doing the same work independently; the syntheses will be comp
 
 ## What you may read
 
-Only these files: `analysis/out/qualitative/adjudicated/*.json` and `analysis/out/qualitative/sessions/*.md` (the
+Only these files: `results/qualitative/adjudicated/*.json` and `results/qualitative/sessions/*.md` (the
 six files directly in those folders, not the superseded copies under `round1/`),
 plus `prompts/editor.md` (the brief all editors got) and `analysis/qual/reader_schema.json`. Do not open anything
-else: no benchmark results, no `analysis/out/tables`, no `docs/`, no session records, no other synthesis. Use only
+else: no benchmark results, no `results/tables`, no `docs/`, no session records, no other synthesis. Use only
 items whose `status` is confirmed, resolved, adopted or added; treat `uncertain` as uncertain and ignore
 `rejected`. Where an item carries `round2` with `decision: revised`, the item as it stands is the current reading.
 
 ## What to write
 
-`analysis/out/qualitative/synthesis/<YOU>.json` (YOU is given in your task), with:
+`results/qualitative/synthesis/<YOU>.json` (YOU is given in your task), with:
 
 ```json
 {
@@ -49,6 +49,6 @@ items whose `status` is confirmed, resolved, adopted or added; treat `uncertain`
 }
 ```
 
-Give at least 10 comparisons. Then write `analysis/out/qualitative/synthesis/<YOU>.md`: 800-1,500 words in
+Give at least 10 comparisons. Then write `results/qualitative/synthesis/<YOU>.md`: 800-1,500 words in
 English for a report section "How the editors worked", built on the comparisons, citing sessions and item ids.
 Reply with the editor_styles paragraph and your three most confident comparisons.

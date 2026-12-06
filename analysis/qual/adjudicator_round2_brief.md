@@ -1,13 +1,13 @@
 # Brief for session adjudicators, round 2 (third reader)
 
 Round 1: two readers (R1, R2) independently reconstructed one weight-editing session, and an adjudicator
-produced the single adjudicated reading `analysis/out/qualitative/adjudicated/<SESSION>.json` (with the session
-document `analysis/out/qualitative/sessions/<SESSION>.md`). A copy of the round-1 result is kept in
+produced the single adjudicated reading `results/qualitative/adjudicated/<SESSION>.json` (with the session
+document `results/qualitative/sessions/<SESSION>.md`). A copy of the round-1 result is kept in
 `adjudicated/round1/` and `sessions/round1/`; do not modify those copies.
 
 Round 2: a third reader (R3) read the same session independently, under the same rules
-(`analysis/out/qualitative/readings/<SESSION>.R3.json`). Its items were paired by machine with the round-1
-adjudicated items: `analysis/out/qualitative/merged/<SESSION>.R3.json`, where `ADJ` is the round-1 adjudicated
+(`results/qualitative/readings/<SESSION>.R3.json`). Its items were paired by machine with the round-1
+adjudicated items: `results/qualitative/merged/<SESSION>.R3.json`, where `ADJ` is the round-1 adjudicated
 reading:
 
 - `fields.<item list>.matched`: pairs found in both (`verdicts_differ` marks pairs whose decision/outcome/type/kind differ).
@@ -21,7 +21,7 @@ point where R3 differs or adds something. First read `analysis/qual/adjudicator_
 `analysis/qual/reader_brief.md` and `analysis/qual/reader_schema.json`: what you may and may not read, the
 citation format and the status values are the same. You may also read this session's R1, R2 and R3 readings and
 both merged files. As in round 1: no benchmark results (`runs/eval/`, `runs/baseline-a40/`,
-`analysis/out/tables`, `docs/`) and no other session's files.
+`results/tables`, `docs/`) and no other session's files.
 
 ## Rules
 
@@ -49,7 +49,7 @@ both merged files. As in round 1: no benchmark results (`runs/eval/`, `runs/base
 Check the JSON, and fix until it prints "all citations verified":
 
 ```bash
-.venv/bin/python -m analysis.citecheck analysis/out/qualitative/adjudicated/<SESSION>.json <SESSION>
+.venv/bin/python -m analysis.citecheck results/qualitative/adjudicated/<SESSION>.json <SESSION>
 ```
 
 Then reply with: how many matched pairs differed (kept / revised), how many R3-only items (folded / adopted /

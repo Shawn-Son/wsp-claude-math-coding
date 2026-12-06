@@ -1,7 +1,7 @@
 # Analysis plan (fixed before the first scored editing session)
 
 This file is committed and pushed before any scored session starts; the commit time is the registration.
-Protocol: `docs/superpowers/specs/2026-12-01-wsp-editing-protocol-design.md`.
+Protocol: `docs/design/2026-12-01-editing-protocol.md`.
 
 ## Design
 
@@ -63,7 +63,7 @@ whether the final edit was validated on unused practice problems.
 ## Addition of 2026-12-03: a second evaluation run
 
 Added after the six repeat-1 editing sessions and before any edited checkpoint was evaluated. Nothing above
-is changed. Design: `docs/superpowers/specs/2026-12-03-wsp-evaluation-design.md`.
+is changed. Design: `docs/design/2026-12-03-evaluation.md`.
 
 Every repeat-1 checkpoint is evaluated twice and the baseline once more. Run 1 is the evaluation described
 above (seed 0, the existing baseline). Run 2 uses seed 1000 for the checkpoints and for a new baseline,
@@ -89,7 +89,7 @@ This repeats the measurement, not the editing. It does not estimate how much an 
 between sessions; only editing repeat 2 does, and it runs after these evaluations if time remains.
 
 The audit verdict and the handling of the early-closing edits were fixed on the same day, before the
-evaluations: `docs/editing-sessions-2026-12-03.md`.
+evaluations: `docs/editing-sessions.md`.
 
 ## Optional, only if GPU time remains
 
@@ -98,7 +98,7 @@ HumanEval+ for the six math checkpoints (cross-domain effect).
 ## Addition of 2026-12-05: exploratory analyses
 
 Added after all fourteen evaluations had been seen. Nothing above is changed; everything in this section is
-exploratory and is labelled so in the report. Design: `docs/superpowers/specs/2026-12-05-wsp-analysis-design.md`.
+exploratory and is labelled so in the report. Design: `docs/design/2026-12-05-analysis.md`.
 
 - Answer states: "finished" is `finish_reason == "stop"`. A cut answer is split into cut while thinking (no
   `</think>`) and cut while answering (`</think>` reached, the answer then hit the token limit). The grader

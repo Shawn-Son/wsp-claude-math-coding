@@ -3,10 +3,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
+
 from analysis import config
+
+# The raw runs and session records are not distributed with the repository.
+needs_runs = pytest.mark.skipif(not (config.RUNS / "editing").exists(), reason="runs/ absent (not distributed)")
 
 
 class ConfigTests(unittest.TestCase):
+    @needs_runs
     def test_sessions_complete(self):
         self.assertEqual(len(config.SESSIONS), 6)
         for s in config.SESSIONS:
@@ -24,6 +30,7 @@ class ConfigTests(unittest.TestCase):
             self.assertIsNone(s.eval["s0"])
             self.assertIsNone(s.eval["s1000"])
 
+    @needs_runs
     def test_base_model_present(self):
         self.assertTrue((config.base_model_dir() / "config.json").exists())
 

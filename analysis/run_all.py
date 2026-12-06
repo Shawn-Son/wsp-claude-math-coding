@@ -6,7 +6,7 @@
 
 Adding a repeat-2 session = one line in analysis/sessions.json, then rerun. Steps that need new qualitative input
 (readings, adjudication, claim mapping) use what exists and skip what does not. The blind error sample
-(analysis/out/qualitative/errors/items-*.json) is fixed once labelled and is not redrawn here.
+(results/qualitative/errors/items-*.json) is fixed once labelled and is not redrawn here.
 """
 import argparse
 import time
