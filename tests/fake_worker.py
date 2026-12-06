@@ -71,7 +71,7 @@ def teacher_forced(pass_dir, models, texts=None, chats=None, ret=None):
             "hidden_layers": (ret or {}).get("hidden_states", []), "mlp_layers": [], "attn_layers": []}
 
 
-handlers = {"ready": lambda: {"gpu": "fake"}, "sync": sync, "generate": generate, "record": record,
+handlers = {"ready": lambda: {"gpu": "fake", "weights_sha256": "fake-base"}, "sync": sync, "generate": generate, "record": record,
             "teacher_forced": teacher_forced,
             "export": lambda output: {"changes": [{"tensor": name} for name in names()], "checksum": "delta",
                                       "output": output}}

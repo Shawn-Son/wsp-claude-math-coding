@@ -8,6 +8,7 @@ Edits are full tensors saved under WORK/edits; the worker applies that folder be
 import argparse
 import ast
 import contextlib
+import hashlib
 import importlib.abc
 import io
 import json
@@ -42,6 +43,20 @@ def block_imports(names=BLOCKED):
     sys.meta_path.insert(0, _Blocker(names))
 
 
+def weights_sha256(snapshot):
+    """sha256 of the model's weight file (of the per-file digests when there are several)."""
+    digests = []
+    for file in sorted(Path(snapshot).glob("*.safetensors")):
+        state = hashlib.sha256()
+        with file.open("rb") as handle:
+            for block in iter(lambda: handle.read(1 << 24), b""):
+                state.update(block)
+        digests.append(state.hexdigest())
+    if not digests:
+        raise ValueError(f"No weight files in {snapshot}")
+    return digests[0] if len(digests) == 1 else hashlib.sha256("".join(digests).encode()).hexdigest()
+
+
 def tensor_index(snapshot):
     """Map every tensor name in the snapshot to the file that holds it."""
     from safetensors import safe_open
@@ -54,7 +69,7 @@ def tensor_index(snapshot):
     return index
 
 
-def make_namespace(snapshot, pool_file, work):
+def make_namespace(snapshot, pool_file, work, unedited=None, round1=None):
     import numpy
     import torch
     from safetensors import safe_open
@@ -106,6 +121,20 @@ def make_namespace(snapshot, pool_file, work):
                  "NAMES": sorted(name for name in index if editable(name)), "ALL_NAMES": sorted(index),
                  "load": load, "load_original": load_original, "save_edit": save_edit, "drop_edit": drop_edit,
                  "edited": edited, "PRACTICE": json.loads(Path(pool_file).read_text()), "WORK": work}
+    if unedited is not None:
+        # Continued session: the snapshot is an edited checkpoint; this reads the model before any edit.
+        first = tensor_index(unedited)
+
+        def load_unedited(name):
+            """Tensor of the unedited model (before the earlier session's edit), as float32."""
+            if name not in first:
+                raise KeyError(f"Unknown tensor: {name}")
+            with safe_open(first[name], framework="pt", device="cpu") as shard:
+                return shard.get_tensor(name).float()
+
+        namespace["load_unedited"] = load_unedited
+    if round1 is not None:
+        namespace["ROUND1"] = Path(round1)
     tokenizer = snapshot / "tokenizer.json"
     if tokenizer.exists():
         from tokenizers import Tokenizer
@@ -159,11 +188,14 @@ def main():
     parser.add_argument("snapshot", type=Path)
     parser.add_argument("pool", type=Path)
     parser.add_argument("work", type=Path)
+    parser.add_argument("--unedited", type=Path, help="Unedited model files (continued sessions)")
+    parser.add_argument("--round1", type=Path, help="The earlier session's work folder, read-only")
     args = parser.parse_args()
     out = protocol_stdout()
-    namespace = make_namespace(args.snapshot, args.pool, args.work)
+    namespace = make_namespace(args.snapshot, args.pool, args.work, args.unedited, args.round1)
     block_imports()
-    serve({"ready": lambda: {"names": len(namespace["NAMES"])},
+    digest = weights_sha256(args.snapshot)
+    serve({"ready": lambda: {"names": len(namespace["NAMES"]), "weights_sha256": digest},
            "run": lambda code: run_cell(namespace, code),
            "edited": lambda: namespace["edited"]()}, sys.stdin, out)
 

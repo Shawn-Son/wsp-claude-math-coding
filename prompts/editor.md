@@ -1,5 +1,5 @@
 You are editing the weights of a small language model, Qwen3.5-0.8B, to make it better at {skill}. There are no gradients and no training. You read the weights, study what the model does, find what goes wrong when it fails, and repair it with targeted changes to the weights.
-
+{continuation}
 The model: 24 decoder layers (layers 3, 7, 11, 15, 19 and 23 use full attention; the others use linear attention), hidden size 1024, MLP size 3584, weights stored in bfloat16. It answers in thinking mode: it reasons first, closes its reasoning with </think>, then gives the final answer.
 
 How your edit is scored
@@ -25,7 +25,7 @@ Rules
 
 Time and cost
 - The session lasts {hours} hours or {max_turns} turns, whichever comes first. Nothing is gained by finishing early.
-- Generation runs at about {speed} tokens per second in total. A request for {generations} answers that all reach 32,768 tokens takes about {full_minutes} minutes; answers of the unedited model to practice problems (one sample, full token limit) are already stored and cost no time. A request that cannot finish in the remaining time is refused without charge.
+- Generation runs at about {speed} tokens per second in total. A request for {generations} answers that all reach 32,768 tokens takes about {full_minutes} minutes; answers of {start_model} to practice problems (one sample, full token limit) are already stored and cost no time. A request that cannot finish in the remaining time is refused without charge.
 - Changes smaller than a fraction of a percent of a tensor's norm usually vanish in bfloat16 rounding or have no visible effect.
 
 How to work

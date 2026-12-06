@@ -20,6 +20,20 @@ MAX_OUTPUT_BYTES = 8 << 30    # activation files per teacher-forced request
 CHUNK = 2048                  # positions unembedded at a time
 
 
+def weights_sha256(snapshot):
+    """sha256 of the model's weight file (of the per-file digests when there are several)."""
+    digests = []
+    for file in sorted(Path(snapshot).glob("*.safetensors")):
+        state = hashlib.sha256()
+        with file.open("rb") as handle:
+            for block in iter(lambda: handle.read(1 << 24), b""):
+                state.update(block)
+        digests.append(state.hexdigest())
+    if not digests:
+        raise ValueError(f"No weight files in {snapshot}")
+    return digests[0] if len(digests) == 1 else hashlib.sha256("".join(digests).encode()).hexdigest()
+
+
 def _load_into_vllm(worker, weights):
     worker.model_runner.get_model().load_weights(weights)
 
@@ -31,7 +45,7 @@ def sample_seed(task_id, sample):
 
 
 class Worker:
-    def __init__(self, session, max_tokens=None):
+    def __init__(self, session, max_tokens=None, base=None):
         os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")  # in-process engine for direct weight sync
         import torch
         from huggingface_hub import snapshot_download
@@ -46,7 +60,14 @@ class Worker:
         self.edits = self.session / "work" / "edits"
         self.edits.mkdir(parents=True, exist_ok=True)
         repo, revision = PROTOCOL["model"]
-        self.snapshot = Path(snapshot_download(repo, revision=revision, local_files_only=True))
+        if base is None:
+            self.snapshot = Path(snapshot_download(repo, revision=revision, local_files_only=True))
+        else:
+            # A continued session: every "original" tensor is read from this edited checkpoint.
+            self.snapshot = Path(base).resolve(strict=True)
+            if not (self.snapshot / "config.json").exists():
+                raise ValueError(f"Not a checkpoint folder: {base}")
+        self.base_sha256 = weights_sha256(self.snapshot)
         self.sampling = dict(PROTOCOL["sampling"])
         self.full_tokens = self.sampling["max_tokens"]
         self.cap = max_tokens  # smoke sessions only
@@ -146,7 +167,7 @@ class Worker:
 
     # ---- ops -------------------------------------------------------------------
     def ready(self):
-        return {"snapshot": str(self.snapshot), "editable": len(self.params),
+        return {"snapshot": str(self.snapshot), "weights_sha256": self.base_sha256, "editable": len(self.params),
                 "gpu": self.torch.cuda.get_device_name(0)}
 
     def generate(self, pass_dir, dataset, items, models, n=1, max_tokens=None, cache_dir=None, activations=None):
@@ -388,9 +409,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("session", type=Path)
     parser.add_argument("--max-tokens", type=int)
+    parser.add_argument("--base", type=Path, help="Edited checkpoint a continued session starts from")
     args = parser.parse_args()
     out = protocol_stdout()
-    worker = Worker(args.session, args.max_tokens)
+    worker = Worker(args.session, args.max_tokens, args.base)
     serve(worker.handlers(), sys.stdin, out)
 
 

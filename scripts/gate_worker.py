@@ -1,8 +1,10 @@
 """Gates K3-K6 on a held Great Lakes GPU job: edit path, forward passes, throughput and accounting.
 
-python scripts/gate_worker.py JOBID [--full]   (run on the Mac)
+python scripts/gate_worker.py JOBID [--full] [--continue-from SESSION]   (run on the Mac)
 Drives a real controller with the real worker and kernel, in a smoke session capped at 512 tokens;
 --full adds one uncapped 48-problem generation to measure throughput and the stored-answer path.
+--continue-from runs the same gates on a continued session: the starting checkpoint of that session, the
+round-2 practice pool and its stored answers.
 """
 import argparse
 import json
@@ -26,27 +28,48 @@ DIGEST = (f"import hashlib\nfrom safetensors.torch import load_file\n"
           "h.hexdigest()")
 
 
-def session(job, name, cap, local):
+def session(job, name, cap, local, parent=None):
     remote = f"{ROOT}/gates/{name}"
-    step = f"srun --jobid={job} --overlap -n1 bash ~/wsp-greatlakes/scripts/greatlakes.sh {ROOT}"
+    code = "~/wsp-greatlakes-r2" if parent else "~/wsp-greatlakes"
+    step = f"srun --jobid={job} --overlap -n1 bash {code}/scripts/greatlakes.sh {ROOT}"
     worker = f"{step} worker {remote}" + (f" {cap}" if cap else "")
+    kernel = f"{step} kernel {remote} gsm8k"
+    pool, cache, digest = REPO / "runs/practice-pool/gsm8k.json", f"{ROOT}/pool/gsm8k", None
+    if parent:
+        from wsp.launch_editor import base_sha256
+        base = f"{ROOT}/editing/{parent}/checkpoint"
+        worker += f" --base {base}"
+        kernel += f" --base {base} --pool {ROOT}/practice-pool-r2/gsm8k.json --round1 {ROOT}/editing/{parent}/work"
+        pool, cache, digest = REPO / "runs/practice-pool-r2/gsm8k.json", f"{ROOT}/pool-r2/{parent}/gsm8k", base_sha256(parent)
     start = lambda command, log: lambda: WorkerClient([*SSH, command], log_path=local / log)
     local.mkdir(parents=True)
-    return Controller(local, "math", REPO / "runs/practice-pool/gsm8k.json", start(worker, "worker.log"),
-                      start(f"{step} kernel {remote} gsm8k", "kernel.log"), remote, f"{ROOT}/pool/gsm8k",
-                      hours=7, smoke=cap is not None), remote
+    return Controller(local, "math", pool, start(worker, "worker.log"), start(kernel, "kernel.log"), remote, cache,
+                      hours=7, smoke=cap is not None, base_sha256=digest), remote
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("job")
     parser.add_argument("--full", action="store_true")
+    parser.add_argument("--continue-from", metavar="SESSION")
     args = parser.parse_args()
+    parent, first = args.continue_from, 1024 if args.continue_from else 0
     stamp = time.strftime("%m%d-%H%M%S")
     local = REPO / "runs/gates" / stamp
     report = {}
-    ids = [f"GSM8K/train/{index}" for index in range(900, 916)]
-    controller, remote = session(args.job, f"{stamp}-smoke", 512, local / "smoke")
+    ids = [f"GSM8K/train/{index}" for index in range(first + 900, first + 916)]
+    controller, remote = session(args.job, f"{stamp}-smoke", 512, local / "smoke", parent)
+    try:
+        if parent:  # R4: what a continued session adds to the kernel
+            report["r_continuation"] = controller.run_python(
+                f"import os\nU, S = load_unedited('{NAME}'), load_original('{NAME}')\n"
+                "changed = [n for n in NAMES if not torch.equal(load_unedited(n), load_original(n))]\n"
+                "probe = os.path.join(str(ROUND1), 'gate-write-probe')\n"
+                "try:\n    open(probe, 'w'); writable = True\nexcept OSError:\n    writable = False\n"
+                "len(changed), float((U - S).norm()), sorted(os.listdir(ROUND1))[:8], writable, "
+                "os.path.exists('/model0'), len(PRACTICE), PRACTICE[0]['id']")["output"]
+    except Exception as error:
+        report["r_continuation"] = f"FAILED {error!r}"
     try:
         # K4: both models, no edit yet -> identical answers; activations and files
         base = controller.forward_pass("base", {"type": "generate", "model": "both", "problems": ids,
@@ -92,6 +115,8 @@ def main():
         # K6: refusals are free
         for label, request in {"too_many": {"type": "generate", "problems": [f"GSM8K/train/{i}" for i in range(257)]},
                                "eval_id": {"type": "generate", "problems": ["test/precalculus/807.json"]},
+                               "round1_id": {"type": "generate", "problems": ["GSM8K/train/3"] if parent else
+                                             ["GSM8K/train/1500"]},
                                "tf_too_big": {"type": "teacher_forced", "texts": ["a"] * 1025}}.items():
             try:
                 controller.forward_pass(label, request)
@@ -109,9 +134,9 @@ def main():
         controller.close()
         (local / "report.json").write_text(json.dumps(report, indent=1))
     if args.full:
-        controller, remote = session(args.job, f"{stamp}-full", None, local / "full")
+        controller, remote = session(args.job, f"{stamp}-full", None, local / "full", parent)
         try:
-            pool = [f"GSM8K/train/{index}" for index in range(48)]
+            pool = [f"GSM8K/train/{index}" for index in range(first, first + 48)]
             started = time.time()
             full = controller.forward_pass("full", {"type": "generate", "model": "both", "problems": pool})
             report["k5_full_48"] = full

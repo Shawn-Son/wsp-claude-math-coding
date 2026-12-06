@@ -120,3 +120,37 @@ exploratory and is labelled so in the report.
   and two independent cross-session syntheses.
 - Gain per dollar and per hour; comparison with prior work; behavioural convergence between editors
   (per-problem agreement against run-to-run agreement).
+
+## Addition of 2026-12-06: a second editing round (continued editing)
+
+Added after all round-1 results had been seen, and before any round-2 checkpoint exists. The experiment is
+therefore exploratory as a whole; what is fixed here is how its benchmark results are read.
+
+Design
+- Starting models: the round-1 checkpoints of the Fable sessions (`fable-math-r1`, `fable-coding-r1`).
+  Other starting checkpoints only if time remains.
+- Editor: Fable 5.2, with the round-1 tools, limits, edit rules and generation settings.
+- Differences from round 1: the starting weights; "original" in the tools means the starting model; new
+  practice problems (GSM8K training problems 1,025–2,048; 372 MBPP problems from the test split, after the
+  exclusions in `docs/round2-pool.json`); stored answers of the starting model; one added block in the
+  brief; the earlier session's report and work folder are readable, and the unedited tensors can be loaded.
+- What is scored: the starting model with the tensors saved in the round-2 session. A session that ends
+  without saved tensors is recorded as "no change" and is not evaluated.
+- Evaluation: identical to round 1 (3 samples, the same two runs with base seeds 0 and 1000, the same frozen
+  checkouts), so that the manifests differ from the baseline's only in `checkpoint`.
+
+Analysis
+- Main result, per domain: accuracy of round 2 minus accuracy of round 1 in run 1 (seed 0), paired bootstrap
+  over problems (10,000 resamples), 95% interval. One comparison per domain, so no multiplicity correction;
+  it is not added to the Holm family of round 1.
+- Replication: the same difference in run 2 (seed 1000). "Replicated" means both intervals exclude 0.
+- Secondary: exact McNemar test; round 2 minus baseline; both runs pooled (6 samples).
+- Decomposition: share of finished answers, accuracy among finished answers, and the Shapley split of the
+  change from round 1 to round 2.
+- Coding: the minimum detectable effect is about 5 points, so a null result is expected; coding is reported
+  descriptively.
+- Also reported: practice failure rate of each starting model before the session, practice gain against
+  benchmark gain, per-problem transitions between answer states, loops and marker words next to their
+  round-1 values, the increment and the cumulative change of the weights (overlap with the tensors and
+  output directions of the round-1 edit), time, cost, passes and code runs.
+- Round-2 sessions do not enter any round-1 table or test; they get their own tables.

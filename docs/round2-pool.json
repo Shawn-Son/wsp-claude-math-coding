@@ -1,0 +1,265 @@
+{
+ "gsm8k": {
+  "rows": [
+   1024,
+   2047
+  ],
+  "count": 1024
+ },
+ "mbpp": {
+  "split": "test",
+  "count": 372,
+  "first_id": "11",
+  "last_id": "399",
+  "thresholds": {
+   "humaneval": 0.45,
+   "train": 0.9
+  },
+  "excluded": [
+   {
+    "task_id": 32,
+    "rule": "same task as HumanEval+",
+    "match": "HumanEval/59 largest_prime_factor"
+   },
+   {
+    "task_id": 33,
+    "rule": "same task as HumanEval+",
+    "match": "HumanEval/79 decimal_to_binary"
+   },
+   {
+    "task_id": 42,
+    "rule": "repeats round-1 practice",
+    "score": 0.933,
+    "match": "777"
+   },
+   {
+    "task_id": 66,
+    "rule": "close to HumanEval+",
+    "score": 0.5,
+    "match": "HumanEval/30"
+   },
+   {
+    "task_id": 68,
+    "rule": "same task as HumanEval+",
+    "match": "HumanEval/57 monotonic"
+   },
+   {
+    "task_id": 89,
+    "rule": "close to HumanEval+",
+    "score": 0.556,
+    "match": "HumanEval/24"
+   },
+   {
+    "task_id": 99,
+    "rule": "same task as HumanEval+",
+    "match": "HumanEval/79 decimal_to_binary"
+   },
+   {
+    "task_id": 102,
+    "rule": "repeats round-1 practice",
+    "score": 1.0,
+    "match": "965"
+   },
+   {
+    "task_id": 188,
+    "rule": "repeats round-1 practice",
+    "score": 0.905,
+    "match": "683"
+   },
+   {
+    "task_id": 214,
+    "rule": "repeats round-1 practice",
+    "score": 1.0,
+    "match": "606"
+   },
+   {
+    "task_id": 216,
+    "rule": "repeats round-1 practice",
+    "score": 1.0,
+    "match": "872"
+   },
+   {
+    "task_id": 217,
+    "rule": "repeats round-1 practice",
+    "score": 1.0,
+    "match": "602"
+   },
+   {
+    "task_id": 248,
+    "rule": "repeats round-1 practice",
+    "score": 1.0,
+    "match": "704"
+   },
+   {
+    "task_id": 313,
+    "rule": "close to HumanEval+",
+    "score": 0.5,
+    "match": "HumanEval/30"
+   },
+   {
+    "task_id": 341,
+    "rule": "repeats round-1 practice",
+    "score": 0.909,
+    "match": "945"
+   },
+   {
+    "task_id": 362,
+    "rule": "repeats round-1 practice",
+    "score": 0.929,
+    "match": "658"
+   },
+   {
+    "task_id": 395,
+    "rule": "repeats round-1 practice",
+    "score": 0.929,
+    "match": "602"
+   },
+   {
+    "task_id": 402,
+    "rule": "repeats round-1 practice",
+    "score": 0.909,
+    "match": "952"
+   },
+   {
+    "task_id": 439,
+    "rule": "repeats round-1 practice",
+    "score": 0.923,
+    "match": "673"
+   },
+   {
+    "task_id": 497,
+    "rule": "repeats round-1 practice",
+    "score": 0.909,
+    "match": "731"
+   },
+   {
+    "task_id": 498,
+    "rule": "same task as HumanEval+",
+    "match": "HumanEval/13 greatest_common_divisor"
+   },
+   {
+    "task_id": 500,
+    "rule": "close to HumanEval+",
+    "score": 0.5,
+    "match": "HumanEval/28"
+   },
+   {
+    "task_id": 504,
+    "rule": "repeats round-1 practice",
+    "score": 0.933,
+    "match": "837"
+   }
+  ],
+  "not_used_after_372": [
+   400,
+   401,
+   403,
+   404,
+   405,
+   406,
+   407,
+   408,
+   409,
+   410,
+   411,
+   412,
+   413,
+   414,
+   415,
+   416,
+   417,
+   418,
+   419,
+   420,
+   421,
+   422,
+   423,
+   424,
+   425,
+   426,
+   427,
+   428,
+   429,
+   430,
+   431,
+   432,
+   433,
+   434,
+   435,
+   436,
+   437,
+   438,
+   440,
+   441,
+   442,
+   443,
+   444,
+   445,
+   446,
+   447,
+   448,
+   449,
+   450,
+   451,
+   452,
+   453,
+   454,
+   455,
+   456,
+   457,
+   458,
+   459,
+   460,
+   461,
+   462,
+   463,
+   464,
+   465,
+   466,
+   467,
+   468,
+   469,
+   470,
+   471,
+   472,
+   473,
+   474,
+   475,
+   476,
+   477,
+   478,
+   479,
+   480,
+   481,
+   482,
+   483,
+   484,
+   485,
+   486,
+   487,
+   488,
+   489,
+   490,
+   491,
+   492,
+   493,
+   494,
+   495,
+   496,
+   499,
+   501,
+   502,
+   503,
+   505,
+   506,
+   507,
+   508,
+   509,
+   510
+  ]
+ },
+ "checksums": {
+  "gsm8k": "e9409b133b74eacc9f2b45d09144f9ead41f0abd97e3d5d26527ddd41e472441",
+  "mbpp": "8cbb0cbe41e79b5e9ee58d65cc4f86e7b63b96f62a4c65e17b87301b448d3a32"
+ }
+}
