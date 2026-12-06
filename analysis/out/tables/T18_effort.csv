@@ -1,4 +1,4 @@
-session,editor,domain,repeat,minutes,turns,cost_usd,output_tokens,cache_read_tokens,passes,generate_passes,teacher_forced_passes,code_runs,failed_code_runs,edits_measured_in_passes,final_edit_pass,first_edited_pass_minute,read_harness_code,tensors_changed,weights_changed,brief_sha256
+session,editor,domain,repeat,minutes,turns,cost_usd,output_tokens,cache_read_tokens,passes,generate_passes,teacher_forced_passes,code_runs,failed_code_runs,edits_measured_in_passes,final_edit_pass,first_edited_pass_minute,mentions_code_dir,tensors_changed,weights_changed,brief_sha256
 sonnet-math-r1,sonnet,math,1,225.01996666666668,141,9.575854099999997,392410,36100701,10,9,1,122,2,7,8,44.508376967906955,True,2,4789019,23629f4a5e4d
 opus-math-r1,opus,math,1,207.78468333333333,118,13.074189399999995,266674,22916387,10,6,4,102,2,5,6,29.06605671644211,True,2,786432,23629f4a5e4d
 fable-math-r1,fable,math,1,143.78566666666666,156,40.28713320000003,462237,54893946,10,7,3,143,2,5,10,47.64418221712113,True,12,22497,23629f4a5e4d
