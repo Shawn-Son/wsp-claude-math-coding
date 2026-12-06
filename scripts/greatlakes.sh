@@ -76,7 +76,7 @@ if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
       "$image" unshare -rn "$root/kernel-venv/bin/python" -m wsp.kernel /model /practice.json /work
   fi
   options=(--cleanenv --bind "$root:$root" --bind "$PWD:$PWD:ro" --pwd "$PWD"
-           --env "WSP_IN_CONTAINER=1,SLURM_JOB_ID=$SLURM_JOB_ID")
+           --env "WSP_IN_CONTAINER=1,SLURM_JOB_ID=$SLURM_JOB_ID,WSP_SEED=${WSP_SEED:-}")
   if [[ $action == smoke || $action == bench || $action == pool || $action == check || $action == formal || $action == worker ]]; then
     options+=(--nv)
     if [[ -n ${CUDA_VISIBLE_DEVICES:-} ]]; then
@@ -203,7 +203,9 @@ PY
     if [[ $# -eq 3 ]]; then
       checkpoint=(--checkpoint "$(realpath -e "$3")")
     fi
-    "$python" -m wsp.run "$dataset" "$data" "$run" --formal --batch "$batch" "${checkpoint[@]}"
+    # WSP_SEED (set outside the container) gives a repeated run its own sampling seed.
+    "$python" -m wsp.run "$dataset" "$data" "$run" --formal --batch "$batch" "${checkpoint[@]}" \
+      ${WSP_SEED:+--seed "$WSP_SEED"}
     "$python" -m wsp.grade prepare "$run" "$data" "$run/grades"
     if [[ $dataset == math500 ]]; then
       "$python" -m wsp.grade summarize "$run" "$run/grades"

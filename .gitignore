@@ -1,9 +1,17 @@
 .venv/
 __pycache__/
 .pytest_cache/
-data/
-runs/
-models/
-*.safetensors
 .env*
-datasci507_project_proposal_minhyeokson.pdf
+*.safetensors
+
+# Local inputs, not distributed: prepared datasets, raw runs and session records, model weights
+/data
+/runs
+/models
+/datasci507_project_proposal_*.pdf
+
+# Analysis outputs kept locally only (see results/README.md)
+/results/edits
+/results/qualitative
+/results/data/mechanism
+/results/data/*.log

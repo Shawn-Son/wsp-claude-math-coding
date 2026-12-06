@@ -1,0 +1,588 @@
+[
+ {
+  "session": "opus-coding-r1",
+  "claim": 2,
+  "metric": "unit:answer_start",
+  "expect": "up",
+  "tol": 0.2,
+  "note": "L18/1140 should be more active at the answer start than on average"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 3,
+  "metric": "mech:dp_Here:answer_start",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 3,
+  "metric": "mech:dp_```:answer_start",
+  "expect": "up",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 4,
+  "metric": "starts_with_here_share",
+  "expect": "down"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 5,
+  "metric": "no_code_share",
+  "expect": "down"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 5,
+  "metric": "syntax_error_share",
+  "expect": "down",
+  "tol": 0.005
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 6,
+  "metric": "blocks_2plus_share",
+  "expect": "down"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 7,
+  "metric": "accuracy",
+  "expect": "none",
+  "tol": 0.02,
+  "note": "claim: small gain within noise"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 11,
+  "metric": "finished_share",
+  "expect": "none",
+  "tol": 0.02
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 11,
+  "metric": "median_tokens_finished",
+  "expect": "none",
+  "tol": 150
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 12,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "'Here' in reasoning not measured"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 13,
+  "metric": "test_failure_share",
+  "expect": "unverifiable",
+  "note": "failure composition: see T8 (logic errors dominate in every model)"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 0,
+  "metric": "accuracy",
+  "expect": "up",
+  "tol": 0.01,
+  "note": "claimed +3.7 pp on practice"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 1,
+  "metric": "starts_with_fence_share",
+  "expect": "up"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 2,
+  "metric": "blocks_2plus_share",
+  "expect": "down"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 3,
+  "metric": "no_code_share",
+  "expect": "down"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 4,
+  "metric": "unit_edited:answer_start:L22 neuron 1409",
+  "expect": "up",
+  "tol": 0.2,
+  "note": "neuron 1409 in the edited model (its gate/up rows were rewritten): active at the newline after </think> (median 7.8) and about zero elsewhere"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 4,
+  "metric": "mech:dp_```:answer_start",
+  "expect": "up",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 5,
+  "metric": "unit_edited:answer_fence:L22 neuron 3581",
+  "expect": "up",
+  "tol": 0.2,
+  "note": "neuron 3581 in the edited model: 37/37 closing answer fences above 18 (median 42.8), opening fences and reasoning fences about 0 (max 1.4e-4); the next-token check used before is undefined because the closing fence ends 34 of 37 texts"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 5,
+  "metric": "mech:kl:reasoning_fence",
+  "expect": "none",
+  "tol": 0.05,
+  "note": "reasoning fences should be untouched"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 6,
+  "metric": "mech:kl:all:other",
+  "expect": "none",
+  "tol": 0.05,
+  "note": "math texts through the coding edit"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 7,
+  "metric": "finished_share",
+  "expect": "none",
+  "tol": 0.02
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 7,
+  "metric": "median_tokens_finished",
+  "expect": "none",
+  "tol": 150
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 11,
+  "metric": "mech:dp_Here:answer_start",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 0,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "T12: only L18 down_proj column 1140 changed (1,023 values), relative norm 0.0131"
+ },
+ {
+  "session": "sonnet-coding-r1",
+  "claim": 13,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "T12: only L22 neurons 1409 and 3581 (gate, up, down) changed"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 0,
+  "metric": "accuracy",
+  "expect": "up"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 1,
+  "metric": "finished_share",
+  "expect": "up"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 2,
+  "metric": "acc_finished",
+  "expect": "approx",
+  "target": 0.84,
+  "tol": 0.1,
+  "note": "claimed 84% of finished answers correct"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 3,
+  "metric": "loop_onset_median_chars",
+  "expect": "up",
+  "tol": 2000
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 4,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "unverifiable",
+  "note": "claim is about self-written problems; level breakdown on MATH-500 in T1b"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 5,
+  "metric": "mech:dll:loop",
+  "expect": "down",
+  "tol": 0.05,
+  "note": "edited model less sure of the repeated text inside loops"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 5,
+  "metric": "mech:kl:other_positions",
+  "expect": "none",
+  "tol": 0.05,
+  "note": "'nothing else changes': KL outside loops, newlines, closes and answers"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 6,
+  "metric": "unit:loop",
+  "expect": "up",
+  "tol": 0.05,
+  "note": "head output norm inside loops vs all positions (original model)"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 9,
+  "metric": "loop_share",
+  "expect": "down"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 10,
+  "metric": "mech:dp_</think>:pre_close",
+  "expect": "none",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 11,
+  "metric": "median_tokens_finished",
+  "expect": "up",
+  "tol": 200
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 12,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "T5 run 1: 2 problems correct->unfinished, 0 correct->wrong"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 0,
+  "metric": "accuracy",
+  "expect": "up"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 2,
+  "metric": "wait_per_1k_words",
+  "expect": "down",
+  "tol": 0.5
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 3,
+  "metric": "closed_share",
+  "expect": "approx",
+  "target": 0.992,
+  "tol": 0.03,
+  "note": "claimed 254/256 traces close; closed = </think> present (finished or cut while answering)"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 4,
+  "metric": "finished_no_answer_share",
+  "expect": "approx",
+  "target": 0.0,
+  "tol": 0.01
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 9,
+  "metric": "cut_answer_share",
+  "expect": "approx",
+  "target": 0.055,
+  "tol": 0.02,
+  "note": "claimed 14/256 close then loop in the answer"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 11,
+  "metric": "mech:dp_Wait:next_wait",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 13,
+  "metric": "mech:dp_</think>:pre_close",
+  "expect": "up",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 13,
+  "metric": "mech:dp_</think>:answer",
+  "expect": "none",
+  "tol": 0.005,
+  "note": "no second </think> in the answer (probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 14,
+  "metric": "unit:loop",
+  "expect": "up",
+  "tol": 0.1,
+  "note": "repetition-readout neurons inside loops vs all positions"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 16,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "T12: 22 down_proj columns in layers 9-13 and 16-22"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 0,
+  "metric": "blocks_2plus_share",
+  "expect": "down"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 1,
+  "metric": "mech:dp_```:answer",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 3,
+  "metric": "mech:kl:all",
+  "expect": "none",
+  "tol": 0.01,
+  "note": "own-domain texts"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 3,
+  "metric": "mech:kl:all:other",
+  "expect": "none",
+  "tol": 0.01,
+  "note": "math texts"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 4,
+  "metric": "no_code_share",
+  "expect": "not_up",
+  "tol": 0.01
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 5,
+  "metric": "accuracy",
+  "expect": "up",
+  "tol": 0.01
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 9,
+  "metric": "finished_share",
+  "expect": "none",
+  "tol": 0.02
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 9,
+  "metric": "loop_share",
+  "expect": "none",
+  "tol": 0.02
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 10,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "unverifiable",
+  "note": "about original-model importance"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 0,
+  "metric": "accuracy",
+  "expect": "up"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 1,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "T5 run 1 (majority of 3): 138 problems gained, 3 lost (correct -> unfinished)"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 2,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "partly confirmed",
+  "note": "T12: only L23 down_proj and o_proj (relative 0.026, 0.018); o_proj effective rank 1, down_proj effective rank 2 (top singular value 53% of energy)"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 3,
+  "metric": "mech:dp_Wait:next_wait",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 4,
+  "metric": "wait_per_1k_words",
+  "expect": "down",
+  "tol": 0.5
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 5,
+  "metric": "mech:dp_</think>:pre_close",
+  "expect": "up",
+  "tol": 0.005,
+  "note": "(probability change; the log-probability change is in T11)"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 8,
+  "metric": "finished_no_answer_share",
+  "expect": "approx",
+  "target": 0.0,
+  "tol": 0.01
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 10,
+  "metric": "acc_finished",
+  "expect": "approx",
+  "target": 0.81,
+  "tol": 0.1,
+  "note": "claimed 83%; adjudicated 101/125 = 81%"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 11,
+  "metric": "finished_share",
+  "expect": "approx",
+  "target": 0.49,
+  "tol": 0.05,
+  "note": "claimed about 51% still cut in loops"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 13,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "unverifiable",
+  "note": "line-opener rates not measured on benchmark outputs"
+ },
+ {
+  "session": "sonnet-math-r1",
+  "claim": 14,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "added in round 2. MATH-500 baseline: 7.5% / 6.7% of answers finish (run 1 / run 2) and every finished answer is correct (100% / 100%), T4/T5"
+ },
+ {
+  "session": "opus-math-r1",
+  "claim": 16,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "partly confirmed",
+  "note": "added in round 2. On MATH-500 the edited model's 39 finished-wrong answers are problems the baseline never finished (92%) and almost never solved (2.6%), T9; 'no copy damage' is not measured by any label (T8 has no such category)"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 14,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "added in round 2. Needs a run with the presence penalty changed; none exists"
+ },
+ {
+  "session": "opus-coding-r1",
+  "claim": 15,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "added in round 2. MBPP-format practice outputs only; the benchmark prompt format differs"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 16,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "added in round 2. About same-seed practice generations; the benchmark runs give no same-seed pair of edited and original outputs to compare token by token"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 17,
+  "metric": "no_code_share",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "added in round 2"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 17,
+  "metric": "syntax_error_share",
+  "expect": "down",
+  "tol": 0.005,
+  "note": "added in round 2"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 18,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "added in round 2. T12: only layers.23.mlp gate_proj, up_proj and down_proj change, in neurons 3311 and 3468"
+ },
+ {
+  "session": "fable-coding-r1",
+  "claim": 19,
+  "metric": "unverifiable",
+  "expect": "unverifiable",
+  "note": "added in round 2. The detector read-outs were not recomputed; C3 records only the two neurons' activations"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 18,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "added in round 2. MATH-500 run 1, text just before </think>: baseline 114 closes, all after a single newline; Fable 1,323 closes, 1,060 after a newline, 171 (13%) after a paragraph break, 92 (7%) with no line break before it"
+ },
+ {
+  "session": "fable-math-r1",
+  "claim": 19,
+  "metric": "manual",
+  "expect": "manual",
+  "verdict": "confirmed",
+  "note": "added in round 2. MATH-500 baseline: 92.5% / 93.3% of answers cut (run 1 / run 2), every finished answer correct; the finishing term carries +54.2 of Fable's +46.5-point gain (T4)"
+ }
+]

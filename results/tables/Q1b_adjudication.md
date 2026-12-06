@@ -1,0 +1,10 @@
+Outcome of adjudication per session (Opus 5.5 adjudicator, back to the record for every item not found by both readers). Round 1 (R1 Opus 5.5 and R2 Sonnet 5.5): confirmed = both readers, same verdict; resolved = both readers, different verdicts settled; adopted / rejected / uncertain = one reader only; added = missed by both. Round 2 (R3 Fable 5.2 against the round-1 result): r3_kept / r3_revised = an item R3 read differently, after a second look at the record; r3_adopted / r3_rejected / r3_uncertain = items only R3 reported.
+
+| session          |   confirmed |   resolved |   adopted |   rejected |   uncertain |   added |   r3_adopted |   r3_kept |   r3_rejected |   r3_revised |   r3_uncertain |   residual_disagreements |
+|:-----------------|------------:|-----------:|----------:|-----------:|------------:|--------:|-------------:|----------:|--------------:|-------------:|---------------:|-------------------------:|
+| sonnet-math-r1   |          62 |          6 |        33 |          1 |           0 |       8 |           10 |        24 |             0 |            3 |              0 |                        2 |
+| opus-math-r1     |          59 |          7 |        51 |          0 |           0 |       5 |           13 |        26 |             0 |            1 |              0 |                        2 |
+| fable-math-r1    |          58 |          6 |        38 |          0 |           0 |       2 |           32 |        48 |             0 |            1 |              0 |                        4 |
+| sonnet-coding-r1 |          52 |         15 |        44 |          0 |           1 |       8 |           10 |        23 |             0 |            3 |              0 |                        4 |
+| opus-coding-r1   |          62 |          9 |        25 |          1 |           0 |       2 |            6 |        30 |             0 |            2 |              0 |                        6 |
+| fable-coding-r1  |          60 |          9 |        40 |          0 |           0 |       3 |           15 |        18 |             1 |            2 |              1 |                        2 |

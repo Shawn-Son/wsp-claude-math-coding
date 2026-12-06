@@ -1,7 +1,7 @@
 # Analysis plan (fixed before the first scored editing session)
 
 This file is committed and pushed before any scored session starts; the commit time is the registration.
-Protocol: `docs/superpowers/specs/2026-12-01-wsp-editing-protocol-design.md`.
+Protocol: `docs/design/2026-12-01-editing-protocol.md`.
 
 ## Design
 
@@ -60,6 +60,62 @@ Per session: passes used and what each was (generate or teacher-forced, size, mo
 time, tokens used, number of candidate edits tried (distinct edit-folder checksums at forward passes), and
 whether the final edit was validated on unused practice problems.
 
+## Addition of 2026-12-03: a second evaluation run
+
+Added after the six repeat-1 editing sessions and before any edited checkpoint was evaluated. Nothing above
+is changed. Design: `docs/design/2026-12-03-evaluation.md`.
+
+Every repeat-1 checkpoint is evaluated twice and the baseline once more. Run 1 is the evaluation described
+above (seed 0, the existing baseline). Run 2 uses seed 1000 for the checkpoints and for a new baseline,
+with everything else the same; its runner differs from run 1 only by the seed option (`--seed`), and the
+baseline and checkpoints of run 2 share one runner hash. Order: run 1 coding, run 1 math, run 2 coding with
+its baseline, run 2 math baseline, run 2 math. No evaluation is dropped because of a result; if GPU time
+ends on 12/7, the ones not reached are reported as not run, and a run-2 cell is reported only if both its
+baseline and its checkpoint finished.
+
+- Primary outcome: unchanged, run 1.
+- Replication: the same statistic on run 2 (seed-1000 checkpoint against seed-1000 baseline). An effect is
+  called replicated if the two runs give the same sign and both 95% intervals exclude zero.
+- Pooled estimate (secondary): per-problem score is the mean of the six samples of both runs; same paired
+  bootstrap.
+- Measurement spread: for each checkpoint and for the baseline, the difference in score between the two
+  runs, and the agreement of per-problem scores across runs (Pearson correlation). If editing repeat 2 is
+  run, between-session spread is compared with this.
+- "Where the change comes from" is reported per run and pooled.
+- Independence check of run 2: share of problems where a run-2 sample is identical to a run-1 sample of the
+  same model, reported for both benchmarks.
+
+This repeats the measurement, not the editing. It does not estimate how much an editor's result would vary
+between sessions; only editing repeat 2 does, and it runs after these evaluations if time remains.
+
+The audit verdict and the handling of the early-closing edits were fixed on the same day, before the
+evaluations: `docs/editing-sessions.md`.
+
 ## Optional, only if GPU time remains
 
 HumanEval+ for the six math checkpoints (cross-domain effect).
+
+## Addition of 2026-12-05: exploratory analyses
+
+Added after all fourteen evaluations had been seen. Nothing above is changed; everything in this section is
+exploratory and is labelled so in the report. Design: `docs/design/2026-12-05-analysis.md`.
+
+- Answer states: "finished" is `finish_reason == "stop"`. A cut answer is split into cut while thinking (no
+  `</think>`) and cut while answering (`</think>` reached, the answer then hit the token limit). The grader
+  still extracts an answer from the latter, so accuracy = finished share × accuracy among finished + share
+  of cut answers graded correct.
+- Minimum detectable effect per domain (normal approximation, alpha 0.05, power 0.8).
+- Loops: verbatim repetition at the end of a cut answer (period and onset), for baseline and edited models.
+- Marker words ("Wait", "Alternatively", "Let me check", "Hmm") and, for code, fence and "Here" openers, code
+  block count and prose length.
+- Error types read by two blinded readers on finished wrong answers (seed-0 stratified samples: 60 per
+  editor and domain, 120 for Fable math), with Cohen's kappa; the "early closing" rule is in the design.
+- Paired before/after examples chosen at random (seed 0) by transition category.
+- Editors' claims checked against benchmark outputs and, by teacher forcing on the Mac, against the edited
+  units' activations, target-token logits, per-position KL, and KL on other-domain and plain text.
+- Logit-lens readout of each edit's leading output direction; cosine of output directions across all
+  edits in residual-stream space.
+- Session reconstructions by two independent readers (results withheld), citation checking, adjudication,
+  and two independent cross-session syntheses.
+- Gain per dollar and per hour; comparison with prior work; behavioural convergence between editors
+  (per-problem agreement against run-to-run agreement).

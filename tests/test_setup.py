@@ -111,3 +111,18 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(read(root / "grades/sample-2/grades.json"), {"fixture": "no_answer"})
             report = summarize(args.output, root / "grades")
             self.assertEqual((report["correct"], report["total"], report["token_limit_hits"]), (1, 3, 1))
+            # A repeated formal run takes another seed in its own folder; the default manifest is untouched.
+            first = read(args.output / "manifest.json")
+            self.assertEqual(first["sampling"]["seed"], 0)
+            repeat = SimpleNamespace(**(vars(args) | {"output": root / "run-1000", "seed": 1000}))
+            run(repeat)
+            self.assertEqual(calls[-1], [(1000, 3)])
+            second = read(repeat.output / "manifest.json")
+            self.assertEqual(second["sampling"]["seed"], 1000)
+            self.assertEqual({key for key in first if first[key] != second[key]}, {"sampling"})
+            with self.assertRaises(ValueError):
+                run(SimpleNamespace(**(vars(args) | {"seed": 1000})))
+            practice = SimpleNamespace(dataset="gsm8k", formal=False, limit=1, max_tokens=None, batch=1,
+                                       data=root / "data", output=root / "practice", checkpoint=None, seed=1)
+            with self.assertRaises(ValueError):
+                run(practice)

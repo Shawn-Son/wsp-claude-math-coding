@@ -1,0 +1,8 @@
+[
+ {"name": "sonnet-math-r1", "editor": "sonnet", "domain": "math", "repeat": 1, "eval": {"s0": "runs/eval/s0/sonnet-math-r1", "s1000": "runs/eval/s1000/sonnet-math-r1"}},
+ {"name": "opus-math-r1", "editor": "opus", "domain": "math", "repeat": 1, "eval": {"s0": "runs/eval/s0/opus-math-r1", "s1000": "runs/eval/s1000/opus-math-r1"}},
+ {"name": "fable-math-r1", "editor": "fable", "domain": "math", "repeat": 1, "eval": {"s0": "runs/eval/s0/fable-math-r1", "s1000": "runs/eval/s1000/fable-math-r1"}},
+ {"name": "sonnet-coding-r1", "editor": "sonnet", "domain": "coding", "repeat": 1, "eval": {"s0": "runs/eval/s0/sonnet-coding-r1", "s1000": "runs/eval/s1000/sonnet-coding-r1"}},
+ {"name": "opus-coding-r1", "editor": "opus", "domain": "coding", "repeat": 1, "eval": {"s0": "runs/eval/s0/opus-coding-r1", "s1000": "runs/eval/s1000/opus-coding-r1"}},
+ {"name": "fable-coding-r1", "editor": "fable", "domain": "coding", "repeat": 1, "eval": {"s0": "runs/eval/s0/fable-coding-r1", "s1000": "runs/eval/s1000/fable-coding-r1"}}
+]

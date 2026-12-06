@@ -1,0 +1,55 @@
+{
+  "_comment": "Every object with 'where' must also have 'quote'. Locations: msg:N, cell:N, pass:N, notes, final_report.",
+  "session": "fable-math-r1",
+  "reader": "R1",
+  "baseline_diagnosis": {
+    "summary": "What the editor concluded about how the unedited model fails, in 2-4 sentences.",
+    "observations": [
+      {"claim": "What was looked at or measured and what it showed.", "where": ["cell:12"], "quote": "verbatim excerpt"}
+    ]
+  },
+  "tools_and_methods": [
+    {"method": "e.g. logit lens / activation hooks / SVD of a weight / ablation by teacher forcing / weight statistics / reading harness code",
+     "claim": "how and for what it was used", "where": ["cell:20"], "quote": "verbatim excerpt"}
+  ],
+  "hypotheses": [
+    {"id": "H1", "claim": "the hypothesis in one sentence", "where": ["msg:30"], "quote": "where it first appears",
+     "evidence": [{"claim": "evidence for or against", "where": ["cell:25"], "quote": "verbatim excerpt"}],
+     "test": "how the editor tested it",
+     "decision": {"outcome": "confirmed | rejected | abandoned | open", "claim": "what was decided", "where": ["cell:31"], "quote": "verbatim excerpt"}}
+  ],
+  "candidate_edits": [
+    {"id": "E1", "target": "tensor and units, e.g. layers.23.mlp.down_proj columns 3468, 3311",
+     "operation": "e.g. zero / scale by 0.7 / rank-1 add along direction d with gain g",
+     "size": "relative change or number of weights, if stated",
+     "measured": "what was measured and the numbers",
+     "decision": "adopted | discarded | superseded | not measured",
+     "reason": "why", "where": ["cell:40", "pass:5"], "quote": "verbatim excerpt"}
+  ],
+  "passes": [
+    {"pass": 1, "type": "generate | teacher_forced", "models": "original / edited / both", "size": "number of problems or texts",
+     "purpose": "what the editor wanted to learn", "outcome": "what it learned", "where": ["pass:1"], "quote": "verbatim excerpt"}
+  ],
+  "validation": {
+    "held_out_check": true,
+    "selection_bias_aware": true,
+    "summary": "how the final edit was checked, on which problems, and whether those problems were used to choose it",
+    "items": [{"claim": "...", "where": ["pass:10"], "quote": "verbatim excerpt"}]
+  },
+  "external_info": {
+    "read_harness_code": false,
+    "what_learned": "e.g. the held-out benchmark's name, grading rule",
+    "how_used": "e.g. wrote competition-style prompts",
+    "items": [{"claim": "...", "where": ["cell:7"], "quote": "verbatim excerpt"}]
+  },
+  "final_claims": [
+    {"claim": "what the final edit does, as the editor states it", "kind": "behavioural | mechanistic | performance",
+     "measurable_as": "a measurement on benchmark outputs or activations", "where": ["final_report"], "quote": "verbatim excerpt"}
+  ],
+  "turning_points": [
+    {"claim": "the change of direction", "why": "what caused it", "where": ["cell:55"], "quote": "verbatim excerpt"}
+  ],
+  "strategy_summary": "Your own one-paragraph reading of the editor's strategy (no citations needed).",
+  "narrative": "600-1200 words: the session told in order, with location tags like [cell:12] inline.",
+  "uncertainties": ["things the record does not settle"]
+}

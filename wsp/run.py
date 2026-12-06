@@ -31,6 +31,9 @@ def run(args):
     selected = getattr(args, "task_id", None)
     if official and (args.limit is not None or args.max_tokens is not None or selected):
         raise ValueError("Formal runs cover the entire benchmark and use the locked token limit.")
+    seed = getattr(args, "seed", None)
+    if seed is not None and not official:
+        raise ValueError("--seed applies to formal evaluation runs.")
     if args.batch < 1 or any(value is not None and value < 1 for value in (args.limit, args.max_tokens)):
         raise ValueError("Batch size, sample limit and token cap must be positive.")
     import torch
@@ -48,6 +51,8 @@ def run(args):
     multi_sample = official or getattr(args, "evaluation_sampling", False)
     if multi_sample:
         sampling.update(PROTOCOL["evaluation_sampling"])
+    if seed is not None:
+        sampling["seed"] = seed
     sample_count = sampling.get("n", 1)
     if args.max_tokens is not None:
         sampling["max_tokens"] = args.max_tokens
@@ -124,4 +129,6 @@ if __name__ == "__main__":
     parser.add_argument("--max-tokens", type=int)
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--checkpoint")
+    parser.add_argument("--seed", type=int,
+                        help="Sampling seed of a repeated formal run (default: the protocol's seed).")
     run(parser.parse_args())
