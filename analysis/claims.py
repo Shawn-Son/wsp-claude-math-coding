@@ -3,7 +3,8 @@
 The claims come from the adjudicated readings (final_claims). Which measurement tests which claim is a judgement,
 recorded by hand in analysis/qual/claim_checks.json:
     {"session": ..., "claim": <index in adjudicated final_claims>, "metric": <name below>, "expect": "up" | "down" |
-     "none" (no change) | "unverifiable", "note": ...}
+     "none" (no change) | "not_up" | "not_down" (no harm in that direction) | "approx" (edited value within tol of "target", the claimed number) | "manual" (with
+     "verdict", judged from another table) | "unverifiable", "tol": ..., "note": ...}
 Each metric is computed on run-1 outputs of the session's own benchmark, edited vs baseline (run 2 is reported too).
 """
 import json
@@ -24,6 +25,7 @@ def _fin(g):
 METRICS = {
     "accuracy": lambda g: g.correct.mean(),
     "finished_share": lambda g: (g.state == "finished").mean(),
+    "closed_share": lambda g: (g.state != "cut_think").mean(),
     "acc_finished": lambda g: _fin(g).correct.mean(),
     "cut_answer_share": lambda g: (g.state == "cut_answer").mean(),
     "loop_share_of_cut": lambda g: g[g.state != "finished"].loop.mean(),
@@ -40,6 +42,7 @@ METRICS = {
     "starts_with_here_share": lambda g: _fin(g).c_starts_with_here.astype(float).mean(),
     "prose_chars_median": lambda g: _fin(g).c_prose_chars.median(),
     "no_code_share": lambda g: (g.status == "no_code").mean(),
+    "finished_no_answer_share": lambda g: (_fin(g).status == "no_answer").mean(),
     "syntax_error_share": lambda g: (g.status == "syntax_error").mean(),
     "test_failure_share": lambda g: (g.status == "test_failure").mean(),
 }
@@ -81,9 +84,15 @@ def metric(name, session, smp):
 
 
 def verdict(expect, base, ed, tol):
+    if expect == "manual":
+        return None
     if expect == "unverifiable" or not np.isfinite(ed):
         return "unverifiable"
     diff = ed - base
+    if expect == "approx":  # base holds the claimed value
+        return "confirmed" if abs(diff) <= tol else "refuted"
+    if expect in ("not_up", "not_down"):  # no harm in one direction
+        return "confirmed" if (diff if expect == "not_up" else -diff) <= tol else "refuted"
     if expect == "none":
         return "confirmed" if abs(diff) <= tol else "refuted"
     sign = 1 if expect == "up" else -1
@@ -106,16 +115,20 @@ def run():
             continue
         claims = json.loads(f.read_text()).get("final_claims", [])
         claim = claims[c["claim"]] if c["claim"] < len(claims) else {}
-        m = metric(c["metric"], c["session"], smp) if c["expect"] != "unverifiable" else {}
+        m = metric(c["metric"], c["session"], smp) if c["expect"] not in ("unverifiable", "manual") else {}
         tol = c.get("tol", 0.01)
         row = {"session": c["session"], "claim_id": c["claim"], "claim": claim.get("claim", ""), "kind": claim.get("kind", ""),
                "metric": c["metric"], "expect": c["expect"], "note": c.get("note", "")}
         for run in ("run1", "run2"):
             b, e = m.get(run, (np.nan, np.nan))
+            if c["expect"] == "approx":
+                b = c["target"]
             row |= {f"{run}_baseline": b, f"{run}_edited": e}
         v1 = verdict(c["expect"], row["run1_baseline"], row["run1_edited"], tol)
         v2 = verdict(c["expect"], row["run2_baseline"], row["run2_edited"], tol) if np.isfinite(row["run2_edited"]) else None
         row["verdict"] = v1 if v2 in (None, v1) else "partly confirmed" if "confirmed" in (v1, v2) else v1
+        if c["expect"] == "manual":
+            row["verdict"] = c["verdict"] + " (by hand)"
         rows.append(row)
     df = pd.DataFrame(rows)
     tables.write(df, "T10_claims", "Each checkable claim an editor made about its final edit (adjudicated final_claims), "
@@ -123,7 +136,7 @@ def run():
                  "edited model on the session's own benchmark. mech:* rows are C3 teacher-forcing values (edited minus original; "
                  "baseline column 0); unit:* rows are the activation ratio of the edited units at that position type vs all "
                  "positions (baseline column 1). Verdict: confirmed / refuted / not shown (change within tol) / partly "
-                 "confirmed (runs disagree) / unverifiable.")
+                 "confirmed (runs disagree) / unverifiable; '(by hand)' = judged from another table named in the note.")
     return df
 
 
