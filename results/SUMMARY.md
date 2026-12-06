@@ -402,7 +402,7 @@ disappears in run 2).
 
 - There is one session per cell (before repeat 2). Editor differences cannot yet be separated from chance
   between sessions. Editor comparisons are reported descriptively only (pre-registered A7).
-- The design gave the roles R2, C2 and S2 to Fable 5.2; because of a usage limit Sonnet 5.5 took them. When
+- The plan gave the roles R2, C2 and S2 to Fable 5.2; because of a usage limit Sonnet 5.5 took them. When
   the limit lifted, Fable was added as a third (R3, C3, S3).
   - So there are two rounds of adjudication, and round 2 checks the round-1 result against R3. This is not
     the same as adjudicating three readings together from the start.

@@ -57,8 +57,8 @@ The full account, with every table and figure it rests on, is in [`results/SUMMA
 | Statistics | Paired bootstrap over problems (10,000 resamples), Holm correction within a domain, McNemar as secondary. Fixed before the first scored session in [`docs/analysis-plan.md`](docs/analysis-plan.md) |
 
 The protocol follows the original WSP study (Takehi et al.) as closely as one A40 and the course deadline
-allow; the differences are listed in section 8 of
-[`docs/design/2026-12-01-editing-protocol.md`](docs/design/2026-12-01-editing-protocol.md).
+allow; the method as run and the differences from that study are in
+[`docs/method.md`](docs/method.md).
 
 ## Repository layout
 
@@ -70,7 +70,7 @@ scripts/      Great Lakes job scripts, evaluation queue, grading, gates, audit
 tests/        unit tests for the harness and the analysis
 prompts/      the editor brief, as given to every editor
 protocol.json model and dataset revisions, sampling settings, editor limits
-docs/         design documents, pre-registered analysis plan, gate logs, session index
+docs/         method as run, pre-registered analysis plan, gate logs, session index
 results/      summary, tables, figures, tidy per-answer data, independent re-implementation
 ```
 
@@ -80,7 +80,7 @@ Start with [`results/SUMMARY.md`](results/SUMMARY.md) for the findings,
 
 ## What is and is not distributed
 
-Included: all harness and analysis code, the editor brief, the design documents and pre-registration, every
+Included: all harness and analysis code, the editor brief, the method and pre-registration documents, every
 result table (CSV and Markdown) and figure, the tidy per-answer tables without answer text
 (`results/data/`), and the independent re-implementation.
 

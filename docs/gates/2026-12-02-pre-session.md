@@ -2,7 +2,7 @@
 
 > English translation of the Korean original (kept in the git history of this file).
 
-Design: `docs/design/2026-12-01-editing-protocol.md`. All GPU work ran on Great Lakes `si650f26_class`, one
+Method: `docs/method.md`. All GPU work ran on Great Lakes `si650f26_class`, one
 A40. The raw gate outputs are in `runs/gates/1202-015237/` (Mac) and `ROOT/gates/` (Great Lakes); neither is
 distributed with the repository.
 

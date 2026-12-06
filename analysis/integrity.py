@@ -1,4 +1,4 @@
-"""Step 0 integrity checks (design 3.3). run_all() returns failure messages; empty means pass."""
+"""Step 0 integrity checks (run before any analysis). run_all() returns failure messages; empty means pass."""
 import hashlib
 import json
 from pathlib import Path
