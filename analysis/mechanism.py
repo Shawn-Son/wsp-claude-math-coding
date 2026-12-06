@@ -274,13 +274,20 @@ def summarize(results, sessions):
                 row = {"session": name, "text_domain": r["domain"], "text_kind": text_kind, "problem": r["id"], "part": r["part"],
                        "positions": k, "n": int(m.sum()), "kl": _mean(v["kl"], m), "dll": _mean(v["dll"], m)}
                 row |= {f"dlogp_{t}": _mean(v["dt"][t], m) for t in TARGETS}
+                if "p_orig" in r:
+                    for t in TARGETS:
+                        po = r["p_orig"][t].astype(np.float64)
+                        row[f"p_orig_{t}"] = _mean(po, m)
+                        row[f"dp_{t}"] = _mean(po * np.expm1(v["dt"][t].astype(np.float64)), m)
                 rows.append(row)
             for u in v["act0"]:
                 for k, m in masks.items():
                     if m.any():
                         units.append({"session": name, "text_domain": r["domain"], "text_kind": text_kind,
                                       "unit": f"L{u[0]} {u[1]} {u[2]}", "positions": k, "n": int(m.sum()),
-                                      "act_orig": _mean(v["act0"][u], m), "act_edited": _mean(v["act1"][u], m)})
+                                      "act_orig": _mean(v["act0"][u], m), "act_edited": _mean(v["act1"][u], m),
+                                      "abs_orig": _mean(np.abs(v["act0"][u].astype(np.float32)), m),
+                                      "abs_edited": _mean(np.abs(v["act1"][u].astype(np.float32)), m)})
     return pd.DataFrame(rows), pd.DataFrame(units)
 
 
@@ -289,12 +296,14 @@ def tables_from(per_text, per_unit):
     t = per_text.copy()
     t["text_domain"] = np.where(plain, "plain", t.text_domain)
     g = t.groupby(["session", "text_kind", "text_domain", "positions"])
+    extra = [c for c in t.columns if c.startswith(("p_orig_", "dp_"))]
     t11 = g.agg(texts=("problem", "size"), positions_n=("n", "sum"), kl=("kl", "mean"), dll=("dll", "mean"),
-                **{f"dlogp_{k}": (f"dlogp_{k}", "mean") for k in TARGETS}).reset_index()
+                **{f"dlogp_{k}": (f"dlogp_{k}", "mean") for k in TARGETS}, **{c: (c, "mean") for c in extra}).reset_index()
     tables.write(t11, "T11_mechanism",
                  "Teacher forcing of run-1 baseline outputs (sample 0, 40 problems per domain drawn with seed 0; a 4,096-token head "
                  "window and, when the end of thinking or the loop lies later, a tail window: prompt + the stretch around it) and of plain practice-problem statements. kl = mean KL(original||edited) per position; dll = mean change in "
-                 "log p(actual next token); dlogp_X = change in log-probability of token group X. Means are over texts of per-text means. "
+                 "log p(actual next token); dlogp_X = change in log-probability of token group X (large for rare tokens even when "
+                 "the probability barely moves); p_orig_X = original probability of X; dp_X = change in probability of X. Means are over texts of per-text means. "
                  "positions: next_wait = the next token is 'Wait'; pre_close = 64 tokens before </think>; loop = inside the verbatim "
                  "loop at the end; after_fence = first token after a ``` token; answer_start = the 4 tokens from </think> on; answer_fence = "
                  "``` tokens after </think> (the next token there is often the end of the answer); reasoning_fence = after_fence inside "
@@ -302,13 +311,14 @@ def tables_from(per_text, per_unit):
     u = per_unit.copy()
     u["text_domain"] = np.where(u.text_kind == "plain", "plain", u.text_domain)
     tu = u.groupby(["session", "unit", "text_kind", "text_domain", "positions"]).agg(
-        texts=("n", "size"), act_orig=("act_orig", "mean"), act_edited=("act_edited", "mean")).reset_index()
-    base = tu[tu.positions == "all"].set_index(["session", "unit", "text_domain"])["act_orig"]
-    tu["ratio_to_all_orig"] = tu.apply(lambda r: r.act_orig / base.get((r.session, r.unit, r.text_domain), np.nan), axis=1)
+        texts=("n", "size"), act_orig=("act_orig", "mean"), act_edited=("act_edited", "mean"),
+        abs_orig=("abs_orig", "mean"), abs_edited=("abs_edited", "mean")).reset_index()
+    base = tu[tu.positions == "all"].set_index(["session", "unit", "text_domain"])["abs_orig"]
+    tu["ratio_to_all_orig"] = tu.apply(lambda r: r.abs_orig / base.get((r.session, r.unit, r.text_domain), np.nan), axis=1)
     tables.write(tu, "T11b_unit_activations",
                  "Activation of each edited unit (neuron: input to down_proj; head: L2 norm of its o_proj input slice) by position "
-                 "type, in the original and the edited model. ratio_to_all_orig > 1 means the unit is more active at those positions "
-                 "than on average. Sonnet math's edit changes all 3,584 neurons of L23 and is not followed unit by unit.")
+                 "type, in the original and the edited model. ratio_to_all_orig = mean |activation| there / mean |activation| over all "
+                 "generated positions (original model); > 1 means the unit is more active at those positions than on average. Sonnet math's edit changes all 3,584 neurons of L23 and is not followed unit by unit.")
     return t11, tu
 
 
@@ -336,6 +346,28 @@ def profile(results, sessions, bins=256):
     figs.save(fig, "F6_kl_profile")
 
 
+def backfill(n_problems=40, window=4096, model=None):
+    """Add the original model's per-position target probabilities to cached texts that lack them."""
+    cache = config.out("data", "mechanism")
+    work = {(t["domain"], t["id"], t["part"]): t for t in
+            baseline_texts("math", n_problems, window) + baseline_texts("coding", n_problems, window) + plain_texts()}
+    for f in sorted(cache.glob(f"*__{window}.pkl")):
+        r = pickle.loads(f.read_bytes())
+        if "p_orig" in r:
+            continue
+        t = work[(r["domain"], r["id"], r["part"])]
+        model = model or Model()
+        h, _ = model.run(t["ids"])
+        p = {k: np.zeros(len(t["ids"]), np.float32) for k in TARGETS}
+        for lo in range(0, len(t["ids"]), CHUNK):
+            hi = min(len(t["ids"]), lo + CHUNK)
+            a = model.logprobs(h, lo, hi)
+            for k, tok in TARGETS.items():
+                p[k][lo:hi] = torch.logsumexp(a[:, tok], -1).exp().cpu().numpy()
+        r["p_orig"] = {k: v.astype(np.float16) for k, v in p.items()}
+        f.write_bytes(pickle.dumps(r))
+
+
 def refresh_flags(results, n_problems, window):
     texts = {(t["domain"], t["id"], t["part"]): t["flags"] for d in ("math", "coding")
              for t in baseline_texts(d, n_problems, window)}
@@ -350,6 +382,8 @@ def refresh_flags(results, n_problems, window):
 
 def run(n_problems=40, window=4096, sessions=None):
     sessions = sessions or config.SESSIONS
+    collect(n_problems, window, sessions)
+    backfill(n_problems, window)
     results = refresh_flags(collect(n_problems, window, sessions), n_problems, window)
     per_text, per_unit = summarize(results, sessions)
     per_text.to_csv(config.out("data", "mechanism_per_text.csv"), index=False)
