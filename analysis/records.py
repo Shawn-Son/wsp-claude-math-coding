@@ -21,7 +21,7 @@ def _result_text(block):
 @lru_cache(maxsize=None)
 def stream(name):
     """List of entries: {loc, kind, time, text, extra}. Locations are what readers cite."""
-    s = next(x for x in config.SESSIONS if x.name == name) if isinstance(name, str) else name
+    s = next(x for x in config.ALL_SESSIONS if x.name == name) if isinstance(name, str) else name
     events = load.jsonl(s.record / "transcript.jsonl")
     cells = {c["index"]: c for c in load.jsonl(s.record / "cells.jsonl")}
     by_code = {}
@@ -95,7 +95,7 @@ def location_text(name, loc):
             if "output" in e:
                 parts.append(e["output"])
     if loc.startswith("pass:"):
-        s = next(x for x in config.SESSIONS if x.name == name)
+        s = next(x for x in config.ALL_SESSIONS if x.name == name)
         k = int(loc.split(":")[1])
         for d in (s.record / "passes").glob(f"{k:02d}-*"):
             for f in d.glob("*.json"):

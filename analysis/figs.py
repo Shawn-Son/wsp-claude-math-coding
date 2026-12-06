@@ -28,7 +28,7 @@ def sessions_in_order(domain):
 def label(session):
     if session == "baseline":
         return NAME["baseline"]
-    s = next(x for x in config.SESSIONS if x.name == session)
+    s = next(x for x in config.ALL_SESSIONS if x.name == session)
     many = sum(x.editor == s.editor and x.domain == s.domain for x in config.SESSIONS) > 1
     return NAME[s.editor] + (f" r{s.repeat}" if many else "")
 
