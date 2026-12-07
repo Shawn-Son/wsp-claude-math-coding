@@ -8,6 +8,7 @@ Launch through wsp.launch_editor, not by hand.
 import argparse
 import json
 import math
+import os
 import re
 import subprocess
 import tempfile
@@ -464,7 +465,7 @@ def main():
     parser.add_argument("--pool", type=Path, required=True, help="Local practice pool file for this domain")
     parser.add_argument("--job", required=True, help="Great Lakes job ID holding the GPU")
     parser.add_argument("--remote-session", required=True)
-    parser.add_argument("--root", default="/scratch/stats_dept_root/stats_dept1/minhyeok/wsp")
+    parser.add_argument("--root", default=os.environ.get("WSP_ROOT"), help="Project directory on the cluster (default: $WSP_ROOT)")
     parser.add_argument("--code", default="~/wsp-greatlakes")
     parser.add_argument("--ssh", default="ssh -S ~/.ssh/cm-greatlakes -o BatchMode=yes greatlakes.arc-ts.umich.edu")
     parser.add_argument("--hours", type=float)
@@ -477,6 +478,8 @@ def main():
     parser.add_argument("--cache-dir", help="Remote folder of stored answers of the starting model")
     parser.add_argument("--round1", help="Continued session: remote work folder of the earlier session")
     args = parser.parse_args()
+    if not args.root:
+        parser.error("--root or WSP_ROOT is required")
     if bool(args.base) != bool(args.base_sha256) or (args.base and not (args.remote_pool and args.cache_dir)):
         parser.error("--base needs --base-sha256, --remote-pool and --cache-dir")
     if not args.base and (args.remote_pool or args.round1):

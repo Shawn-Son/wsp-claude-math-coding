@@ -6,9 +6,9 @@ weight-space programming (WSP) in which three Claude models (Sonnet 5.5, Opus 5.
 Qwen3.5-0.8B once for math and once for coding. The edited checkpoints are then evaluated on held-out
 benchmarks, MATH-500 and HumanEval+, under the same conditions as the unedited model.
 
-It was built as the final project of DATASCI 507. Status: the six repeat-1 editing sessions, fourteen
-evaluations and the full analysis are complete; a second editing session per cell (repeat 2) has not been
-run.
+It was built as a university course project. Status: the six editing sessions, two second-round sessions in
+which Fable 5.2 continues its own checkpoints, eighteen evaluations and the full analysis are complete; a
+repeat of the six first-round sessions (repeat 2) has not been run.
 
 ## Results
 
@@ -83,6 +83,7 @@ wsp/          harness: evaluation runner and grader, editor controller (MCP serv
 analysis/     analysis package: one module per analysis, briefs for the qualitative readers
 scripts/      Great Lakes job scripts, evaluation queue, grading, gates, audit
 tests/        unit tests for the harness and the analysis
+tools/        builds the second-round practice data
 prompts/      the editor brief, as given to every editor
 protocol.json model and dataset revisions, sampling settings, editor limits
 docs/         method as run, pre-registered analysis plan, gate logs, session index
@@ -125,6 +126,9 @@ Baseline and checkpoint evaluation, editing sessions and the analysis pipeline a
 - The kernel container exposed the harness code (no benchmark problems) at `/code`. Opus and Fable read it
   and learned the name of the held-out benchmark; this was left unchanged for all six sessions.
 - Readers, adjudicators and editors in the qualitative analysis are all Claude models.
+- The second editing round has one session per domain and one editor (Fable 5.2). It is an informed
+  continuation (the editor read its round-1 report), not an independent restart, and its practice sets
+  differ from round 1's.
 
 The complete lists are in [`docs/editing-sessions.md`](docs/editing-sessions.md) and section 12 of
 [`results/SUMMARY.md`](results/SUMMARY.md).
@@ -135,6 +139,9 @@ The complete lists are in [`docs/editing-sessions.md`](docs/editing-sessions.md)
   `RikiyaT/lm_understand-logs`.
 - Kundu, a replication with Claude Opus 5.5 (arXiv:2611.20953).
 - XLRA, weight-space programming for coding.
+- Yang, Wang and Bai, decoding-only baselines under the same settings (arXiv:2611.38097).
+- Syed, a gradient edit added to the published edit (arXiv:2611.33133).
+- Ling et al., Self-WSP: the small model editing itself (arXiv:2611.28833).
 
 [`results/tables/T16_prior_work.md`](results/tables/T16_prior_work.md) sets their reported numbers next to
 ours.

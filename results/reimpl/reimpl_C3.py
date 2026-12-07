@@ -1,10 +1,10 @@
 import json, os, sys, glob, csv, gc
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 import torch
-sys.path.insert(0, "/Users/minhyeokson/Desktop/WSP")
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
 from wsp.run import render
 from transformers import AutoModelForImageTextToText, AutoTokenizer
-R = "/Users/minhyeokson/Desktop/WSP"
+R = sys.path[0]
 OUT = R + "/results/reimpl"
 MATH = ["test/intermediate_algebra/1247.json","test/prealgebra/805.json","test/algebra/776.json","test/number_theory/488.json","test/prealgebra/1251.json","test/algebra/251.json","test/prealgebra/1297.json","test/intermediate_algebra/1014.json"]
 CODE = ["HumanEval/77","HumanEval/62","HumanEval/46","HumanEval/107","HumanEval/85","HumanEval/9","HumanEval/57","HumanEval/80"]

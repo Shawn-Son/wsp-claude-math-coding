@@ -8,6 +8,7 @@ round-2 practice pool and its stored answers.
 """
 import argparse
 import json
+import os
 import shlex
 import sys
 import time
@@ -19,7 +20,7 @@ sys.path.insert(0, str(REPO))
 from wsp.controller import Controller  # noqa: E402
 from wsp.worker_client import WorkerClient  # noqa: E402
 
-ROOT = "/scratch/stats_dept_root/stats_dept1/minhyeok/wsp"
+ROOT = os.environ.get("WSP_ROOT") or sys.exit("set WSP_ROOT to the project directory on the cluster")
 NAME = "model.language_model.layers.12.mlp.down_proj.weight"
 SSH = ["ssh", "-S", str(Path.home() / ".ssh/cm-greatlakes"), "-o", "BatchMode=yes", "greatlakes.arc-ts.umich.edu"]
 DIGEST = (f"import hashlib\nfrom safetensors.torch import load_file\n"

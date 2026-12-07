@@ -37,6 +37,28 @@ PRIOR = [
      "baseline_pct": 19.0, "edited_pct": 27.6, "passes": "10-24", "runs_per_condition": 1, "eval_samples": "n/a",
      "edit_scope": "whole-tensor scaling refused",
      "note": "gain mostly loop suppression; HumanEval+ barely moved; a narrow self-check said +18 pp, held-out +2.9 pp"},
+    # Follow-up studies of November 2026; figures read from the papers' tables on 2026-12-07.
+    *[{"study": "Yang, Wang, Bai, arXiv:2611.38097", "editor": "none (decoding change, not a weight edit)",
+       "domain": "math", "benchmark": "MATH-500", "baseline_pct": 7.6, "edited_pct": acc, "passes": "n/a",
+       "runs_per_condition": 1, "eval_samples": "4 per problem",
+       "edit_scope": "decoding only", "note": f"{name}; Table 2; same model and sampling settings as this project"}
+      for name, acc in (("thinking off, full budget", 48.6), ("end-of-thinking bias", 39.6),
+                        ("loop stop", 33.6), ("budget forcing", 33.4))],
+    {"study": "Yang, Wang, Bai, arXiv:2611.38097", "editor": "GPT-6 Astra (edit of Takehi et al.)", "domain": "math",
+     "benchmark": "MATH-500", "baseline_pct": 7.6, "edited_pct": 51.7, "passes": 50, "runs_per_condition": 1,
+     "eval_samples": "4 per problem", "edit_scope": "as Takehi et al.",
+     "note": "the published edit re-measured under this project's settings; Table 2"},
+    {"study": "Syed, arXiv:2611.33133", "editor": "GPT-6 Astra edit + gradient edit at half strength", "domain": "math",
+     "benchmark": "MATH-500", "baseline_pct": 52.1, "edited_pct": 62.2, "passes": "n/a", "runs_per_condition": 1,
+     "eval_samples": "2 per problem", "edit_scope": "gradient-trained edit added to the published edit",
+     "note": "baseline is the published edit alone; strict accuracy; strength chosen on MATH-500 itself; Table 7"},
+    {"study": "Ling et al., arXiv:2611.28833 (Self-WSP)", "editor": "Qwen3.5-0.8B editing itself", "domain": "math",
+     "benchmark": "MATH-500", "baseline_pct": 7.0, "edited_pct": 24.7, "passes": "rounds of 8 kept edits",
+     "runs_per_condition": "12-24", "eval_samples": "4 per problem", "edit_scope": "self-proposed edits, kept if practice improves",
+     "note": "best selected model, ordered setting; Table 1"},
+    {"study": "Ling et al., arXiv:2611.28833 (Self-WSP)", "editor": "Qwen3.5-0.8B editing itself", "domain": "math",
+     "benchmark": "MATH-500", "baseline_pct": 7.0, "edited_pct": 32.2, "passes": "+12 rounds", "runs_per_condition": 4,
+     "eval_samples": "4 per problem", "edit_scope": "as above", "note": "continued from the ordered models; best of Table 1"},
 ]
 
 
@@ -49,16 +71,27 @@ def prior_work():
         ours.append({"study": f"This project, repeat {r.repeat}, {r.run}", "editor": f"{figs.NAME[r.editor]}, effort max",
                      "domain": r.domain, "benchmark": "MATH-500" if r.domain == "math" else "HumanEval+",
                      "baseline_pct": round(100 * r.baseline, 1), "edited_pct": round(100 * r.score, 1),
-                     "passes": int(eff.passes.get(r.session, 10)), "runs_per_condition": "1 so far (2 planned)",
+                     "passes": int(eff.passes.get(r.session, 10)), "runs_per_condition": 1,
                      "eval_samples": "3 per problem, two sampling seeds",
                      "edit_scope": "no final norm, embedding, output layer or whole-tensor scaling",
                      "note": f"95% CI of gain [{100 * r.lo:.1f}, {100 * r.hi:.1f}] pp"})
+    t20 = config.out("tables", "T20_rounds_outcomes.csv")
+    if t20.exists():
+        r2 = pd.read_csv(t20)
+        for r in r2[(r2.status == "ok") & (r2.run.isin(["run1", "run2"])) & (r2.domain == "math")].itertuples():
+            ours.append({"study": f"This project, second editing round, {r.run}", "editor": "Fable 5.2, effort max",
+                         "domain": r.domain, "benchmark": "MATH-500", "baseline_pct": round(100 * r.baseline, 1),
+                         "edited_pct": round(100 * r.round2, 1), "passes": "10 + 10", "runs_per_condition": 1,
+                         "eval_samples": "3 per problem, two sampling seeds",
+                         "edit_scope": "no final norm, embedding, output layer or whole-tensor scaling",
+                         "note": f"continues the round-1 edit ({100 * r.round1:.1f}%); round 2 minus round 1 "
+                                 f"[{100 * r.lo:.1f}, {100 * r.hi:.1f}] pp"})
     df = pd.DataFrame(PRIOR + ours)
     df["gain_pp"] = pd.to_numeric(df.edited_pct) - pd.to_numeric(df.baseline_pct)
     tables.write(df, "T16_prior_work", "Prior work as reported in the sources listed in "
                  "docs/method.md (numbers not re-measured here) next to "
                  "this project's results. Conditions differ (baseline measurement, pass budget, samples, allowed edits): compare gains, "
-                 "not levels, and only within a domain.")
+                 "not levels, and only within a domain. Decoding-only rows change how the unedited model is run, not its weights.")
     return df
 
 

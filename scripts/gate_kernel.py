@@ -4,6 +4,7 @@ python scripts/gate_kernel.py JOBID [PARENT_SESSION]   (run on the Mac; JOBID is
 With PARENT_SESSION the kernel of a continued session is checked (starting checkpoint, round-2 pool, round-1 folder).
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -11,14 +12,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from wsp.worker_client import WorkerClient  # noqa: E402
 
-ROOT = "/scratch/stats_dept_root/stats_dept1/minhyeok/wsp"
+ROOT = os.environ.get("WSP_ROOT") or sys.exit("set WSP_ROOT to the project directory on the cluster")
 NAME = "model.language_model.layers.5.mlp.down_proj.weight"
 CELLS = {
     "network": "import socket\ntry:\n    socket.create_connection(('1.1.1.1', 443), timeout=5); print('OPEN')\n"
                "except OSError as e:\n    print('blocked', type(e).__name__)",
     "dns": "import socket\ntry:\n    print('OPEN', socket.gethostbyname('huggingface.co'))\n"
            "except OSError as e:\n    print('blocked', type(e).__name__)",
-    "files": "import os\nprint({p: os.path.exists(p) for p in ['/scratch', '/gpfs', '/home/minhyeok/wsp-results', "
+    "files": "import os\nprint({p: os.path.exists(p) for p in ['/scratch', '/gpfs', '/home', "
              f"'{ROOT}/data', '{ROOT}/data-r2', '{ROOT}/baseline-a40', '{ROOT}/pool', '{ROOT}/pool-r2', '{ROOT}/eval', "
              f"'{ROOT}/editing']}}, sorted(os.listdir('/work')), "
              "os.listdir(os.path.expanduser('~')) if os.path.isdir(os.path.expanduser('~')) else None)",

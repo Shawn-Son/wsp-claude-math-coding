@@ -8,7 +8,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 [[ $# -ge 3 ]] || { echo 'Usage: WSP_ACCOUNT=ACCOUNT launch-chain.sh EDITOR DOMAIN REPEAT [launcher options]' >&2; exit 2; }
 account=${WSP_ACCOUNT:?set WSP_ACCOUNT to the Slurm account}
-root=/scratch/stats_dept_root/stats_dept1/minhyeok/wsp
+root=${WSP_ROOT:?set WSP_ROOT to the project directory on the cluster}
 host=greatlakes.arc-ts.umich.edu
 socket="$HOME/.ssh/cm-greatlakes"
 gl() { ssh -S "$socket" -o BatchMode=yes -o ConnectTimeout=15 "$host" "$@"; }

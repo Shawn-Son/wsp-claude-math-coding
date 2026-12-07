@@ -8,7 +8,7 @@ __pycache__/
 /data
 /runs
 /models
-/datasci507_project_proposal_*.pdf
+/*_project_proposal_*.pdf
 
 # Analysis outputs kept locally only (see results/README.md)
 /results/edits

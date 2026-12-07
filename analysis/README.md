@@ -31,7 +31,7 @@ The original weights are read from `models/Qwen3.5-0.8B/` (or `WSP_BASE_MODEL`, 
      `analysis/qual/reader_brief.md`; `python -m analysis.citecheck <file> <session>` until clean;
    - `python -m analysis.agreement` (pairs the readings and writes `results/qualitative/merged/<session>.json`);
    - one adjudicator following `analysis/qual/adjudicator_brief.md`; then a third reader (R3, Fable 5.2), rerun
-     `analysis.agreement`, and a round-2 adjudicator following `analysis/qual/adjudicator_round2_brief.md`;
+     `analysis.agreement`, and a second-pass adjudicator following `analysis/qual/adjudicator_round2_brief.md`;
    - add the new session's claims to `analysis/qual/claim_checks.json` and rerun `--only claims`;
    - rerun the cross-session synthesis (`analysis/qual/synthesis_brief.md`) with the new adjudicated files.
    The blind error sample stays the repeat-1 sample (labels exist for it); it is not redrawn.
@@ -66,17 +66,22 @@ each other's work:
 |---|---|---|
 | Session readers R1 / R2 / R3 | Opus 5.5 / Sonnet 5.5 / Fable 5.2 | benchmark results, each other |
 | Error coders C1 / C2 / C3 | Opus 5.5 / Sonnet 5.5 / Fable 5.2 | which model wrote the answer, each other |
-| Label adjudicator (rounds 1 and 2) | Opus 5.5 | which coder said what, which model wrote the answer |
-| Session adjudicators (rounds 1 and 2, one per session) | Opus 5.5 | benchmark results |
+| Label adjudicator (passes 1 and 2) | Opus 5.5 | which coder said what, which model wrote the answer |
+| Session adjudicators (passes 1 and 2, one per session) | Opus 5.5 | benchmark results |
 | Cross-session synthesis S1 / S2 / S3 | Opus 5.5 / Sonnet 5.5 / Fable 5.2 | benchmark results, each other |
 | Independent re-implementer | Sonnet 5.5 | `analysis/` code |
 
 The plan gave R2, C2 and S2 to Fable 5.2. Fable's usage limit moved them to Sonnet 5.5; when Fable was
-available again, its readings were added as a third reader (R3, C3, S3) rather than replacing Sonnet's. Round 1
-adjudicates R1 and R2; round 2 checks the round-1 result against R3 and goes back to the record for every
-difference (`qual/adjudicator_round2_brief.md`; round-1 files are kept in `adjudicated/round1/` and
+available again, its readings were added as a third reader (R3, C3, S3) rather than replacing Sonnet's. The
+first adjudication pass adjudicates R1 and R2; the second pass checks the first pass's result against R3 and goes
+back to the record for every difference (`qual/adjudicator_round2_brief.md`; round-1 files are kept in `adjudicated/round1/` and
 `sessions/round1/`). Existing items are never deleted or reordered, so claim checks keep their indices.
 Every quoted fact in a reading or adjudication is checked against the record by `citecheck`.
+`analysis/qual/print_items.py` and `analysis/qual/print_disputes.py` print error items and disputed labels for
+the coders and the label adjudicator.
+
+In the qualitative pipeline, `round1` and `round2` (file names, JSON keys, folders) name adjudication passes,
+not editing rounds; the second editing round is analysed by `analysis.rounds` only.
 
 ## Output index (`results/`)
 

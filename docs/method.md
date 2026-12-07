@@ -106,6 +106,9 @@ in the following ways.
 | Takehi et al., original study | run logs `RikiyaT/lm_understand-logs` (`exp8_math`) | MATH-500 7.9% → 12.3% at 10 passes, 48.1% at 50 passes |
 | Kundu, Claude Opus 5.5 replication | arXiv:2611.20953 | 6.7% → 51.4% at 10 passes with output-side edits allowed |
 | XLRA, coding | project repository | MBPP+ and HumanEval+ pooled 19.0% → 27.6% |
+| Yang, Wang, Bai | arXiv:2611.38097, Table 2 | same model and sampling settings, decoding changes only: thinking off 48.6%, end-of-thinking bias 39.6%, loop stop 33.6%, budget forcing 33.4%; published 50-pass edit re-measured at 51.7% (base 7.6%) |
+| Syed | arXiv:2611.33133, Table 7 | published edit 52.1% → 62.2% with a gradient edit added at half strength (strength chosen on MATH-500) |
+| Ling et al., Self-WSP | arXiv:2611.28833, Table 1 | the 0.8B model edits itself: 7.0% → 24.7%, 32.2% after continued rounds |
 
 These figures are as reported by the sources and were not re-measured here;
 `results/tables/T16_prior_work.md` sets them next to this study's results.

@@ -3,9 +3,11 @@
 | Document | Content |
 |---|---|
 | [`method.md`](method.md) | The method as run: editor tools and limits, practice data, evaluation, differences from the original study, prior work |
-| [`analysis-plan.md`](analysis-plan.md) | The pre-registered analysis, committed before the first scored session, with dated additions of 12/3 (second evaluation run) and 12/5 (exploratory analyses) |
-| [`editing-sessions.md`](editing-sessions.md) | Index of the six repeat-1 sessions, the deviations to state in the report, and the audit verdict fixed before the evaluations |
+| [`analysis-plan.md`](analysis-plan.md) | The pre-registered analysis, committed before the first scored session, with dated additions of 12/3 (second evaluation run), 12/5 (exploratory analyses) and 12/6 (second editing round) |
+| [`editing-sessions.md`](editing-sessions.md) | Index of the six repeat-1 sessions and the two second-round sessions, the deviations to state in the report, and the audit verdict fixed before the evaluations |
 | [`gates/2026-12-01-pre-editing.md`](gates/2026-12-01-pre-editing.md), [`gates/2026-12-02-pre-session.md`](gates/2026-12-02-pre-session.md) | Results of the checks passed before any scored session, and the freeze of harness and brief |
+| [`gates/2026-12-06-round2.md`](gates/2026-12-06-round2.md) | Checks passed before the second editing round |
+| [`round2-pool.json`](round2-pool.json) | Which MBPP test-split problems the second-round coding practice set left out, and why |
 | [`running.md`](running.md) | How to run each stage |
 
 ## Timeline
@@ -18,3 +20,5 @@
 | 12/3 | Audit verdict and second-run addition committed, then evaluations submitted |
 | 12/3–12/5 | Fourteen evaluations (run 1 at seed 0, run 2 at seed 1000) |
 | 12/5–12/6 | Analysis |
+| 12/6 | Second editing round: Fable 5.2 continues its two round-1 checkpoints (gates R1–R9), four evaluations, tables T20–T26 |
+| 12/7 | Cross-seed control of the second round (T27), prior work updated (T16), documents finalised |
