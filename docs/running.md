@@ -108,6 +108,29 @@ forward-pass types and throughput. `--smoke-max-tokens N` runs a capped session 
 final checkpoint is written on the cluster under `editing/<session>/checkpoint` and evaluated with the
 unchanged `formal` action. Do not run `gl-sync.sh` while a session is running.
 
+### Continued sessions (round 2)
+
+A continued session starts from an edited checkpoint and uses its own practice data and cluster checkout:
+
+```bash
+python tools/round2_data.py                       # data-r2/practice/, runs/practice-pool-r2/, docs/round2-pool.json
+rsync -a -e "ssh -S ~/.ssh/cm-greatlakes" data-r2/ CLUSTER_HOST:ROOT/data-r2/
+rsync -a -e "ssh -S ~/.ssh/cm-greatlakes" runs/practice-pool-r2/ CLUSTER_HOST:ROOT/practice-pool-r2/
+# inside a held job: the starting model's answers to the new practice problems ("original" side)
+bash ~/wsp-greatlakes/scripts/greatlakes.sh ROOT pool-base ROOT/editing/fable-math-r1/checkpoint \
+  ROOT/data-r2 ROOT/pool-r2/fable-math-r1/gsm8k gsm8k
+scripts/gl-sync-r2.sh                             # round-2 checkout: round-1 checkout + 7 harness files
+python scripts/gate_kernel.py JOBID fable-math-r1 # kernel gate of a continued session
+python scripts/gate_worker.py JOBID --continue-from fable-math-r1 --full
+WSP_ACCOUNT=ACCOUNT scripts/launch-chain.sh fable math 1 --continue-from fable-math-r1
+```
+
+`scripts/launch-chain.sh` holds a job, waits until it runs, starts the session in it and cancels the job at
+the end; `scripts/launch-round2.sh` ran the two round-2 sessions of 2026-12-06 one after the other. The
+starting checkpoint's SHA-256 is read from `runs/checkpoints/checkpoint-sha256.txt` and checked by every
+process. The finished checkpoint is evaluated with the unchanged `formal` action, as in round 1. Never run
+`gl-sync-r2.sh` while a session is running.
+
 ## 4. Analysis
 
 See [`analysis/README.md`](../analysis/README.md). In short:
@@ -115,6 +138,7 @@ See [`analysis/README.md`](../analysis/README.md). In short:
 ```bash
 .venv/bin/python -m analysis.run_all              # all deterministic steps
 .venv/bin/python -m analysis.run_all --heavy      # + checkpoint hashing and teacher forcing (C3)
+.venv/bin/python -m analysis.rounds               # round 2: T20-T27, F11
 .venv/bin/python -m pytest tests/
 ```
 

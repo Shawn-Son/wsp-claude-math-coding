@@ -53,8 +53,10 @@ practice sets (pre-registered as an addition before evaluation; one session per 
 | Math, MATH-500 | 54.1% → 58.6% | +4.5 [2.2, 6.8] | +7.3 | yes |
 | Coding, HumanEval+ | 30.5% → 27.8% | −2.6 [−6.1, 0.8] | −0.2 | no |
 
-The second math round again buys finishing (68% → 90% of answers finished) at a cost in accuracy among
-finished answers (78% → 65%). Details are in section 13 of the summary.
+The second math round again raises finishing (68% → 90% of answers finished). Accuracy among finished
+answers falls (78% → 65%) because answers that used to be cut now finish and are seldom correct; measured
+across seeds, round 2 does at least as well as round 1 on the answers and problems round 1 already solved.
+Details are in section 13 of the summary.
 
 ## Design in brief
 

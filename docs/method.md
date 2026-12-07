@@ -1,6 +1,7 @@
 # Method, as run
 
-What was actually done in the six repeat-1 sessions and their evaluations. Exact values are in
+What was actually done in the six repeat-1 sessions, the two continued (round-2) sessions and their
+evaluations. Exact values are in
 `protocol.json`; the brief every editor received is `prompts/editor.md`; deviations and the audit verdict are
 in [`editing-sessions.md`](editing-sessions.md).
 
@@ -48,6 +49,36 @@ in [`editing-sessions.md`](editing-sessions.md).
 - The analysis is fixed in [`analysis-plan.md`](analysis-plan.md): paired bootstrap over problems (10,000
   resamples), Holm correction within a domain, McNemar's exact test as secondary. Analyses added after the
   results were seen are labelled exploratory.
+
+## Continued editing (round 2)
+
+Added on 2026-12-06, after all round-1 results had been seen; the reading of its results was fixed in
+[`analysis-plan.md`](analysis-plan.md) (addition of 2026-12-06) before any round-2 checkpoint existed.
+
+- **Starting models:** the round-1 checkpoints of the two Fable sessions (`fable-math-r1`,
+  `fable-coding-r1`). The editor is Fable 5.2 again (`python -m wsp.launch_editor fable math 1
+  --continue-from fable-math-r1`); the session is named `<parent>-round2`.
+- **Same as round 1:** tools, the 10-pass and other limits, edit rules, generation settings and the brief,
+  plus one added "Continuation" block (`CONTINUATION` in `wsp/launch_editor.py`). It tells the editor that
+  the starting model already contains its earlier edit, that "original" now means this starting model, and
+  that it may keep, change or undo any part of that edit.
+- **What the editor can read in addition:** its round-1 report (`WORK/round1_report.md`), the round-1 work
+  folder (`ROUND1`, read-only) and the unedited tensors (`load_unedited`). It is never shown a benchmark
+  result. The checkout it can read (`~/wsp-greatlakes-r2`, built by `scripts/gl-sync-r2.sh`) is the round-1
+  checkout with seven harness files replaced; tests, analysis, results and docs are not in it.
+- **New practice data** (`tools/round2_data.py`): GSM8K training problems 1,025–2,048 for math; 372 problems of
+  the MBPP test split for coding, after removing problems close to or asking for the same function as a
+  HumanEval+ problem and repeats of round-1 problems (list in [`round2-pool.json`](round2-pool.json)).
+- **Stored answers of the starting model** to the new practice problems (`greatlakes.sh ROOT pool-base`), one
+  sample per problem, reused as the "original" side of paired comparisons; a pass is still charged.
+- **Starting-model checks:** the SHA-256 of the starting checkpoint is passed to the controller, worker and
+  kernel and checked at every start; a mismatch stops the session (gate R6 in
+  [`gates/2026-12-06-round2.md`](gates/2026-12-06-round2.md)).
+- **What is scored:** the starting model with the tensors saved in the round-2 session, evaluated exactly as
+  in round 1 (both runs, the same frozen checkouts).
+- **Analysis:** `analysis/rounds.py` (tables T20–T27, figure F11). Round 2 minus round 1 in run 1 is the
+  main result, run 2 the replication; round-2 sessions enter no round-1 table or test. T27 (cross-seed
+  control) is exploratory.
 
 ## Differences from the original study
 
