@@ -238,11 +238,11 @@ def fig(smp):
     colors = {"correct": "#55A868", "finished_wrong": "#DD8452", "cut_answer": "#8172B3", "cut_think": "#7f7f7f"}
     names = {"correct": "correct", "finished_wrong": "finished, wrong", "cut_answer": "cut in the answer",
              "cut_think": "cut while thinking"}
-    fig_, axes = figs.plt.subplots(1, len(ps), figsize=(3.4 * len(ps), 3), squeeze=False)
+    fig_, axes = figs.plt.subplots(1, len(ps), figsize=(4.2 * len(ps), 3), squeeze=False)
     for ax, (parent, child) in zip(axes[0], ps):
         labels, x = [], 0
         for run in config.RUN_SEEDS:
-            for label, session in (("Baseline", "baseline"), ("Round 1", parent.name), ("Round 2", child.name)):
+            for label, session in (("Base", "baseline"), ("R1", parent.name), ("R2", child.name)):
                 d = smp[(smp.domain == child.domain) & (smp.session == session) & (smp.run == run)]
                 if d.empty:
                     continue

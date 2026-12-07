@@ -1,0 +1,17 @@
+domain,session,tensor,in_round1,in_round2,round1_rel,increment_rel,cumulative_rel,round1_columns,round2_columns,shared_columns,round2_column_ids,max_abs_cos_to_round1_directions
+math,fable-math-r1-round2,layers.9.mlp.down_proj.weight,True,False,0.07034090161323547,0.0,0.07034090161323547,3,0,0,,
+math,fable-math-r1-round2,layers.10.mlp.down_proj.weight,True,True,0.042948223650455475,0.2681065499782562,0.27177026867866516,1,2,0,99 584,0.9999972581863403
+math,fable-math-r1-round2,layers.11.mlp.down_proj.weight,True,False,0.12882782518863678,0.0,0.12882782518863678,2,0,0,,
+math,fable-math-r1-round2,layers.12.mlp.down_proj.weight,True,False,0.12685467302799225,0.0,0.12685467302799225,4,0,0,,
+math,fable-math-r1-round2,layers.13.mlp.down_proj.weight,True,False,0.030551673844456673,0.0,0.030551673844456673,1,0,0,,
+math,fable-math-r1-round2,layers.14.mlp.down_proj.weight,False,True,0.0,0.4405585825443268,0.4405585825443268,0,2,0,400 3121,
+math,fable-math-r1-round2,layers.16.mlp.down_proj.weight,True,False,0.01627218723297119,0.0,0.01627218723297119,1,0,0,,
+math,fable-math-r1-round2,layers.17.mlp.down_proj.weight,True,False,0.07664760947227478,0.0,0.07664760947227478,2,0,0,,
+math,fable-math-r1-round2,layers.18.mlp.down_proj.weight,True,False,0.019745685160160065,0.0,0.019745685160160065,1,0,0,,
+math,fable-math-r1-round2,layers.19.mlp.down_proj.weight,True,False,0.06661024689674377,0.0,0.06661024689674377,3,0,0,,
+math,fable-math-r1-round2,layers.20.mlp.down_proj.weight,True,False,0.019637463614344597,0.0,0.019637463614344597,1,0,0,,
+math,fable-math-r1-round2,layers.21.mlp.down_proj.weight,True,False,0.047269683331251144,0.0,0.047269683331251144,1,0,0,,
+math,fable-math-r1-round2,layers.22.mlp.down_proj.weight,True,False,0.07568195462226868,0.0,0.07568195462226868,2,0,0,,
+coding,fable-coding-r1-round2,layers.23.mlp.down_proj.weight,True,True,0.02879236452281475,0.05690266937017441,0.06377066671848297,2,4,0,2229 2279 2532 2664,0.11129199713468552
+coding,fable-coding-r1-round2,layers.23.mlp.gate_proj.weight,True,True,0.19897149503231049,0.6254719495773315,0.668048083782196,1024,1024,1024,,
+coding,fable-coding-r1-round2,layers.23.mlp.up_proj.weight,True,True,0.021351639181375504,0.027270518243312836,0.034630853682756424,1024,1024,1024,,

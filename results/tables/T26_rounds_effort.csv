@@ -1,0 +1,5 @@
+domain,round,session,hours,cost_usd,turns,passes,code_runs,edited_tensors,auto_finalized
+math,round1,fable-math-r1,2.3967338463332917,40.28713320000003,156,10,143,12,False
+math,round2,fable-math-r1-round2,3.194411912560463,41.20057959999998,159,10,143,2,False
+coding,round1,fable-coding-r1,2.1481411874956553,26.6621366,124,10,110,3,False
+coding,round2,fable-coding-r1-round2,2.5537232111559973,37.391124600000005,148,10,132,3,False
