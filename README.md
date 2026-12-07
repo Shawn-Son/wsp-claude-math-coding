@@ -110,7 +110,7 @@ regenerated from a clone. [`results/README.md`](results/README.md) gives the exa
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt -r requirements-analysis.txt
-.venv/bin/python -m pytest tests/        # 60 tests run from a clone; 8 more need the undistributed data
+.venv/bin/python -m pytest tests/        # 67 tests run from a clone; 11 more need the undistributed data
 ```
 
 Baseline and checkpoint evaluation, editing sessions and the analysis pipeline are described step by step in
