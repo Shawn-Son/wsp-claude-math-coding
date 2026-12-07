@@ -1,6 +1,7 @@
 import json, csv, torch
 from safetensors import safe_open
-root='/Users/minhyeokson/Desktop/WSP/'
+import pathlib
+root=str(pathlib.Path(__file__).resolve().parents[2])+'/'
 orig=safe_open(root+'models/Qwen3.5-0.8B/model.safetensors-00001-of-00001.safetensors','pt')
 sessions=[s['name'] for s in json.load(open(root+'analysis/sessions.json'))]
 rows=[]

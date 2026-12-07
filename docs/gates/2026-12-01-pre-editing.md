@@ -1,10 +1,10 @@
 # Pre-editing gate results (2026-12-01)
 
-Great Lakes `si650f26_class`, `spgpu` A40 (job 44429), vLLM 0.34.0 SIF, transformers 5.22.2.
+Great Lakes, `spgpu` A40 (job 44429), vLLM 0.34.0 SIF, transformers 5.22.2.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| G1 access | Pass | `si650f26_class` gres/gpu=1, 8 h, 2 jobs; `srun --jobid --overlap` from the login node reaches the A40 (46 GB) |
+| G1 access | Pass | The Slurm account allows gres/gpu=1, 8 h, 2 jobs; `srun --jobid --overlap` from the login node reaches the A40 (46 GB) |
 | G2 baseline | Pass | MATH-500 114/1500 (40/44/30), token-limit 1387/1500; HumanEval+ 129/492 (38/46/45); manifests A40, batch 16, runner hash `06e6fec01d14` = current `wsp/run.py`. Raw outputs copied to `runs/baseline-a40/` (247 MB) |
 | G3 worker equivalence | Pass | HF vs vLLM, unedited, 8 prompts: top-1 token identical 8/8, top-1 logprob diff ≤ 0.022; remaining top-20 gaps are bf16 logit steps (0.125/0.25). Edit moves vLLM logprobs (max 3.08), so the sync works. Revert → generations identical to unedited; replay → identical checksum and generations |
 | G4 export | Pass | Zero-edit export: no changes. After an edit, all 401 vLLM parameters in the worker hash-equal a fresh vLLM loaded from the exported checkpoint, and top-20 next-token logprobs match exactly (diff 0.0) with the same engine settings. Sampled text from `run.py --checkpoint` (max_num_seqs 2) diverged from the worker (16) after ~10 tokens on 1 of 2 prompts; that is engine-configuration noise on a deliberately broken model, not a weight difference |

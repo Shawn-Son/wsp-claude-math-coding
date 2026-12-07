@@ -14,7 +14,7 @@ import time
 from . import config
 
 STEPS = ["samples", "integrity", "outcomes", "process", "examples", "timeline", "practice", "anatomy", "mechanism",
-         "agreement", "closing", "claims", "synthesis", "effort", "convergence", "verify", "rounds"]
+         "agreement", "closing", "claims", "synthesis", "rounds", "effort", "convergence", "verify"]
 HEAVY = {"mechanism"}
 
 

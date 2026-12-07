@@ -7,8 +7,6 @@ repeat-1 sessions (3 editors × 2 domains) are included in sections 1–12; sect
 sessions of the second editing round. Run 1 = seed 0 (primary), run 2 = seed 1000
 (replication), pooled = 6 samples per problem (secondary).
 
-Translated from the Korean original (in this file's git history).
-
 ## 1. Benchmark results [registered] (T1, T2, T3, F1)
 
 | Domain | Editor | Baseline → edited (run 1) | Difference [95% CI] | Holm p | Run-2 difference | Replicated |
@@ -337,6 +335,14 @@ disappears in run 2).
   10-pass result, and about Kundu's size without the output side. Baseline measurement, number of samples
   and conditions differ, so the comparison of sizes is rough. XLRA (coding) +8.6 (MBPP+ and HumanEval+
   pooled; HumanEval+ alone barely moves) points the same way as our coding result (not replicated).
+- **Follow-up studies of November 2026 (T16):** Yang, Wang and Bai (arXiv:2611.38097) ran the unedited model
+  with the same sampling settings and changed only the decoding: thinking off reaches 48.6%, an
+  end-of-thinking bias 39.6%, loop stop 33.6% and budget forcing 33.4%; the published 50-pass edit measures
+  51.7% there. Our Sonnet and Opus math edits (about 34%) sit at the level of loop stop and budget forcing,
+  Fable's round-1 edit (about 54%) near the published edit, and the second round (58.6% and 60.2%) above
+  thinking off. Self-WSP (Ling et al., arXiv:2611.28833), where the 0.8B model edits itself, reaches 24.7%
+  and 32.2% after continued rounds. Syed (arXiv:2611.33133) adds a gradient edit to the published edit:
+  52.1% → 62.2%, with the edit strength chosen on MATH-500 itself.
 - **Is it the same fix (T17, F10):** in math, the correlation of per-problem scores between editors is
   0.83–0.93 of the retest ceiling; the edited models are far more like each other than like the baseline
   (0.50–0.75). The weight directions are mostly orthogonal (largest |cos| 0.03–0.49) while the behaviour is
@@ -364,7 +370,7 @@ disappears in run 2).
   adjudicated files, the round-1 syntheses, three sets of labels and both adjudications. They are not
   distributed (see `results/README.md`).
 
-## 11. Points for the researcher's review
+## 11. Open points of interpretation
 
 1. **The early-closing judgment.** The editor instructions put "closing the thinking early regardless of the
    problem" out of scope.
@@ -401,11 +407,11 @@ disappears in run 2).
 
 ## 12. Limitations
 
-- There is one session per cell (before repeat 2). Editor differences cannot yet be separated from chance
+- There is one session per cell. Editor differences cannot yet be separated from chance
   between sessions. Editor comparisons are reported descriptively only (pre-registered A7).
 - The plan gave the roles R2, C2 and S2 to Fable 5.2; because of a usage limit Sonnet 5.5 took them. When
   the limit lifted, Fable was added as a third (R3, C3, S3).
-  - So there are two rounds of adjudication, and round 2 checks the round-1 result against R3. This is not
+  - So there are two adjudication passes, and the second pass checks the first pass's result against R3. This is not
     the same as adjudicating three readings together from the start.
   - Some reading and adjudicating models are the same as an editor (Opus read the Opus sessions, Fable the
     Fable sessions). The round-2 adjudicators of the Fable sessions checked separately the places where R3

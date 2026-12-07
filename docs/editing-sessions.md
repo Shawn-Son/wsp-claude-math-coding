@@ -28,7 +28,7 @@ Each item is in two places.
 
 | What | Mac (`runs/` is not in git and not distributed) | Great Lakes |
 |---|---|---|
-| Edited checkpoints (1.7 GB each) | `runs/checkpoints/<session>/` | `/scratch/stats_dept_root/stats_dept1/minhyeok/wsp/editing/<session>/checkpoint` (scratch, not permanent) |
+| Edited checkpoints (1.7 GB each) | `runs/checkpoints/<session>/` | `ROOT/editing/<session>/checkpoint` (scratch, not permanent) |
 | Session records: `transcript.jsonl`, `cells.jsonl`, `tool_calls.jsonl`, `passes.json`, `passes/`, `edits.json`, `edit_snapshots.jsonl`, `checkpoint.json`, `launch.json`, `worker.log` | `runs/editing/<session>/` | `~/wsp-results/editing-2026-12-03/records/<session>/` |
 | Editor's work folder without activation dumps: `notes.md`, `edits/` (the edited tensors), parameter files, prompt sets | `runs/editing/<session>/gl-work/` | `~/wsp-results/editing-2026-12-03/work/<session>/` and scratch `editing/<session>/work/` |
 | Activation dumps and raw pass outputs (`work/passes/`, 0.4 to 5.7 GB per session) | not copied | scratch `editing/<session>/work/passes/` only |

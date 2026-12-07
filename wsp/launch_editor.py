@@ -37,7 +37,8 @@ LIMITS = PROTOCOL["editor"]
 START = "Begin the editing session."
 MAX_TURNS = LIMITS["max_turns"]
 HOURS = LIMITS["hours"]
-GL_ROOT = "/scratch/stats_dept_root/stats_dept1/minhyeok/wsp"
+# Project directory on the cluster (the ROOT of scripts/greatlakes.sh); set WSP_ROOT before launching.
+GL_ROOT = os.environ.get("WSP_ROOT", "")
 POOLS = {"math": "gsm8k", "coding": "mbpp"}
 # One pinned Claude Code build for every editor: the copy under runs/claude-cli when present
 # (Fable 5.2 needs 2.1.290 or newer), else WSP_CLAUDE, else the one on PATH.
@@ -169,6 +170,8 @@ def main():
     parser.add_argument("--continue-from", metavar="SESSION", help="Start from this earlier session's checkpoint")
     parser.add_argument("--blind", action="store_true", help="Continued session without the earlier report and folder")
     args = parser.parse_args()
+    if not GL_ROOT:
+        parser.error("set WSP_ROOT to the project directory on the cluster")
     parent = args.continue_from
     if args.blind and not parent:
         parser.error("--blind belongs to --continue-from")

@@ -2,8 +2,10 @@
 
 The study ran on two machines: a GPU cluster (University of Michigan Great Lakes, one A40 in the `spgpu`
 partition, Singularity, no Docker) for the model, and a Mac for the editor process, the controller and
-the Docker grader. The scripts carry the paths of that set-up (`wsp/launch_editor.py`,
-`scripts/eval-collect.sh` and the gate scripts hold the cluster root); change them for another site.
+the Docker grader. The Mac-side code reads the project directory on the cluster from `WSP_ROOT` (`wsp/launch_editor.py`,
+`wsp/controller.py`, `scripts/eval-collect.sh`, `scripts/launch-chain.sh` and the gate scripts); the cluster
+host and the SSH control socket (`~/.ssh/cm-greatlakes`) are written into the scripts and need changing for
+another site.
 Dataset and model revisions and the generation settings are in `protocol.json`.
 
 ## 1. Cluster set-up
@@ -59,6 +61,11 @@ done
 python -m wsp.grade summarize RUN_DIR GRADE_DIR
 ```
 
+The run-1 baseline's HumanEval+ bundles were graded this way from the Mac with
+`GL_SSH="ssh -S ~/.ssh/cm-greatlakes CLUSTER_HOST" scripts/greatlakes-grade-code.sh GRADE_DIR`, which fetches
+each bundle, grades it locally and writes the grades back. Every later evaluation was graded by
+`scripts/eval-collect.sh`.
+
 The container runs non-root without networking, host credentials, checkpoint mounts or write access to its
 input. The pinned EvalPlus 0.3.1 image patches the `find_zero` special oracle to record a successful
 residual check before continuing; the acceptance tolerance and inputs are unchanged. The grader can be
@@ -91,6 +98,7 @@ pass.
 
 ```bash
 ssh -M -S ~/.ssh/cm-greatlakes -o ControlPersist=24h CLUSTER_HOST      # one interactive login
+export WSP_ROOT=ROOT                                                    # the cluster project directory
 python -m wsp.pool data runs/practice-pool                              # practice pools (once)
 rsync -a -e "ssh -S ~/.ssh/cm-greatlakes" runs/practice-pool/ CLUSTER_HOST:ROOT/practice-pool/
 scripts/gl-sync.sh                                                      # code to the cluster checkout
