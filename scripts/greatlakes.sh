@@ -5,7 +5,7 @@ script=$(realpath "$0")
 cd "$(dirname "$script")/.."
 
 usage() {
-  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|pool|check RUN_DIR CHECKPOINT|hold|worker SESSION [MAX_TOKENS]|kernel-setup|kernel SESSION DATASET|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
+  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|pool|pool-base CHECKPOINT DATA_DIR OUT_DIR DATASET|check RUN_DIR CHECKPOINT|hold|worker SESSION [MAX_TOKENS] [--base CHECKPOINT]|kernel-setup|kernel SESSION DATASET [--base CHECKPOINT] [--pool FILE] [--round1 DIR]|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
   exit 2
 }
 [[ $# -ge 2 ]] || usage
@@ -58,26 +58,56 @@ if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
   if [[ $action == kernel ]]; then
     # The editor's Python: CPU only, no network, and it sees nothing but the model files, its practice
     # pool and its own work folder.
-    [[ $# -eq 2 && ( $2 == gsm8k || $2 == mbpp ) ]] || usage
+    # A continued session (--base) starts from an edited checkpoint: that checkpoint is /model, the
+    # unedited model is /model0, and --round1 is the earlier session's work folder, read-only at /round1.
+    [[ $# -ge 2 && ( $2 == gsm8k || $2 == mbpp ) ]] || usage
     work="$(realpath -m "$1")/work"
+    dataset=$2
+    shift 2
+    base=''
+    pool="$root/practice-pool/$dataset.json"
+    round1=''
+    while [[ $# -gt 0 ]]; do
+      [[ $# -ge 2 && -n $2 ]] || usage
+      case $1 in
+        --base) base=$(realpath -e "$2") ;;
+        --pool) pool=$(realpath -e "$2") ;;
+        --round1) round1=$(realpath -e "$2") ;;
+        *) usage ;;
+      esac
+      shift 2
+    done
     mkdir -p "$work"
-    snapshot=$(echo "$HF_HOME"/hub/models--Qwen--Qwen3.5-0.8B/snapshots/*)
+    unedited=$(echo "$HF_HOME"/hub/models--Qwen--Qwen3.5-0.8B/snapshots/*)
+    test -d "$unedited"
+    snapshot=${base:-$unedited}
     test -d "$snapshot"
     # Bind each model file on its own: the hub's shared blob store may hold other downloads.
     binds=()
     for file in "$snapshot"/*; do
       binds+=(--bind "$(realpath -e "$file"):/model/$(basename "$file"):ro")
     done
+    extra=()
+    if [[ -n $base ]]; then
+      for file in "$unedited"/*; do
+        binds+=(--bind "$(realpath -e "$file"):/model0/$(basename "$file"):ro")
+      done
+      extra+=(--unedited /model0)
+    fi
+    if [[ -n $round1 ]]; then
+      binds+=(--bind "$round1:/round1:ro")
+      extra+=(--round1 /round1)
+    fi
     # unshare -rn (inside the container) gives the kernel an empty network namespace.
     exec singularity exec --containall --no-home --cleanenv "${binds[@]}" \
-      --bind "$root/practice-pool/$2.json:/practice.json:ro" --bind "$PWD:/code:ro" \
+      --bind "$pool:/practice.json:ro" --bind "$PWD:/code:ro" \
       --bind "$root/kernel-venv:$root/kernel-venv:ro" --bind "$work:/work" --pwd /work \
       --env "PYTHONPATH=/code,OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8},PYTHONDONTWRITEBYTECODE=1" \
-      "$image" unshare -rn "$root/kernel-venv/bin/python" -m wsp.kernel /model /practice.json /work
+      "$image" unshare -rn "$root/kernel-venv/bin/python" -m wsp.kernel /model /practice.json /work "${extra[@]}"
   fi
   options=(--cleanenv --bind "$root:$root" --bind "$PWD:$PWD:ro" --pwd "$PWD"
            --env "WSP_IN_CONTAINER=1,SLURM_JOB_ID=$SLURM_JOB_ID,WSP_SEED=${WSP_SEED:-}")
-  if [[ $action == smoke || $action == bench || $action == pool || $action == check || $action == formal || $action == worker ]]; then
+  if [[ $action == smoke || $action == bench || $action == pool || $action == pool-base || $action == check || $action == formal || $action == worker ]]; then
     options+=(--nv)
     if [[ -n ${CUDA_VISIBLE_DEVICES:-} ]]; then
       options+=(--env "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES")
@@ -184,6 +214,18 @@ PY
     "$python" -m wsp.grade prepare "$root/pool/gsm8k" "$data" "$root/pool/gsm8k/grades"
     "$python" -m wsp.grade summarize "$root/pool/gsm8k" "$root/pool/gsm8k/grades"
     ;;
+  pool-base)
+    # Answers of an edited checkpoint to a practice pool (one sample per problem, per-problem seed): the
+    # "original" side of paired comparisons in a session that continues from that checkpoint.
+    [[ $# -eq 4 && ( $4 == gsm8k || $4 == mbpp ) ]] || usage
+    export HF_HUB_OFFLINE=1
+    out=$(realpath -m "$3")
+    "$python" -m wsp.run "$4" "$(realpath -e "$2")" "$out" --batch 48 --checkpoint "$(realpath -e "$1")"
+    "$python" -m wsp.grade prepare "$out" "$(realpath -e "$2")" "$out/grades"
+    if [[ $4 == gsm8k ]]; then
+      "$python" -m wsp.grade summarize "$out" "$out/grades" || echo 'Summary failed; the answers are complete.' >&2
+    fi
+    ;;
   check)
     # Gate: an exported checkpoint, loaded the way the formal runs load it, on the first 48 practice problems.
     [[ $# -eq 2 ]] || usage
@@ -213,10 +255,23 @@ PY
     ;;
   worker)
     # Editor-session GPU worker: JSON lines on stdin/stdout. Optional token cap for smoke sessions.
-    [[ $# -ge 1 && $# -le 2 ]] || usage
+    # --base CHECKPOINT starts a continued session from an edited checkpoint instead of the unedited model.
+    [[ $# -ge 1 ]] || usage
+    session=$1
+    shift
+    cap=()
+    base=()
+    if [[ $# -gt 0 && $1 != --base ]]; then
+      cap=(--max-tokens "$1")
+      shift
+    fi
+    if [[ $# -gt 0 ]]; then
+      [[ $# -eq 2 && $1 == --base && -n $2 ]] || usage
+      base=(--base "$(realpath -e "$2")")
+    fi
     export HF_HUB_OFFLINE=1
-    mkdir -p "$1"
-    "$python" -m wsp.worker "$1" ${2:+--max-tokens "$2"}
+    mkdir -p "$session"
+    "$python" -m wsp.worker "$session" "${cap[@]}" "${base[@]}"
     ;;
   *) usage ;;
 esac

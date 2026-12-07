@@ -1,7 +1,11 @@
 import unittest
 
 from wsp.io import PROTOCOL
-from wsp.launch_editor import build, prompt
+import hashlib
+import json
+from pathlib import Path
+
+from wsp.launch_editor import base_sha256, build, label, prompt
 
 
 class LaunchTests(unittest.TestCase):
@@ -29,6 +33,39 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(args[args.index("--smoke-max-tokens") + 1], "1024")
         self.assertTrue(args[args.index("--pool") + 1].endswith("mbpp.json"))
         self.assertTrue(args[args.index("--remote-session") + 1].endswith("/editing/sonnet-coding-r0-smoke"))
+
+    def test_continued_session(self):
+        if not (Path(__file__).resolve().parents[1] / "runs/checkpoints/checkpoint-sha256.txt").exists():
+            self.skipTest("checkpoint hashes are not in this checkout")
+        session, config, command, _ = build("fable", "math", 1, "123", parent="fable-math-r1")
+        args = config["mcpServers"]["wsp"]["args"]
+        self.assertTrue(str(session).endswith("runs/editing/fable-math-r1-round2"))
+        self.assertTrue(args[args.index("--pool") + 1].endswith("runs/practice-pool-r2/gsm8k.json"))
+        self.assertTrue(args[args.index("--base") + 1].endswith("/editing/fable-math-r1/checkpoint"))
+        self.assertEqual(args[args.index("--base-sha256") + 1], base_sha256("fable-math-r1"))
+        self.assertTrue(args[args.index("--cache-dir") + 1].endswith("/pool-r2/fable-math-r1/gsm8k"))
+        self.assertTrue(args[args.index("--round1") + 1].endswith("/editing/fable-math-r1/work"))
+        self.assertEqual(args[args.index("--code") + 1], "~/wsp-greatlakes-r2")
+        brief = command[command.index("--system-prompt") + 1]
+        self.assertEqual(brief, prompt("math", continued=True))
+        self.assertIn("WORK/round1_report.md", brief)
+        self.assertIn("numbers 1,025 to 2,048", brief)
+        self.assertNotIn("the unedited model", brief)
+        self.assertNotIn("{", brief.replace("\\boxed{}", ""))
+        blind = build("fable", "math", 1, "123", parent="fable-math-r1", blind=True)[1]["mcpServers"]["wsp"]["args"]
+        self.assertNotIn("--round1", blind)
+        self.assertNotIn("Continuation", prompt("math", continued=True, blind=True))
+        self.assertEqual(label("sonnet", "coding", 1, 512, "fable-coding-r1"), "fable-coding-r1-round2-by-sonnet-smoke")
+        with self.assertRaises(ValueError):
+            label("fable", "coding", 1, None, "fable-math-r1")
+
+    def test_first_round_briefs_unchanged(self):
+        for name, domain in (("fable-math-r1", "math"), ("fable-coding-r1", "coding")):
+            record = Path(__file__).resolve().parents[1] / "runs/editing" / name / "launch.json"
+            if not record.exists():
+                self.skipTest("session records are not in this checkout")
+            self.assertEqual(hashlib.sha256(prompt(domain).encode()).hexdigest(),
+                             json.loads(record.read_text())["brief_sha256"])
 
     def test_briefs_identical_apart_from_domain_and_free_of_hints(self):
         math, coding = prompt("math"), prompt("coding")

@@ -11,6 +11,17 @@ Six sessions, run in the order the researcher set. Every session ended with the 
 | fable-math-r1 | 07:32 to 09:55 | 10 | 22 neuron columns in `mlp.down_proj` of layers 9-13 and 16-22: "Wait" promoter zeroed, conclusion and repetition detectors wired to `</think>`, start guard | GSM8K 11.7% to 77.3% (71.1% without selection on the check set) |
 | fable-coding-r1 | 11:22 to 13:31 | 10 | layer 23 MLP neurons 3468 and 3311: veto a second code block after the implementation | pooled 28.3% to 30.8%; held-out +2.5 ± 1.5 |
 
+## Second editing round (2026-12-06)
+
+Two sessions continue Fable's round-1 checkpoints with Fable 5.2 as editor again (design and analysis:
+`docs/analysis-plan.md`, addition of 2026-12-06; gates: `docs/gates/2026-12-06-round2.md`). Both ended with
+the editor's own `finalize`. They are stored like the round-1 sessions, under their own names.
+
+| Session | Starts from | Time (EST) | Passes | Edit added in round 2 | Practice (editor's held-out check) |
+|---|---|---|---|---|---|
+| fable-math-r1-round2 | fable-math-r1 | 05:47 to 08:58 | 10 | four neuron columns in `mlp.down_proj` of layers 10 (99, 584) and 14 (400, 3121): run-length counters wired to `</think>`; round-1 edit kept | cut answers 6–11% to 0–1%; GSM8K 72.7% to 71.9%; own MATH-style set 83.5% to 87.9% (+4.5, SE 2.8) |
+| fable-coding-r1-round2 | fable-coding-r1 | 08:59 to 11:32 | 10 | layer 23 `mlp.down_proj`, `gate_proj`, `up_proj`: exit from verbatim reasoning loops, fewer defensive `raise` guards | 31.2% to 35.3% on 744 answers (+3.6 ± 1.5) |
+
 ## Where everything is
 
 Each item is in two places.

@@ -73,7 +73,7 @@ def paired_summary(original, edited):
 
 class Controller:
     def __init__(self, session_dir, domain, pool_file, start_worker, start_kernel, remote_session, cache_dir,
-                 grader=None, hours=None, limits=None, smoke=False):
+                 grader=None, hours=None, limits=None, smoke=False, base_sha256=None):
         self.session = Path(session_dir)
         if (self.session / "passes.json").exists():
             raise ValueError("Start each editing session in a fresh session directory")
@@ -84,6 +84,8 @@ class Controller:
         if domain == "coding" and not grader:
             raise ValueError("Coding sessions need the isolated grader command")
         self.grader, self.smoke = grader, smoke
+        # Continued sessions: the weight file both remote processes must have loaded as their "original".
+        self.base_sha256 = base_sha256
         self.remote_session, self.cache_dir = remote_session, cache_dir
         self.deadline = time.time() + 3600 * (hours if hours is not None else self.limits["hours"])
         self.kernel_grace = 120
@@ -112,8 +114,20 @@ class Controller:
             self.clients[name].kill()
         self.clients[name] = None
         client = self.starters[name]()
-        client.call("ready", timeout=READY_TIMEOUT)
+        reply = client.call("ready", timeout=READY_TIMEOUT)
+        self._check_base(name, reply, client)
         self.clients[name] = client
+
+    def _check_base(self, name, reply, client=None):
+        """A continued session must never run on other weights than its starting checkpoint."""
+        if self.base_sha256 is None:
+            return
+        found = (reply or {}).get("weights_sha256")
+        if found != self.base_sha256:
+            if client is not None:
+                client.kill()
+            self._log("restarts.jsonl", {"time": time.time(), "process": name, "wrong_base": found})
+            raise WorkerError(f"The {name} loaded weights {found}, not the starting checkpoint {self.base_sha256}")
 
     def _call(self, name, op, args=None, timeout=900):
         if not self.ready.wait(READY_TIMEOUT):
@@ -328,8 +342,11 @@ class Controller:
         if self.finalized:
             raise ValueError("The session is already finalized")
         with self.lock:
+            if self.base_sha256 is not None:
+                self._check_base("worker", self._call("worker", "ready", timeout=READY_TIMEOUT))
             state = self._call("worker", "sync")
             record = {"edit_checksum": state["checksum"], "tensors": state["tensors"], "auto_finalized": auto,
+                      "base_sha256": self.base_sha256,
                       "time": time.time(), "passes_used": len(self.calls), "code_runs_used": self.cells}
             if state["tensors"]:
                 path = f"{self.remote_session}/checkpoint"
@@ -454,11 +471,23 @@ def main():
     parser.add_argument("--smoke-max-tokens", type=int)
     parser.add_argument("--worker-command", help="JSON list overriding the worker command (isolation tests only)")
     parser.add_argument("--kernel-command", help="JSON list overriding the kernel command (isolation tests only)")
+    parser.add_argument("--base", help="Continued session: remote edited checkpoint to start from")
+    parser.add_argument("--base-sha256", help="Continued session: sha256 of that checkpoint's weight file")
+    parser.add_argument("--remote-pool", help="Continued session: remote practice pool file")
+    parser.add_argument("--cache-dir", help="Remote folder of stored answers of the starting model")
+    parser.add_argument("--round1", help="Continued session: remote work folder of the earlier session")
     args = parser.parse_args()
+    if bool(args.base) != bool(args.base_sha256) or (args.base and not (args.remote_pool and args.cache_dir)):
+        parser.error("--base needs --base-sha256, --remote-pool and --cache-dir")
+    if not args.base and (args.remote_pool or args.round1):
+        parser.error("--remote-pool and --round1 belong to a continued session (--base)")
     dataset = DATASETS[args.domain]
     step = f"srun --jobid={args.job} --overlap -n1 bash {args.code}/scripts/greatlakes.sh {args.root}"
     worker = f"{step} worker {args.remote_session}" + (f" {args.smoke_max_tokens}" if args.smoke_max_tokens else "")
     kernel = f"{step} kernel {args.remote_session} {dataset}"
+    if args.base:
+        worker += f" --base {args.base}"
+        kernel += f" --base {args.base} --pool {args.remote_pool}" + (f" --round1 {args.round1}" if args.round1 else "")
     ssh = [Path(part).expanduser().as_posix() if part.startswith("~") else part for part in args.ssh.split()]
     commands = {"worker": json.loads(args.worker_command) if args.worker_command else [*ssh, worker],
                 "kernel": json.loads(args.kernel_command) if args.kernel_command else [*ssh, kernel]}
@@ -467,9 +496,9 @@ def main():
              for name in commands}
     grader = ["bash", str(Path(__file__).resolve().parents[1] / "scripts/grade-code.sh")]
     controller = Controller(args.session, args.domain, args.pool, start["worker"], start["kernel"],
-                            args.remote_session, f"{args.root}/pool/{dataset}",
+                            args.remote_session, args.cache_dir or f"{args.root}/pool/{dataset}",
                             grader=grader if args.domain == "coding" else None, hours=args.hours,
-                            smoke=args.smoke_max_tokens is not None)
+                            smoke=args.smoke_max_tokens is not None, base_sha256=args.base_sha256)
     serve(controller)
 
 

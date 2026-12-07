@@ -104,7 +104,7 @@ def outputs(path):
 def eval_path(domain, run, session):
     if session == "baseline":
         return config.BASELINES[(domain, run)]
-    return next(s for s in config.SESSIONS if s.name == session).eval[run]
+    return next(s for s in config.ALL_SESSIONS if s.name == session).eval[run]
 
 
 # ---- session records ----

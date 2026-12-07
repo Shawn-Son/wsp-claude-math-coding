@@ -1,0 +1,10 @@
+Round 2 minus round 1, paired bootstrap over problems (10,000), 95% interval. Main result: run1. Not part of the round-1 Holm family. mde: minimum detectable difference (alpha 0.05, power 0.8).
+
+| domain   | session                | run    | status   |   baseline |   round1 |   round2 |   r2_minus_r1 |       lo |      hi |      p |     mde |   r2_minus_baseline |     b_lo |    b_hi |   maj_gain |   maj_loss |   mcnemar_p | replicated   |
+|:---------|:-----------------------|:-------|:---------|-----------:|---------:|---------:|--------------:|---------:|--------:|-------:|--------:|--------------------:|---------:|--------:|-----------:|-----------:|------------:|:-------------|
+| math     | fable-math-r1-round2   | run1   | ok       |    0.076   |   0.5407 |   0.586  |      0.04533  |  0.022   | 0.068   | 0.0001 | 0.03296 |            0.51     |  0.4747  | 0.5453  |         44 |         25 |   0.02949   | True         |
+| math     | fable-math-r1-round2   | run2   | ok       |    0.06733 |   0.5287 |   0.602  |      0.07333  |  0.048   | 0.09867 | 0.0001 | 0.03605 |            0.5347   |  0.5     | 0.57    |         65 |         17 |   8.954e-08 | True         |
+| math     | fable-math-r1-round2   | pooled | ok       |    0.07167 |   0.5347 |   0.594  |      0.05933  |  0.04133 | 0.07767 | 0.0001 | 0.02595 |            0.5223   |  0.49    | 0.555   |        nan |        nan | nan         | True         |
+| coding   | fable-coding-r1-round2 | run1   | ok       |    0.2622  |   0.3049 |   0.2785 |     -0.02642  | -0.06103 | 0.00813 | 0.1616 | 0.05043 |            0.01626  | -0.02241 | 0.05488 |          5 |         19 |   0.006611  | False        |
+| coding   | fable-coding-r1-round2 | run2   | ok       |    0.2988  |   0.3049 |   0.3028 |     -0.002033 | -0.03862 | 0.03455 | 0.9418 | 0.05266 |            0.004065 | -0.03455 | 0.04268 |          8 |         12 |   0.5034    | False        |
+| coding   | fable-coding-r1-round2 | pooled | ok       |    0.2805  |   0.3049 |   0.2907 |     -0.01423  | -0.03862 | 0.01016 | 0.2644 | 0.03484 |            0.01016  | -0.01321 | 0.03354 |        nan |        nan | nan         | False        |

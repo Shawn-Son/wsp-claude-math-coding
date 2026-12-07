@@ -9,7 +9,7 @@ comes from.
 | [`SUMMARY.md`](SUMMARY.md) | The findings in one document, with open questions and limitations |
 | [`tables/`](tables/) | Every table as `.csv` and `.md`. Each `.md` starts with a one-paragraph note on how the table was made |
 | [`figures/`](figures/) | Every figure as `.pdf` and `.png` |
-| [`data/`](data/) | Tidy tables behind the results, with no answer text: `samples.csv` (one row per sampled answer: status, state, tokens, loop and marker measures), `problem_classes.csv`, `closing.csv`, `passes.csv`, `edit_snapshots.csv`, `cells_classified.csv`, `mechanism_per_text.csv` |
+| [`data/`](data/) | Tidy tables behind the results, with no answer text: `samples.csv` (one row per sampled answer: status, state, tokens, loop and marker measures), `problem_classes.csv`, `closing.csv`, `passes.csv`, `edit_snapshots.csv`, `cells_classified.csv`, `mechanism_per_text.csv`, `samples_rounds.csv` (the same columns for baseline, round 1 and round 2 of the continued sessions) |
 | [`reimpl/`](reimpl/) | The independent re-implementation of T1, T4, T5, T12 and C3 and its outputs (checked in V1 and V2) |
 
 ## Index of tables and figures
@@ -33,6 +33,7 @@ comes from.
 | T17, F10 | Behavioural convergence between editors | exploratory |
 | T18, T18b, T18c | Effort, cell mix, gain per dollar and hour | partly |
 | T19, T19b, T19c | How math answers close their thinking | exploratory |
+| T20–T26, F11 | Second editing round on the Fable checkpoints: outcomes, completion split, transitions, loops and markers, edit anatomy, practice against benchmark, effort (`python -m analysis.rounds`) | yes (addition of 2026-12-06) |
 | V1, V2, E5 | Re-implementation checks; duplicate-sample check between runs | — |
 | F1, F2, F4 | Run-to-run scatter, math by level, length distributions | yes |
 

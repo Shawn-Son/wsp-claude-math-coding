@@ -1,4 +1,8 @@
-"""Paths and the session list. Add a repeat-2 session by adding one line to analysis/sessions.json."""
+"""Paths and the session list. Add a repeat-2 session by adding one line to analysis/sessions.json.
+
+A line with "round": 2 and "parent" is a continued session: it is in ALL_SESSIONS (looked up by name) but not
+in SESSIONS, so every round-1 table, test family and figure stays as it was. analysis/rounds.py reads them.
+"""
 import json
 import os
 from dataclasses import dataclass, field
@@ -33,6 +37,8 @@ class Session:
     repeat: int
     eval: dict = field(default_factory=dict, hash=False, compare=False)
     record_dir: Path = field(default=None, hash=False, compare=False)
+    round: int = field(default=1, hash=False, compare=False)
+    parent: str = field(default=None, hash=False, compare=False)
 
     @property
     def record(self) -> Path:
@@ -56,10 +62,12 @@ def load_sessions(path=None):
     rows = json.loads(Path(path or SESSIONS_FILE).read_text())
     return [Session(r["name"], r["editor"], r["domain"], int(r["repeat"]),
                     {k: _path(r.get("eval", {}).get(k)) for k in RUN_SEEDS},
-                    (ROOT / r["record"]) if r.get("record") else None) for r in rows]
+                    (ROOT / r["record"]) if r.get("record") else None,
+                    int(r.get("round", 1)), r.get("parent")) for r in rows]
 
 
-SESSIONS = load_sessions()
+ALL_SESSIONS = load_sessions()
+SESSIONS = [s for s in ALL_SESSIONS if s.round == 1]
 
 
 def base_model_dir() -> Path:

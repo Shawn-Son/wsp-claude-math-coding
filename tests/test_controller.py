@@ -159,6 +159,19 @@ class ControllerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 call()
 
+    def test_continued_session_checks_starting_checkpoint(self):
+        controller = self.make(base_sha256="fake-base")
+        controller.run_python("save_edit('model.language_model.layers.0.mlp.down_proj.weight')")
+        controller.forward_pass("g", self.generate([0]))
+        controller.finalize()
+        self.assertEqual(read(self.root / "session/checkpoint.json")["base_sha256"], "fake-base")
+
+    def test_wrong_starting_checkpoint_stops_the_session(self):
+        controller = self.make(base_sha256="another-model")
+        with self.assertRaises(Exception) as caught:
+            controller.run_python("1")
+        self.assertIn("not the starting checkpoint", str(caught.exception))
+
     def test_close_auto_finalizes(self):
         controller = self.make()
         controller.status()

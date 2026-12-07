@@ -74,7 +74,7 @@ def _unit(session, positions, unit=None, edited=False):
 
 def metric(name, session, smp):
     """(baseline, edited) per run, or (nan, value) for mechanism metrics (edited minus original already)."""
-    s = next(x for x in config.SESSIONS if x.name == session)
+    s = next(x for x in config.ALL_SESSIONS if x.name == session)
     if name.startswith("mech:"):  # mech:<column>:<positions>[:<text_kind>]
         _, col, pos, *kind = name.split(":")
         return {"run1": (0.0, _mech(session, col, pos, *(kind or ["own"])))}
