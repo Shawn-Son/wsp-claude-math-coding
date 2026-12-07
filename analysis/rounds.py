@@ -1,4 +1,5 @@
-"""Round 2 (continued editing): tables T20-T26 and figure F11. Plan: docs/analysis-plan.md, addition of 2026-12-06.
+"""Round 2 (continued editing): tables T20-T27 and figure F11. Plan: docs/analysis-plan.md, addition of 2026-12-06;
+T27 (cross-seed control) is exploratory, added after the results were seen.
 
 A round-2 session is a line of analysis/sessions.json with "round": 2 and "parent". It is compared with its
 parent (round 1) and with the baseline; nothing here feeds the round-1 tables.
@@ -150,6 +151,53 @@ def t23(smp):
     return pd.DataFrame(rows)
 
 
+def _cluster_ratio_ci(num, den, reps=stats.BOOT_REPS, seed=stats.SEED):
+    """sum(num) / sum(den) with a bootstrap over problems (the rows); 95% interval."""
+    num, den = np.asarray(num, dtype=float), np.asarray(den, dtype=float)
+    idx = np.random.default_rng(seed).integers(0, len(num), size=(reps, len(num)))
+    boot = num[idx].sum(axis=1) / np.maximum(den[idx].sum(axis=1), 1)
+    lo, hi = np.percentile(boot, [2.5, 97.5])
+    return float(num.sum() / den.sum()), float(lo), float(hi)
+
+
+def t27(smp):
+    """Cross-seed control. Answers or problems are selected with the round-1 model at one seed and both models
+    are measured at the other seed, so the selection favours neither model (selecting and measuring on the
+    same answers would carry the selection's luck into the round-1 value)."""
+    rows = []
+    for parent, child in pairs():
+        d = smp[smp.domain == child.domain]
+
+        def at(run, session):
+            x = d[(d.run == run) & (d.session == session)]
+            return x.set_index(["problem", "sample"]).sort_index()
+
+        for sel, meas in (("s0", "s1000"), ("s1000", "s0")):
+            a, b1, b2 = at(sel, parent.name), at(meas, parent.name), at(meas, child.name)
+            if a.empty or b1.empty or b2.empty:
+                continue
+            common = {"domain": child.domain, "session": child.name,
+                      "selected_in": RUN_NAME[sel], "measured_in": RUN_NAME[meas]}
+            for unit, mask in (("answers correct in round 1", a.correct.astype(bool)),
+                               ("answers finished in round 1", a.state == "finished")):
+                diff = (b2.correct.astype(float) - b1.correct.astype(float))[mask]
+                g = diff.groupby(level="problem")
+                est, lo, hi = _cluster_ratio_ci(g.sum().values, g.size().values)
+                rows.append({**common, "selection": unit, "unit": "answer", "n": int(mask.sum()),
+                             "round1": float(b1.correct[mask].mean()), "round2": float(b2.correct[mask].mean()),
+                             "r2_minus_r1": est, "lo": lo, "hi": hi})
+            pa = a.groupby(level="problem").correct.mean()
+            p1, p2 = b1.groupby(level="problem").correct.mean(), b2.groupby(level="problem").correct.mean()
+            for unit, mask in (("problems solved in >= 2 of 3 by round 1", pa >= 2 / 3),
+                               ("problems solved in 0 of 3 by round 1", pa == 0),
+                               ("all problems", pa >= 0)):
+                bs = stats.paired_bootstrap((p2 - p1)[mask].values)
+                rows.append({**common, "selection": unit, "unit": "problem", "n": int(mask.sum()),
+                             "round1": float(p1[mask].mean()), "round2": float(p2[mask].mean()),
+                             "r2_minus_r1": bs["mean"], "lo": bs["lo"], "hi": bs["hi"]})
+    return pd.DataFrame(rows)
+
+
 def _tensors(path):
     from safetensors import safe_open
     return safe_open(str(next(path.glob("*.safetensors"))), "pt")
@@ -283,6 +331,10 @@ def run(rebuild=True):
     tables.write(t25(a), "T25_rounds_practice", "start_practice_*: the starting model on the whole round-2 practice set "
                  "before the session. Rows: the session's own paired practice passes (editor-side measurements).")
     tables.write(t26(), "T26_rounds_effort")
+    tables.write(t27(smp), "T27_rounds_cross_seed",
+                 "Exploratory (added after the results were seen). Selected with the round-1 model in one run, "
+                 "measured with both models in the other run. Answer rows: bootstrap over problems of the answer-level "
+                 "difference; problem rows: paired bootstrap of per-problem accuracy (10,000 resamples), 95% interval.")
     fig(smp)
     print(a.to_string())
 

@@ -55,6 +55,7 @@ The original weights are read from `models/Qwen3.5-0.8B/` (or `WSP_BASE_MODEL`, 
 | `effort` | G | T18c, T16 |
 | `convergence` | H | T17, F10 |
 | `verify` | 8 | V1 (independent re-implementation of T1, T4, T5, T12) |
+| `rounds` | second editing round (addition of 2026-12-06) | T20–T27, F11, `results/data/samples_rounds.csv`; sessions with `"round": 2` in `sessions.json` |
 
 ## Who did what
 

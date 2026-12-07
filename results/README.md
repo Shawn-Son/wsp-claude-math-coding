@@ -34,6 +34,7 @@ comes from.
 | T18, T18b, T18c | Effort, cell mix, gain per dollar and hour | partly |
 | T19, T19b, T19c | How math answers close their thinking | exploratory |
 | T20–T26, F11 | Second editing round on the Fable checkpoints: outcomes, completion split, transitions, loops and markers, edit anatomy, practice against benchmark, effort (`python -m analysis.rounds`) | yes (addition of 2026-12-06) |
+| T27 | Second editing round, cross-seed control: answers and problems selected with the round-1 model in one run, both models measured in the other (`python -m analysis.rounds`) | exploratory |
 | V1, V2, E5 | Re-implementation checks; duplicate-sample check between runs | — |
 | F1, F2, F4 | Run-to-run scatter, math by level, length distributions | yes |
 

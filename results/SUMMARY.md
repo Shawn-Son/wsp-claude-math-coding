@@ -442,11 +442,26 @@ family. Gates: `docs/gates/2026-12-06-round2.md`.
 
 - **Math: a second round adds a gain that replicates** (T20). Both runs exclude zero; the run-1 gain is
   above the minimum detectable difference (3.3 points).
-- **The gain is again a gain in finishing, paid for in accuracy among finished answers** (T21, F11). The
-  finished share goes from 68% to 90% (run 1; 67% to 91% in run 2), answers cut while thinking from 12% to
-  0.2%, and loops from 20% of all answers to 2% (T23). Accuracy among finished answers falls from 78% to
-  65% (run 2: 78% to 66%). In the split of the run-1 gain, finishing contributes +15.6 points and accuracy
-  among finished answers −10.7 (run 2: +17.4 and −9.4).
+- **The gain is again a gain in finishing** (T21, F11). The finished share goes from 68% to 90% (run 1; 67%
+  to 91% in run 2), answers cut while thinking from 12% to 0.2%, and loops from 20% of all answers to 2%
+  (T23). Accuracy among finished answers falls from 78% to 65% (run 2: 78% to 66%); in the split of the
+  run-1 gain, finishing contributes +15.6 points and accuracy among finished answers −10.7 (run 2: +17.4 and
+  −9.4). That fall is a change in which answers are finished, not a loss on answers round 1 already got
+  right (next point).
+- **Cross-seed control: no loss on what round 1 solved** (T27, exploratory, added after the results were
+  seen). Selecting answers with the round-1 model in the same run that measures them flatters round 1, so
+  answers and problems are selected in one run and both models are measured in the other.
+  - Answers round 1 got right in run 1, measured in run 2: round 1 keeps 80.4%, round 2 86.9% (+6.5 [3.5,
+    9.7]); in the other direction 82.2% against 84.2% (+2.0 [−0.9, 5.0]).
+  - Answers round 1 finished: round 1 68.7%, round 2 75.3% (+6.6 [3.8, 9.6]); other direction +2.8 [0.1,
+    5.4].
+  - Problems round 1 solved in at least 2 of 3 samples: +6.4 [3.4, 9.5] and +3.6 [0.8, 6.4]. Problems it
+    solved in none: +7.3 [3.3, 11.5] and +6.1 [2.4, 10.2].
+  - The answers that finish only in round 2 are seldom correct: of the 369 run-1 answers that were cut in
+    round 1 and finished in round 2, 119 (32%) are correct (T22). Added to the finished ones, they pull the
+    average down.
+  - Coding shows no such pattern: every interval covers zero, and problems round 1 solved in at least 2 of 3
+    samples move by +2.6 [−5.9, 11.1] and −8.7 [−17.3, 0.0].
 - **Where the answers went** (T22, run 1). Of 467 round-1 answers that were cut and not correct, 119 are now
   correct and 250 are finished and wrong. Of 811 round-1 correct answers, 96 are now finished and wrong and 14 are cut.
 - **Coding: no gain** (T20). The interval of the pooled difference covers zero and the run-1 problem-level
@@ -468,4 +483,4 @@ family. Gates: `docs/gates/2026-12-06-round2.md`.
 Limits of this section: one session per domain and one editor; the continuation is informed (the editor
 has its own round-1 report), so it is not a blind restart; the round-2 practice sets are new, so round 1 and
 round 2 differ in practice data as well as in starting weights; no teacher-forcing check or close reading
-of the two sessions has been done.
+of the two sessions has been done; T27 was added after the results were seen.

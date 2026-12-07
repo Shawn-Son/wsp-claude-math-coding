@@ -14,7 +14,7 @@ import time
 from . import config
 
 STEPS = ["samples", "integrity", "outcomes", "process", "examples", "timeline", "practice", "anatomy", "mechanism",
-         "agreement", "closing", "claims", "synthesis", "effort", "convergence", "verify"]
+         "agreement", "closing", "claims", "synthesis", "effort", "convergence", "verify", "rounds"]
 HEAVY = {"mechanism"}
 
 
@@ -60,6 +60,9 @@ def step(name, heavy):
     elif name == "verify":
         if (config.OUT / "reimpl").exists():
             verify.compare()
+    elif name == "rounds":
+        from . import rounds
+        rounds.run()
 
 
 def main(argv=None):
