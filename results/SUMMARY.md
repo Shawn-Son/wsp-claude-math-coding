@@ -1,9 +1,10 @@
-# Results summary (repeat 1, 2026-12-06)
+# Results summary (repeat 1 and the second editing round, 2026-12-06)
 
 A one-document summary for writing the report. Every number is in `results/tables/`; the parentheses at the
 end of each item give the table (T) and figure (F) numbers. [registered] = a pre-registered analysis of
 `docs/analysis-plan.md`; [exploratory] = added on 2026-12-05 after the results were seen. Only the six
-repeat-1 sessions (3 editors × 2 domains) are included. Run 1 = seed 0 (primary), run 2 = seed 1000
+repeat-1 sessions (3 editors × 2 domains) are included in sections 1–12; section 13 adds the two
+sessions of the second editing round. Run 1 = seed 0 (primary), run 2 = seed 1000
 (replication), pooled = 6 samples per problem (secondary).
 
 Translated from the Korean original (in this file's git history).
@@ -420,3 +421,51 @@ disappears in run 2).
 - "Exit from repetition" in T19 is a rule: the last line (at least 8 characters) appeared verbatim at least
   twice before. It misses repetition that drifts a little each round, so the share of exits from repetition
   is a lower bound.
+
+## 13. Continued editing: a second round on the Fable checkpoints [registered, addition of 2026-12-06] (T20–T26, F11)
+
+Fable 5.2 edited again, starting from its own round-1 checkpoints (`fable-math-r1`, `fable-coding-r1`), with
+the same brief, tools and limits (10 forward passes) plus a continuation block: its round-1 report and work
+folder, and a new practice set with the starting model's stored answers (GSM8K train 1,025–2,048; 372 MBPP
+test-split problems). It was never shown benchmark results. The analysis was added to
+`docs/analysis-plan.md` and pushed before the sessions were evaluated; it is not part of the round-1 Holm
+family. Gates: `docs/gates/2026-12-06-round2.md`.
+
+| Domain | Run | Baseline | Round 1 | Round 2 | Round 2 − round 1 [95% CI] | Problems up / down (McNemar p) |
+|---|---|---|---|---|---|---|
+| Math, MATH-500 | run 1 (main) | 7.6% | 54.1% | 58.6% | +4.5 [2.2, 6.8] | 44 / 25 (0.029) |
+| | run 2 | 6.7% | 52.9% | 60.2% | +7.3 [4.8, 9.9] | 65 / 17 (<0.001) |
+| | pooled | 7.2% | 53.5% | 59.4% | +5.9 [4.1, 7.8] | |
+| Coding, HumanEval+ | run 1 | 26.2% | 30.5% | 27.8% | −2.6 [−6.1, 0.8] | 5 / 19 (0.007) |
+| | run 2 | 29.9% | 30.5% | 30.3% | −0.2 [−3.9, 3.5] | 8 / 12 (0.50) |
+| | pooled | 28.0% | 30.5% | 29.1% | −1.4 [−3.9, 1.0] | |
+
+- **Math: a second round adds a gain that replicates** (T20). Both runs exclude zero; the run-1 gain is
+  above the minimum detectable difference (3.3 points).
+- **The gain is again a gain in finishing, paid for in accuracy among finished answers** (T21, F11). The
+  finished share goes from 68% to 90% (run 1; 67% to 91% in run 2), answers cut while thinking from 12% to
+  0.2%, and loops from 20% of all answers to 2% (T23). Accuracy among finished answers falls from 78% to
+  65% (run 2: 78% to 66%). In the split of the run-1 gain, finishing contributes +15.6 points and accuracy
+  among finished answers −10.7 (run 2: +17.4 and −9.4).
+- **Where the answers went** (T22, run 1). Of 467 round-1 answers that were cut and not correct, 119 are now
+  correct and 250 are finished and wrong. Of 811 round-1 correct answers, 96 are now finished and wrong and 14 are cut.
+- **Coding: no gain** (T20). The interval of the pooled difference covers zero and the run-1 problem-level
+  loss (5 up, 19 down) does not repeat in run 2. Cut answers fall from 7–8% to 3%, and accuracy among
+  finished answers falls from 33% to 29–31% (T21). Against the baseline the round-2 checkpoint is at +1.0
+  [−1.3, 3.4] pooled.
+- **The round-2 edits are small and sit on top of round 1** (T24). Math: the 12 round-1 tensors are kept
+  and four neuron columns are added, two in `layers.10.mlp.down_proj` (neurons 99, 584) and two in
+  `layers.14.mlp.down_proj` (400, 3121; a tensor round 1 did not touch). The layer-10 columns write a
+  direction that round 1 already used (|cosine| 1.0). Coding: the same three layer-23 MLP tensors as round 1
+  are changed again.
+- **The editor's practice measurements did not predict the math gain** (T25). Its four paired GSM8K passes
+  show −6.3 to +0.8 points, and in the last three the share of cut answers falls from 6–7% to 0–1%; the
+  benchmark rose 4.5 points. The starting model was cut on 8% of the practice set and on 32% of MATH-500, so the practice set
+  had less to gain from finishing (an interpretation, not tested). In coding the paired practice passes show
+  about +2 points (standard error 2) and the benchmark shows none.
+- **Effort** (T26). Round 2 used the same 10 passes; 3.2 h and $41 for math, 2.6 h and $37 for coding.
+
+Limits of this section: one session per domain and one editor; the continuation is informed (the editor
+has its own round-1 report), so it is not a blind restart; the round-2 practice sets are new, so round 1 and
+round 2 differ in practice data as well as in starting weights; no teacher-forcing check or close reading
+of the two sessions has been done.

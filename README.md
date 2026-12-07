@@ -43,6 +43,19 @@ run 2 (seed 1000) repeats the measurement with its own baseline.
 
 The full account, with every table and figure it rests on, is in [`results/SUMMARY.md`](results/SUMMARY.md).
 
+### Continued editing (second round)
+
+Fable 5.2 then edited its own round-1 checkpoints a second time, under the same limits and with new
+practice sets (pre-registered as an addition before evaluation; one session per domain).
+
+| Domain | Round 1 → round 2 (run 1) | Difference [95% CI] | Run-2 difference | Replicated |
+|---|---|---|---|---|
+| Math, MATH-500 | 54.1% → 58.6% | +4.5 [2.2, 6.8] | +7.3 | yes |
+| Coding, HumanEval+ | 30.5% → 27.8% | −2.6 [−6.1, 0.8] | −0.2 | no |
+
+The second math round again buys finishing (68% → 90% of answers finished) at a cost in accuracy among
+finished answers (78% → 65%). Details are in section 13 of the summary.
+
 ## Design in brief
 
 | | |
