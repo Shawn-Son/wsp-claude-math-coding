@@ -1,4 +1,4 @@
-"""Gates K3-K6 on a held Great Lakes GPU job: edit path, forward passes, throughput and accounting.
+"""Gates K3-K6 on a held cluster GPU job: edit path, forward passes, throughput and accounting.
 
 python scripts/gate_worker.py JOBID [--full] [--continue-from SESSION]   (run on the Mac)
 Drives a real controller with the real worker and kernel, in a smoke session capped at 512 tokens;
@@ -22,7 +22,7 @@ from wsp.worker_client import WorkerClient  # noqa: E402
 
 ROOT = os.environ.get("WSP_ROOT") or sys.exit("set WSP_ROOT to the project directory on the cluster")
 NAME = "model.language_model.layers.12.mlp.down_proj.weight"
-SSH = ["ssh", "-S", str(Path.home() / ".ssh/cm-greatlakes"), "-o", "BatchMode=yes", "greatlakes.arc-ts.umich.edu"]
+SSH = ["ssh", "-S", str(Path.home() / ".ssh/cm-cluster"), "-o", "BatchMode=yes", os.environ.get("WSP_CLUSTER_HOST", "CLUSTER_HOST")]
 DIGEST = (f"import hashlib\nfrom safetensors.torch import load_file\n"
           f"t = load_file(str(WORK / 'edits' / '{NAME}.safetensors'))['tensor']\n"
           f"h = hashlib.sha256(); h.update('{NAME}'.encode()); h.update(t.view(torch.int16).numpy().tobytes()); "
@@ -31,8 +31,8 @@ DIGEST = (f"import hashlib\nfrom safetensors.torch import load_file\n"
 
 def session(job, name, cap, local, parent=None):
     remote = f"{ROOT}/gates/{name}"
-    code = "~/wsp-greatlakes-r2" if parent else "~/wsp-greatlakes"
-    step = f"srun --jobid={job} --overlap -n1 bash {code}/scripts/greatlakes.sh {ROOT}"
+    code = "~/wsp-cluster-r2" if parent else "~/wsp-cluster"
+    step = f"srun --jobid={job} --overlap -n1 bash {code}/scripts/cluster.sh {ROOT}"
     worker = f"{step} worker {remote}" + (f" {cap}" if cap else "")
     kernel = f"{step} kernel {remote} gsm8k"
     pool, cache, digest = REPO / "runs/practice-pool/gsm8k.json", f"{ROOT}/pool/gsm8k", None

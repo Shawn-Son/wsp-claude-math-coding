@@ -1,6 +1,6 @@
 # Pre-editing gate results (2026-12-01)
 
-Great Lakes, `spgpu` A40 (job 44429), vLLM 0.34.0 SIF, transformers 5.22.2.
+The cluster, one A40 (job 44429), vLLM 0.34.0 SIF, transformers 5.22.2.
 
 | Gate | Result | Evidence |
 |---|---|---|

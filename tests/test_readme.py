@@ -1,6 +1,7 @@
 """The README: no personal or course names, working figure links, the report's key numbers."""
 import hashlib
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -11,7 +12,8 @@ FIGURES = ["hero", "forest", "decomposition", "layers", "kl"]
 # Words and word pairs that must not appear in public files (a name, a school, a course,
 # a cluster), stored only as the first 16 hex digits of the SHA-256 of their lower-case form.
 FORBIDDEN_DIGESTS = {"8da3a8cb561c9992", "192c4e5030b918cc", "648b4a1fdb300546",
-                     "6cdfceaef795a9b3", "9138711f080c11a5"}
+                     "6cdfceaef795a9b3", "9138711f080c11a5", "a50bd7823d41d953",
+                     "ed32681210f9c3c7", "a1cf23bab9c4c981"}
 
 
 def _digest(s):
@@ -29,6 +31,21 @@ class ReadmeTests(unittest.TestCase):
         for f in ["README.md", "analysis/readme_figs.py", "analysis/README.md",
                   "tests/test_readme.py", "tests/test_readme_figs.py"]:
             self.assertEqual(forbidden_words((ROOT / f).read_text()), [], f)
+
+    def test_no_personal_or_course_strings_in_any_tracked_file(self):
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True)
+        names = [n for n in listed.stdout.decode().split("\0") if n]
+        if not names:
+            self.skipTest("not a git checkout")
+        hits = {}
+        for n in names:
+            path = ROOT / n
+            text = path.read_text(errors="ignore") if path.is_file() else ""
+            found = forbidden_words(n + "\n" + text)
+            if found:
+                hits[n] = len(found)
+        self.maxDiff = None
+        self.assertEqual(hits, {})
 
     def test_image_paths_exist(self):
         found = re.findall(r'(?:src|srcset)="([^"]+)"', README)

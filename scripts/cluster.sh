@@ -5,14 +5,14 @@ script=$(realpath "$0")
 cd "$(dirname "$script")/.."
 
 usage() {
-  echo 'Usage: greatlakes.sh ROOT {data|image|setup|smoke|bench|pool|pool-base CHECKPOINT DATA_DIR OUT_DIR DATASET|check RUN_DIR CHECKPOINT|hold|worker SESSION [MAX_TOKENS] [--base CHECKPOINT]|kernel-setup|kernel SESSION DATASET [--base CHECKPOINT] [--pool FILE] [--round1 DIR]|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
+  echo 'Usage: cluster.sh ROOT {data|image|setup|smoke|bench|pool|pool-base CHECKPOINT DATA_DIR OUT_DIR DATASET|check RUN_DIR CHECKPOINT|hold|worker SESSION [MAX_TOKENS] [--base CHECKPOINT]|kernel-setup|kernel SESSION DATASET [--base CHECKPOINT] [--pool FILE] [--round1 DIR]|formal DATASET RUN_DIR [CHECKPOINT]}' >&2
   exit 2
 }
 [[ $# -ge 2 ]] || usage
 root=$(realpath -m "$1")
 action=$2
 shift 2
-[[ -n ${SLURM_JOB_ID:-} ]] || { echo 'Run within a Great Lakes Slurm allocation.' >&2; exit 1; }
+[[ -n ${SLURM_JOB_ID:-} ]] || { echo 'Run within a Slurm allocation.' >&2; exit 1; }
 mkdir -p "$root"
 export HF_HOME="$root/hf"
 export PIP_CACHE_DIR="$root/pip-cache"
@@ -28,7 +28,7 @@ fi
 
 image="$root/vllm-0.34.0.sif"
 if [[ ${WSP_IN_CONTAINER:-0} != 1 ]]; then
-  # /usr/local/bin/singularity on Great Lakes is a stub that prints a notice and exits 0.
+  # /usr/local/bin/singularity on the cluster is a stub that prints a notice and exits 0.
   if ! singularity --version 2>/dev/null | grep -q '^singularity'; then
     module load singularity/4.4.1
   fi
@@ -121,7 +121,7 @@ runtime="$root/inference-venv"
 python="$runtime/bin/python"
 smoke="$root/smoke"
 # Prompts per vLLM call (three sequences each). Fixed for every baseline and edited-checkpoint run
-# on Great Lakes. Measured on one A40 at full context: 4 -> 1290, 16 -> 1863, 32 -> 1908 tokens/s.
+# on the cluster. Measured on one A40 at full context: 4 -> 1290, 16 -> 1863, 32 -> 1908 tokens/s.
 batch=${WSP_BATCH:-16}
 
 case "$action" in

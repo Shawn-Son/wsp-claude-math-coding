@@ -64,12 +64,12 @@ Added on 2026-12-06, after all round-1 results had been seen; the reading of its
   that it may keep, change or undo any part of that edit.
 - **What the editor can read in addition:** its round-1 report (`WORK/round1_report.md`), the round-1 work
   folder (`ROUND1`, read-only) and the unedited tensors (`load_unedited`). It is never shown a benchmark
-  result. The checkout it can read (`~/wsp-greatlakes-r2`, built by `scripts/gl-sync-r2.sh`) is the round-1
+  result. The checkout it can read (`~/wsp-cluster-r2`, built by `scripts/cluster-sync-r2.sh`) is the round-1
   checkout with seven harness files replaced; tests, analysis, results and docs are not in it.
 - **New practice data** (`tools/round2_data.py`): GSM8K training problems 1,025–2,048 for math; 372 problems of
   the MBPP test split for coding, after removing problems close to or asking for the same function as a
   HumanEval+ problem and repeats of round-1 problems (list in [`round2-pool.json`](round2-pool.json)).
-- **Stored answers of the starting model** to the new practice problems (`greatlakes.sh ROOT pool-base`), one
+- **Stored answers of the starting model** to the new practice problems (`cluster.sh ROOT pool-base`), one
   sample per problem, reused as the "original" side of paired comparisons; a pass is still charged.
 - **Starting-model checks:** the SHA-256 of the starting checkpoint is passed to the controller, worker and
   kernel and checked at every start; a mismatch stops the session (gate R6 in

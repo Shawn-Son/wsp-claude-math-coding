@@ -14,7 +14,7 @@
 
 | Date (2026) | Event |
 |---|---|
-| 12/1 | Baseline on a Great Lakes A40: MATH-500 7.60%, HumanEval+ 26.22%. Gates G1–G8 |
+| 12/1 | Baseline on a cluster A40: MATH-500 7.60%, HumanEval+ 26.22%. Gates G1–G8 |
 | 12/2 | Gates K1–K8, pilot session (not analysed), harness and brief frozen |
 | 12/2–12/3 | Six scored editing sessions (repeat 1) |
 | 12/3 | Audit verdict and second-run addition committed, then evaluations submitted |

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Grade Great Lakes code bundles in the local isolated Docker grader.
-# Usage: greatlakes-grade-code.sh REMOTE_GRADE_DIR
+# Grade cluster code bundles in the local isolated Docker grader.
+# Usage: cluster-grade-code.sh REMOTE_GRADE_DIR
 # Set GL_SSH to the ssh command for an authenticated connection,
-# for example "ssh -S ~/.ssh/cm-greatlakes greatlakes.arc-ts.umich.edu".
+# for example "ssh -S ~/.ssh/cm-cluster CLUSTER_HOST".
 set -euo pipefail
-[[ $# -eq 1 ]] || { echo 'Usage: greatlakes-grade-code.sh REMOTE_GRADE_DIR' >&2; exit 2; }
+[[ $# -eq 1 ]] || { echo 'Usage: cluster-grade-code.sh REMOTE_GRADE_DIR' >&2; exit 2; }
 remote=$1
-read -r -a ssh_command <<< "${GL_SSH:?Set GL_SSH to the ssh command for Great Lakes}"
+read -r -a ssh_command <<< "${GL_SSH:?Set GL_SSH to the ssh command for the cluster}"
 cd "$(dirname "$0")/.."
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
