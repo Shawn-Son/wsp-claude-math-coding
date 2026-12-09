@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# On the Mac: fetch every finished evaluation of the Great Lakes queue, grade the HumanEval+ ones in the
+# On the Mac: fetch every finished evaluation of the cluster queue, grade the HumanEval+ ones in the
 # local isolated grader, write their summaries and copy the grades back.
 # Usage: eval-collect.sh [--watch]     (--watch repeats every five minutes until all runs are collected)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 root=${WSP_ROOT:?set WSP_ROOT to the project directory on the cluster}
-host=greatlakes.arc-ts.umich.edu
-socket="$HOME/.ssh/cm-greatlakes"
+host=${WSP_CLUSTER_HOST:?set WSP_CLUSTER_HOST to the cluster login host}
+socket="$HOME/.ssh/cm-cluster"
 gl() { ssh -S "$socket" -o BatchMode=yes -o ConnectTimeout=15 "$host" "$@" 2>/dev/null; }
 python=.venv/bin/python
 

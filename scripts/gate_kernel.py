@@ -1,6 +1,6 @@
-"""Gate K2: the editor kernel on Great Lakes is isolated and its edit functions work.
+"""Gate K2: the editor kernel on the cluster is isolated and its edit functions work.
 
-python scripts/gate_kernel.py JOBID [PARENT_SESSION]   (run on the Mac; JOBID is a held Great Lakes job, CPU is enough)
+python scripts/gate_kernel.py JOBID [PARENT_SESSION]   (run on the Mac; JOBID is a held cluster job, CPU is enough)
 With PARENT_SESSION the kernel of a continued session is checked (starting checkpoint, round-2 pool, round-1 folder).
 """
 import json
@@ -40,18 +40,18 @@ CELLS = {
 
 def main():
     job, parent = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else None)
-    remote = (f"srun --jobid={job} --overlap -n1 bash ~/wsp-greatlakes/scripts/greatlakes.sh {ROOT} kernel "
+    remote = (f"srun --jobid={job} --overlap -n1 bash ~/wsp-cluster/scripts/cluster.sh {ROOT} kernel "
               f"{ROOT}/gate-kernel gsm8k")
     if parent:
         base = f"{ROOT}/editing/{parent}/checkpoint"
-        remote = (f"srun --jobid={job} --overlap -n1 bash ~/wsp-greatlakes-r2/scripts/greatlakes.sh {ROOT} kernel "
+        remote = (f"srun --jobid={job} --overlap -n1 bash ~/wsp-cluster-r2/scripts/cluster.sh {ROOT} kernel "
                   f"{ROOT}/gate-kernel-r2 gsm8k --base {base} --pool {ROOT}/practice-pool-r2/gsm8k.json "
                   f"--round1 {ROOT}/editing/{parent}/work")
         CELLS["continuation"] = (
             "import os\nchanged = [n for n in NAMES if not torch.equal(load_unedited(n), load_original(n))]\n"
             "len(changed), sorted(os.listdir(ROUND1))[:8], os.access(ROUND1, os.W_OK), PRACTICE[0]['id'], len(PRACTICE)")
-    client = WorkerClient(["ssh", "-S", str(Path.home() / ".ssh/cm-greatlakes"), "-o", "BatchMode=yes",
-                           "greatlakes.arc-ts.umich.edu", remote], log_path="/dev/stderr")
+    client = WorkerClient(["ssh", "-S", str(Path.home() / ".ssh/cm-cluster"), "-o", "BatchMode=yes",
+                           os.environ.get("WSP_CLUSTER_HOST", "CLUSTER_HOST"), remote], log_path="/dev/stderr")
     print("ready", client.call("ready", timeout=600))
     report = {}
     for label, code in CELLS.items():

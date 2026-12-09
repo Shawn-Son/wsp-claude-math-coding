@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run a fixed list of formal evaluations one after another inside Great Lakes, with no help from the Mac.
+# Run a fixed list of formal evaluations one after another inside the cluster, with no help from the Mac.
 # Usage (as a Slurm job): eval-queue.sh ROOT LIST [GENERATION]
 # LIST has one evaluation per line, in the order to run:
 #   DATASET RUN_DIR CHECKPOINT SEED CHECKOUT      ("-" for no checkpoint or the protocol's seed)
@@ -7,7 +7,7 @@
 # An evaluation is done when RUN_DIR/.done exists; one that fails three times is left for a person.
 set -uo pipefail
 [[ $# -ge 2 && $# -le 3 ]] || { echo 'Usage: eval-queue.sh ROOT LIST [GENERATION]' >&2; exit 2; }
-[[ -n ${SLURM_JOB_ID:-} ]] || { echo 'Run within a Great Lakes Slurm allocation.' >&2; exit 1; }
+[[ -n ${SLURM_JOB_ID:-} ]] || { echo 'Run within a Slurm allocation.' >&2; exit 1; }
 root=$(realpath -e "$1")
 list=$(realpath -e "$2")
 generation=${3:-1}
@@ -37,7 +37,7 @@ while read -r dataset run checkpoint seed checkout; do
   arguments=("$root" formal "$dataset" "$run")
   [[ $checkpoint == - ]] || arguments+=("$checkpoint")
   if [[ $seed == - ]]; then unset WSP_SEED; else export WSP_SEED=$seed; fi
-  if bash "$checkout/scripts/greatlakes.sh" "${arguments[@]}"; then
+  if bash "$checkout/scripts/cluster.sh" "${arguments[@]}"; then
     echo "$SLURM_JOB_ID $(date '+%F %T')" > "$run/.done"
     name=$(realpath --relative-to="$root" "$run")
     mkdir -p "$keep/$name" && rsync -a --exclude .writer "$run/" "$keep/$name/"

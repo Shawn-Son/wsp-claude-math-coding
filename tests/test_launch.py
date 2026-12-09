@@ -45,7 +45,7 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(args[args.index("--base-sha256") + 1], base_sha256("fable-math-r1"))
         self.assertTrue(args[args.index("--cache-dir") + 1].endswith("/pool-r2/fable-math-r1/gsm8k"))
         self.assertTrue(args[args.index("--round1") + 1].endswith("/editing/fable-math-r1/work"))
-        self.assertEqual(args[args.index("--code") + 1], "~/wsp-greatlakes-r2")
+        self.assertEqual(args[args.index("--code") + 1], "~/wsp-cluster-r2")
         brief = command[command.index("--system-prompt") + 1]
         self.assertEqual(brief, prompt("math", continued=True))
         self.assertIn("WORK/round1_report.md", brief)

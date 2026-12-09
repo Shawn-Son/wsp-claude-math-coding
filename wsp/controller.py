@@ -2,7 +2,7 @@
 
 Runs on the Mac. Gives the editor four tools (run_python, forward_pass, status, finalize), keeps the
 pass journal, the time budget and every log, grades practice answers, and drives two processes inside
-one held Great Lakes GPU job: wsp.worker (model execution) and wsp.kernel (the editor's Python).
+one held cluster GPU job: wsp.worker (model execution) and wsp.kernel (the editor's Python).
 Launch through wsp.launch_editor, not by hand.
 """
 import argparse
@@ -463,11 +463,11 @@ def main():
     parser.add_argument("domain", choices=sorted(DATASETS))
     parser.add_argument("session", type=Path)
     parser.add_argument("--pool", type=Path, required=True, help="Local practice pool file for this domain")
-    parser.add_argument("--job", required=True, help="Great Lakes job ID holding the GPU")
+    parser.add_argument("--job", required=True, help="cluster job ID holding the GPU")
     parser.add_argument("--remote-session", required=True)
     parser.add_argument("--root", default=os.environ.get("WSP_ROOT"), help="Project directory on the cluster (default: $WSP_ROOT)")
-    parser.add_argument("--code", default="~/wsp-greatlakes")
-    parser.add_argument("--ssh", default="ssh -S ~/.ssh/cm-greatlakes -o BatchMode=yes greatlakes.arc-ts.umich.edu")
+    parser.add_argument("--code", default="~/wsp-cluster")
+    parser.add_argument("--ssh", default="ssh -S ~/.ssh/cm-cluster -o BatchMode=yes " + os.environ.get("WSP_CLUSTER_HOST", "CLUSTER_HOST"))
     parser.add_argument("--hours", type=float)
     parser.add_argument("--smoke-max-tokens", type=int)
     parser.add_argument("--worker-command", help="JSON list overriding the worker command (isolation tests only)")
@@ -485,7 +485,7 @@ def main():
     if not args.base and (args.remote_pool or args.round1):
         parser.error("--remote-pool and --round1 belong to a continued session (--base)")
     dataset = DATASETS[args.domain]
-    step = f"srun --jobid={args.job} --overlap -n1 bash {args.code}/scripts/greatlakes.sh {args.root}"
+    step = f"srun --jobid={args.job} --overlap -n1 bash {args.code}/scripts/cluster.sh {args.root}"
     worker = f"{step} worker {args.remote_session}" + (f" {args.smoke_max_tokens}" if args.smoke_max_tokens else "")
     kernel = f"{step} kernel {args.remote_session} {dataset}"
     if args.base:

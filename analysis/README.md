@@ -13,6 +13,7 @@ the key numbers.
 ```bash
 .venv/bin/pip install -r requirements-analysis.txt
 .venv/bin/python -m analysis.run_all              # all deterministic steps (about 5 minutes with the sample cache)
+.venv/bin/python -m analysis.readme_figs          # the repository README's figures, from results/tables/ only
 .venv/bin/python -m analysis.run_all --heavy      # + checkpoint hashing/reconstruction and C3 teacher forcing
 .venv/bin/python -m analysis.run_all --only outcomes process
 .venv/bin/python -m pytest tests/                 # unit tests; WSP_SLOW_TESTS=1 adds the full rerun test

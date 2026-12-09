@@ -17,7 +17,7 @@ of the flagged cells) is reported and excluded from the comparisons.
 ## Evaluation
 
 Math checkpoints on MATH-500 (500 problems), coding checkpoints on HumanEval+ (164 problems): one A40 on
-Great Lakes, vLLM 0.34.0, batch 16, seed 0, three samples per problem, 32,768 tokens, same runner hash as
+The cluster, vLLM 0.34.0, batch 16, seed 0, three samples per problem, 32,768 tokens, same runner hash as
 the baseline (MATH-500 114/1500 = 7.60%, HumanEval+ 129/492 = 26.22%).
 
 ## Primary outcome

@@ -2,8 +2,8 @@
 
 > English translation of the Korean original (kept in the git history of this file).
 
-Method: `docs/method.md`. All GPU work ran on Great Lakes, one
-A40. The raw gate outputs are in `runs/gates/1202-015237/` (Mac) and `ROOT/gates/` (Great Lakes); neither is
+Method: `docs/method.md`. All GPU work ran on the cluster, one
+A40. The raw gate outputs are in `runs/gates/1202-015237/` (Mac) and `ROOT/gates/` (the cluster); neither is
 distributed with the repository.
 
 ## Results
@@ -24,11 +24,11 @@ distributed with the repository.
 - `wsp/kernel.py`: added the `edited` request that `status` uses.
 - `wsp/launch_editor.py`: the editor's Claude Code is pinned to the single 2.1.330 copy in
   `runs/claude-cli`, and the version is written to `launch.json`. The installed 2.1.280 rejected Fable 5.2.
-- `scripts/greatlakes.sh`: added `check RUN_DIR CHECKPOINT` (runs a saved checkpoint through the evaluation
+- `scripts/cluster.sh`: added `check RUN_DIR CHECKPOINT` (runs a saved checkpoint through the evaluation
   runner on 48 practice problems, as a check). `formal` is unchanged.
 - `scripts/gate_worker.py`: fixed a missing `import json` in the full-length session cell.
 - Exit code 2 of pool job 62595 came from the running script file being changed by a sync after every step
-  had finished. It does not affect the results. `gl-sync.sh` is not run during a session.
+  had finished. It does not affect the results. `cluster-sync.sh` is not run during a session.
 
 ## Pilot session (not used in the analysis)
 
@@ -39,7 +39,7 @@ distributed with the repository.
   160 problems it tuned on, 8,192 tokens) and 56.3% (160 new problems, 16,384 tokens).
 - Usage: 283,000 output tokens (193,000 of them thinking), 21.1 million cache-read tokens, 6.44 dollars at
   list price.
-- Checkpoint recheck: the saved checkpoint, loaded by the evaluation runner (`greatlakes.sh check`) and run
+- Checkpoint recheck: the saved checkpoint, loaded by the evaluation runner (`cluster.sh check`) and run
   on practice problems 0–47 at the 32,768-token limit, scored 29/48 (60.4%) with 14/48 at the token limit.
   On the same 48 problems the original scored 7/48 (14.6%) with 41/48 at the limit. This agrees with what
   the worker produced during the session (27/48 on the same 48 problems at 8,192 tokens).

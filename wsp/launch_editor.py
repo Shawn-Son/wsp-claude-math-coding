@@ -37,7 +37,7 @@ LIMITS = PROTOCOL["editor"]
 START = "Begin the editing session."
 MAX_TURNS = LIMITS["max_turns"]
 HOURS = LIMITS["hours"]
-# Project directory on the cluster (the ROOT of scripts/greatlakes.sh); set WSP_ROOT before launching.
+# Project directory on the cluster (the ROOT of scripts/cluster.sh); set WSP_ROOT before launching.
 GL_ROOT = os.environ.get("WSP_ROOT", "")
 POOLS = {"math": "gsm8k", "coding": "mbpp"}
 # One pinned Claude Code build for every editor: the copy under runs/claude-cli when present
@@ -57,8 +57,8 @@ Continuation
 - You may keep, change or undo any part of the earlier edit. What is scored is the starting model with the tensors you save in this session.
 - The practice problems are new. The earlier session's problems are not in PRACTICE.
 """
-SSH = ["ssh", "-S", str(Path.home() / ".ssh/cm-greatlakes"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=20",
-       "greatlakes.arc-ts.umich.edu"]
+SSH = ["ssh", "-S", str(Path.home() / ".ssh/cm-cluster"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=20",
+       os.environ.get("WSP_CLUSTER_HOST", "CLUSTER_HOST")]
 
 
 def label(editor, domain, repeat, smoke, parent=None):
@@ -116,7 +116,7 @@ def build(editor, domain, repeat, job, smoke=None, max_turns=MAX_TURNS, hours=HO
                   "--pool", str(REPO / pool / f"{POOLS[domain]}.json"), "--job", str(job),
                   "--remote-session", f"{gl_root}/editing/{name}", "--root", gl_root, "--hours", f"{hours:g}"]
     if parent:
-        controller += ["--code", "~/wsp-greatlakes-r2", "--base", f"{gl_root}/editing/{parent}/checkpoint",
+        controller += ["--code", "~/wsp-cluster-r2", "--base", f"{gl_root}/editing/{parent}/checkpoint",
                        "--base-sha256", base_sha256(parent),
                        "--remote-pool", f"{gl_root}/practice-pool-r2/{POOLS[domain]}.json",
                        "--cache-dir", f"{gl_root}/pool-r2/{parent}/{POOLS[domain]}"]
@@ -137,14 +137,14 @@ def build(editor, domain, repeat, job, smoke=None, max_turns=MAX_TURNS, hours=HO
 
 
 def prepare_remote(name, parent, domain, blind, gl_root=GL_ROOT):
-    """Checks on Great Lakes before a continued session, then the earlier report into the new work folder."""
+    """Checks on the cluster before a continued session, then the earlier report into the new work folder."""
     remote, cache = f"{gl_root}/editing/{name}", f"{gl_root}/pool-r2/{parent}/{POOLS[domain]}"
 
     def run(command, **kwargs):
         return subprocess.run([*SSH, command], capture_output=True, text=True, timeout=120, **kwargs)
 
     if run(f"test ! -e {remote}").returncode != 0:
-        sys.exit(f"{remote} already exists on Great Lakes (or it cannot be reached); move it aside first")
+        sys.exit(f"{remote} already exists on the cluster (or it cannot be reached); move it aside first")
     manifest = json.loads(run(f"cat {cache}/manifest.json", check=True).stdout)
     pool = json.loads((REPO / "runs/practice-pool-r2" / f"{POOLS[domain]}.json").read_text())
     stored = int(run(f"ls {cache}/outputs | wc -l", check=True).stdout)

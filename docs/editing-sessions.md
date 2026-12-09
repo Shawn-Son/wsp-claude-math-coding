@@ -26,7 +26,7 @@ the editor's own `finalize`. They are stored like the round-1 sessions, under th
 
 Each item is in two places.
 
-| What | Mac (`runs/` is not in git and not distributed) | Great Lakes |
+| What | Mac (`runs/` is not in git and not distributed) | Cluster |
 |---|---|---|
 | Edited checkpoints (1.7 GB each) | `runs/checkpoints/<session>/` | `ROOT/editing/<session>/checkpoint` (scratch, not permanent) |
 | Session records: `transcript.jsonl`, `cells.jsonl`, `tool_calls.jsonl`, `passes.json`, `passes/`, `edits.json`, `edit_snapshots.jsonl`, `checkpoint.json`, `launch.json`, `worker.log` | `runs/editing/<session>/` | `~/wsp-results/editing-2026-12-03/records/<session>/` |
@@ -40,7 +40,7 @@ Each item is in two places.
 - Read a session from the start: `python3 scripts/watch_editor.py runs/editing/<session>/transcript.jsonl`
 - Editor's final report: the last `result` event in `transcript.jsonl`; its working notes: `gl-work/notes.md`
 - Flag cells for human review: `.venv/bin/python scripts/audit_cells.py runs/editing/<session>`
-- Evaluate a checkpoint on Great Lakes, same settings as the baseline (A40, batch 16, n=3): `greatlakes.sh ROOT formal {math500|humaneval} RUN_DIR CHECKPOINT`
+- Evaluate a checkpoint on the cluster, same settings as the baseline (A40, batch 16, n=3): `cluster.sh ROOT formal {math500|humaneval} RUN_DIR CHECKPOINT`
 - A checkpoint can be rebuilt from the base model plus the tensors in `gl-work/edits/`.
 
 ## Deviations to state in the report
