@@ -295,7 +295,7 @@ can teach more than how to stop.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt -r requirements-analysis.txt
-.venv/bin/python -m pytest tests/          # 79 tests run from a clone; 11 more need the undistributed data
+.venv/bin/python -m pytest tests/          # 88 tests run from a clone; 11 more need the undistributed data
 .venv/bin/python -m analysis.readme_figs   # redraws the figures in this README from results/tables/
 ```
 

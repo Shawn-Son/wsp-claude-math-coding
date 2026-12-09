@@ -68,7 +68,7 @@ class ReadmeTests(unittest.TestCase):
             self.assertTrue((ROOT / p).exists(), p)
 
     def test_test_count_matches_a_clone(self):
-        self.assertIn("79 tests run from a clone; 11 more need the undistributed data", README)
+        self.assertIn("88 tests run from a clone; 11 more need the undistributed data", README)
 
     def test_claims_stay_within_the_report(self):
         self.assertIn("up to sevenfold", README)
