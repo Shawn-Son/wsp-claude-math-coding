@@ -193,9 +193,9 @@ def test_readme_table_of_the_cut_answers():
     s = csv("length_split")
     s = s[(s.unit == "words") & (s.rule == "last") & s.stopped.str.startswith("edited")].set_index(["run", "model"])
     for label, table, column in (("Score as measured (%)", scores, "score"),
-                                 ("Score with stated answers credited (%)", scores, "score_credited"),
-                                 ("Gain (points)", s, "gain"), ("*Finishing*", s, "finishing"),
-                                 ("*Longer*", s, "longer"), ("*Sooner*", s, "sooner")):
+                                 ("Credited score (%)", scores, "score_credited"),
+                                 ("Gain (points)", s, "gain"), ("– finishing", s, "finishing"),
+                                 ("– longer", s, "longer"), ("– sooner", s, "sooner")):
         line = next(x for x in (config.ROOT / "README.md").read_text().splitlines() if x.startswith(f"| {label}"))
         first = both_runs(table, "baseline", column) if table is scores else ""
         assert [c.strip() for c in line.split("|")[2:-1]] == [first] + [both_runs(table, m, column) for m in FIRST]

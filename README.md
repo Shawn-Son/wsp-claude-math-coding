@@ -151,15 +151,18 @@ outputs of the unedited model only and then applied to all models and to run 2 w
   0.3% and 0.4%. Counting only boxes finds 1.9%, because this model rarely writes a box while it thinks.
 - **Crediting these answers shrinks the gains, but they do not disappear.** The *credited* score below counts a
   cut answer as right if its last stated answer is right, for every model alike.
+- **Each gain then splits into three parts.** *Finishing*: right answers that were stated before and are now
+  delivered. *Longer*: right answers found after the point where the unedited model's text ended or began to
+  loop. *Sooner*: the lead before that point.
 
 | MATH-500, run 1 / run 2 | Unedited | Sonnet 5.5 | Opus 5.5 | Fable 5.2 |
 |---|---|---|---|---|
 | Score as measured (%) | 7.6 / 6.7 | 33.9 / 33.1 | 34.3 / 35.4 | 54.1 / 52.9 |
-| Score with stated answers credited (%) | 24.9 / 26.2 | 42.6 / 42.1 | 47.4 / 47.5 | 55.6 / 54.3 |
+| Credited score (%) | 24.9 / 26.2 | 42.6 / 42.1 | 47.4 / 47.5 | 55.6 / 54.3 |
 | Gain (points) | | 26.3 / 26.4 | 26.7 / 28.7 | 46.5 / 46.1 |
-| *Finishing*: stated answers that are now delivered | | 8.6 / 10.5 | 4.3 / 7.3 | 15.8 / 18.0 |
-| *Longer*: found after the point where the unedited text ended or began to loop | | 9.9 / 9.1 | 21.4 / 20.4 | 15.3 / 14.5 |
-| *Sooner*: ahead before that point | | 7.8 / 6.8 | 1.1 / 0.9 | 15.4 / 13.6 |
+| – finishing | | 8.6 / 10.5 | 4.3 / 7.3 | 15.8 / 18.0 |
+| – longer | | 9.9 / 9.1 | 21.4 / 20.4 | 15.3 / 14.5 |
+| – sooner | | 7.8 / 6.8 | 1.1 / 0.9 | 15.4 / 13.6 |
 
 - **The edits got there in different ways.** Opus's model mostly goes on reasoning where the unedited model
   would have started to loop. Sonnet's and Fable's models also state right answers in fewer words. Finishing and
