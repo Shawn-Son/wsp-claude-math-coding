@@ -154,3 +154,31 @@ Analysis
   round-1 values, the increment and the cumulative change of the weights (overlap with the tensors and
   output directions of the round-1 edit), time, cost, passes and code runs.
 - Round-2 sessions do not enter any round-1 table or test; they get their own tables.
+
+## Addition of 2026-12-22: what the cut math answers contained
+
+Written down on 2026-12-23, after the analysis had been done and long after all results had been seen. Nothing
+above is changed; everything in this section is exploratory. Code: `analysis/gains/`; tables: `results/gains/`.
+
+Why: every answer that the baseline finished was correct, so the planned split into finishing and accuracy
+among finished answers could not have shown better reasoning. The information is in the answers that were cut.
+
+- Loop: a block of text repeated word for word, at least three times, up to the end of a cut answer. The start is
+  the earliest one over all block lengths. `results/data/samples.csv` has starts from a simpler detector; about 1
+  in 70 of its starts is too late (`analysis/gains/loops.py`).
+- Stated answer: the content of a `\boxed{}`, or what follows "answer" and "is", ":", "=", "would be", "should be"
+  or "must be" on the same line, in the text before the loop. The last one is graded with the study's grader, and
+  as a control against the reference answer of another problem. The rule was written after reading run-1 outputs
+  of the unedited model only, then applied unchanged to run 2 and to every edited model. Before that, a looser
+  search on both runs had asked whether the reference answer occurs anywhere in the text.
+- Credited score: an answer cut while thinking counts as right if its last stated answer is right; every other
+  answer counts as measured. The same for every model.
+- Split of a gain: finishing (stated answers that are now delivered) + longer (found beyond the length at which the
+  unedited model's text ended or began to loop) + sooner (ahead within that length). Finishing + longer is what
+  removing the loop could explain.
+- Checks: other versions of the rule, lengths in characters, any right statement instead of the last one, both
+  models stopped at the shorter length, the unedited model against itself, and the same split when every right
+  result that is written down counts, called the answer or not.
+- Also: "Wait" per 1,000 words and thinking length without the loops, the size of the edits by norm, the
+  teacher-forcing check at single positions, and the coding gains without twelve HumanEval problems that one
+  session wrote out from memory.

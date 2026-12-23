@@ -148,8 +148,10 @@ See [`analysis/README.md`](../analysis/README.md). In short:
 .venv/bin/python -m analysis.run_all              # all deterministic steps
 .venv/bin/python -m analysis.run_all --heavy      # + checkpoint hashing and teacher forcing (C3)
 .venv/bin/python -m analysis.rounds               # round 2: T20-T27, F11
+.venv/bin/python -m analysis.gains                # the cut answers and the split of the gains (results/gains/)
+.venv/bin/python -m analysis.gains --tables       # the same tables from the stored per-answer files; works from a clone
 .venv/bin/python -m pytest tests/
 ```
 
-The pipeline reads the evaluation folders and session records under `runs/`, which are not distributed with
-this repository.
+Except for `analysis.gains --tables` and `analysis.readme_figs`, the pipeline reads the evaluation folders and session
+records under `runs/`, which are not distributed with this repository.

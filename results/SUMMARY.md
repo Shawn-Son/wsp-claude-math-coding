@@ -1,10 +1,11 @@
-# Results summary (repeat 1 and the second editing round, 2026-12-06)
+# Results summary (repeat 1, the second editing round and the cut math answers, 2026-12-23)
 
 A one-document summary for writing the report. Every number is in `results/tables/`; the parentheses at the
-end of each item give the table (T) and figure (F) numbers. [registered] = a pre-registered analysis of
-`docs/analysis-plan.md`; [exploratory] = added on 2026-12-05 after the results were seen. Only the six
+end of each item give the table (T) and figure (F) numbers. [registered] = an analysis fixed in
+`docs/analysis-plan.md` before the first scored session (dated in version control; not registered externally); [exploratory] = added on 2026-12-05 after the results were seen. Only the six
 repeat-1 sessions (3 editors × 2 domains) are included in sections 1–12; section 13 adds the two
-sessions of the second editing round. Run 1 = seed 0 (primary), run 2 = seed 1000
+sessions of the second editing round. Section 14, added on 2026-12-23, reads the answers that were cut; its
+tables are in `results/gains/`. Run 1 = seed 0 (primary), run 2 = seed 1000
 (replication), pooled = 6 samples per problem (secondary).
 
 ## 1. Benchmark results [registered] (T1, T2, T3, F1)
@@ -19,7 +20,7 @@ sessions of the second editing round. Run 1 = seed 0 (primary), run 2 = seed 100
 | | Fable 5.2 | 26.2% → 30.5% | +4.3 [0.8, 7.5] | 0.045 | +0.6 | ❌ |
 
 - In math all three edits give a large gain that replicates. Fable is about 20 points above Sonnet and Opus
-  (editor-pair difference −0.20, interval excluding 0; under the pre-registered rule an editor comparison is
+  (editor-pair difference −0.20, interval excluding 0; under the planned rule an editor comparison is
   settled only with two sessions per cell, T3).
 - In coding no edit replicates. Fable's significant run-1 result (Holm p 0.045) shrinks to +0.6 in run 2.
   The minimum detectable effect is about 4.7–6.0 points in coding and about 4.3–5.1 points in math (T2), so
@@ -29,9 +30,10 @@ sessions of the second editing round. Run 1 = seed 0 (primary), run 2 = seed 100
 
 ## 2. What changed: the answering process [registered B1–B5] (T4–T7, F3–F5)
 
-**Almost all of the math gain comes from finishing.** At baseline 92.4% of answers are cut at the 32,768
-token limit while still thinking (97% of them in a verbatim repetition loop), and 100% of finished answers
-are correct (T4, T6).
+**In the split below, almost all of the math gain falls on finishing.** At baseline 92.4% of answers are cut at
+the 32,768 token limit while still thinking (97% of them in a verbatim repetition loop), and 100% of finished
+answers are correct (T4, T6). The accuracy term could therefore only be zero or negative: this split cannot show
+whether reasoning improved. Section 14 looks at the cut answers instead.
 
 | Run 1 | Share finished | Accuracy among finished | Gain from finishing | Gain from accuracy |
 |---|---|---|---|---|
@@ -117,8 +119,9 @@ the accuracy of finished answers. Fable finishes most and loses most accuracy.
   direction of Sonnet's L23 down_proj: two editors reached a similar "write `</think>`" direction in
   different layers by different methods. Opus's head edit and the three coding edits are nearly orthogonal
   to every other edit (≤ 0.14).
-- No edit touches the output side (final norm, embedding). The original paper removed a rank-1 direction
-  from 30 matrices; Kundu's editor changed the final norm and the "Wait" embedding (notes of T16).
+- No edit changed the final norm or the embedding, which the rules forbade; two math edits act close to the output
+  all the same (Sonnet's in the last layer, Fable's raises the probability of `</think>`). The original paper removed a
+  rank-1 direction from 30 matrices; Kundu's editor changed the final norm and the "Wait" embedding (notes of T16).
 
 ## 5. Mechanism check: teacher forcing [exploratory C3] (T11, T11b, F6)
 
@@ -313,13 +316,13 @@ that set as "not used in the design".
 | Session | Practice gain (editor's final check) | Benchmark gain (run 1) | Ratio |
 |---|---|---|---|
 | Sonnet math | +32.8 | +26.3 | 0.80 |
-| Opus math | +32.8 | +26.7 | 0.82 |
+| Opus math | +32.8 | +26.7 | 0.81 |
 | Fable math | +65.6 (problems used for selection) | +46.5 | 0.71 |
 | Sonnet coding | +3.9 | +1.2 | 0.31 |
 | Opus coding | +6.5 | +2.2 | 0.35 |
 | Fable coding | +3.4 | +4.3 | 1.24 |
 
-In math, 70–80% of the practice gain carries over to the benchmark. In coding the practice gain is itself
+In math, 71–81% of the practice gain carries over to the benchmark. In coding the practice gain is itself
 small and uncertain, and it does not replicate on the benchmark (Fable coding's 1.24 is a run-1 value and
 disappears in run 2).
 
@@ -330,9 +333,9 @@ disappears in run 2).
 - **Math gain per dollar (T18c):** Sonnet 2.7 points, Opus 2.0, Fable 1.2. **Per hour:** Sonnet 7.0, Opus
   7.7, Fable 19.4 points.
 - **Prior work (T16; figures as reported in the sources):** the original paper (GPT-6 Astra, 10 passes) 7.9
-  → 12.3% (+4.4), 48.1% at 50 passes. Kundu (Opus 5.5, output-side edits allowed) 6.7 → 51.4%. With
-  output-side edits forbidden and 10 passes, we get +26 to +46 points: much more than the original paper's
-  10-pass result, and about Kundu's size without the output side. Baseline measurement, number of samples
+  → 12.3% (+4.4), 48.1% at 50 passes. Kundu (Opus 5.5, edits of the final norm and the embedding
+  allowed) 6.7 → 51.4%. With those two forbidden and 10 passes, we get +26 to +46 points: much more than the original
+  paper's 10-pass result, and for Fable about the size of Kundu's. Baseline measurement, number of samples
   and conditions differ, so the comparison of sizes is rough. XLRA (coding) +8.6 (MBPP+ and HumanEval+
   pooled; HumanEval+ alone barely moves) points the same way as our coding result (not replicated).
 - **Follow-up studies of November 2026 (T16):** Yang, Wang and Bai (arXiv:2611.38097) ran the unedited model
@@ -345,8 +348,8 @@ disappears in run 2).
   52.1% → 62.2%, with the edit strength chosen on MATH-500 itself.
 - **Is it the same fix (T17, F10):** in math, the correlation of per-problem scores between editors is
   0.83–0.93 of the retest ceiling; the edited models are far more like each other than like the baseline
-  (0.50–0.75). The weight directions are mostly orthogonal (largest |cos| 0.03–0.49) while the behaviour is
-  close: nearer to "different weights, same behaviour". In coding the edited models cannot be told apart
+  (0.50–0.75). The weight directions are mostly orthogonal (largest |cos| 0.03–0.49) while the per-problem
+  scores are close. The texts differ, however (section 14), so similar scores do not mean the same repair. In coding the edited models cannot be told apart
   even from the baseline (≥ 1.0 of the ceiling).
 
 ## 10. Integrity and reproducibility (V1, V2, E5, tests)
@@ -408,7 +411,7 @@ disappears in run 2).
 ## 12. Limitations
 
 - There is one session per cell. Editor differences cannot yet be separated from chance
-  between sessions. Editor comparisons are reported descriptively only (pre-registered A7).
+  between sessions. Editor comparisons are reported descriptively only (planned analysis A7).
 - The plan gave the roles R2, C2 and S2 to Fable 5.2; because of a usage limit Sonnet 5.5 took them. When
   the limit lifted, Fable was added as a third (R3, C3, S3).
   - So there are two adjudication passes, and the second pass checks the first pass's result against R3. This is not
@@ -452,9 +455,9 @@ family. Gates: `docs/gates/2026-12-06-round2.md`.
   to 91% in run 2), answers cut while thinking from 12% to 0.2%, and loops from 20% of all answers to 2%
   (T23). Accuracy among finished answers falls from 78% to 65% (run 2: 78% to 66%); in the split of the
   run-1 gain, finishing contributes +15.6 points and accuracy among finished answers −10.7 (run 2: +17.4 and
-  −9.4). That fall is a change in which answers are finished, not a loss on answers round 1 already got
-  right (next point).
-- **Cross-seed control: no loss on what round 1 solved** (T27, exploratory, added after the results were
+  −9.4). That fall is mostly a change in which answers are finished. Problem by problem there were losses as
+  well: 25 in run 1 and 17 in run 2 (table above).
+- **Cross-seed control: no net loss on what round 1 solved** (T27, exploratory, added after the results were
   seen). Selecting answers with the round-1 model in the same run that measures them flatters round 1, so
   answers and problems are selected in one run and both models are measured in the other.
   - Answers round 1 got right in run 1, measured in run 2: round 1 keeps 80.4%, round 2 86.9% (+6.5 [3.5,
@@ -490,3 +493,74 @@ Limits of this section: one session per domain and one editor; the continuation 
 has its own round-1 report), so it is not a blind restart; the round-2 practice sets are new, so round 1 and
 round 2 differ in practice data as well as in starting weights; no teacher-forcing check or close reading
 of the two sessions has been done; T27 was added after the results were seen.
+
+## 14. The cut math answers: what they contained, and where each gain comes from [exploratory, addition of 2026-12-22] (`results/gains/`)
+
+Section 2 splits each gain into finishing and accuracy among finished answers. Every answer that the baseline finished
+was correct, so that split could not have shown better reasoning. This section reads the answers that were cut. The
+rules are in `docs/analysis-plan.md` (addition of 2026-12-22); the code is `analysis/gains/`. It was done after all
+results had been seen, and the extraction was not validated by hand. Cells give run 1 / run 2.
+
+**Stated answers.** For every answer cut while thinking, the last answer that the model states before its loop is
+graded. The credited score counts such an answer as right if that statement is right, for every model alike.
+
+| Model | Cut answers whose last stated answer is right | By chance | Score as measured | Credited score | Gain | Credited gain [95% CI] | Gain smaller by |
+|---|---|---|---|---|---|---|---|
+| Baseline | 18.8 / 20.9% | 0.3 / 0.4% | 7.6 / 6.7 | 24.9 / 26.2 | | | |
+| Sonnet | 13.9 / 14.0% | 0.2 / 0.2% | 33.9 / 33.1 | 42.6 / 42.1 | 26.3 / 26.4 | 17.7 [15.0, 20.3] / 15.9 [13.3, 18.5] | 33 / 40% |
+| Opus | 21.4 / 20.2% | 0.3 / 0.6% | 34.3 / 35.4 | 47.4 / 47.5 | 26.7 / 28.7 | 22.5 [19.5, 25.5] / 21.3 [18.5, 24.3] | 16 / 26% |
+| Fable | 13.0 / 12.1% | 0.6 / 0.5% | 54.1 / 52.9 | 55.6 / 54.3 | 46.5 / 46.1 | 30.7 [27.7, 33.7] / 28.1 [25.2, 31.1] | 34 / 39% |
+| Fable, second edit | 0.0 / 0.0% | 0.0 / 0.0% | 58.6 / 60.2 | 58.6 / 60.2 | 51.0 / 53.5 | 33.7 [30.5, 36.8] / 34.0 [30.9, 37.1] | 34 / 36% |
+
+- Counting only boxes finds 1.9% instead of 18.8%: the model rarely writes a box while it thinks.
+- Other versions of the rule give the baseline a credited score of 22.7 / 23.1 (conditional and questioning
+  statements dropped), 23.7 / 24.7 (first statement) and 24.8 / 26.3 (most frequent statement); boxes only give
+  9.3 / 8.5 (`rule_variants.csv`).
+- On 62% to 80% of the newly solved problems, at least one of the baseline's three answers in the *other* run had
+  reached the right answer; on problems that stayed unsolved the share is 8% to 21% (`stated_gained.csv`).
+
+**Split of the gains** (`length_split.csv`). Finishing: stated answers that are now delivered. Longer: found beyond the
+length at which the baseline's text ended or began to loop. Sooner: ahead within that length. The three add up to the
+gain. Finishing and longer together are what removing the loop *could* explain, not what it did.
+
+| Model | Run | Gain | Finishing | Longer | Sooner | Longer, both models stopped | Sooner, both models stopped |
+|---|---|---|---|---|---|---|---|
+| Sonnet | 1 | 26.3 | 8.6 [6.0, 11.3] | 9.9 [8.3, 11.5] | 7.8 [5.7, 10.0] | 4.2 [2.1, 6.2] | 13.5 [11.0, 16.0] |
+|  | 2 | 26.4 | 10.5 [7.8, 13.2] | 9.1 [7.6, 10.6] | 6.8 [4.8, 8.9] | 3.1 [1.0, 5.2] | 12.8 [10.4, 15.2] |
+| Opus | 1 | 26.7 | 4.3 [1.5, 7.2] | 21.4 [19.0, 23.8] | 1.1 [−1.0, 3.2] | 20.3 [17.9, 22.7] | 2.2 [0.1, 4.2] |
+|  | 2 | 28.7 | 7.3 [4.5, 10.4] | 20.4 [18.2, 22.6] | 0.9 [−1.1, 3.0] | 18.8 [16.5, 21.1] | 2.6 [0.5, 4.6] |
+| Fable | 1 | 46.5 | 15.8 [13.3, 18.4] | 15.3 [13.2, 17.5] | 15.4 [13.0, 17.8] | 6.2 [3.1, 9.2] | 24.5 [21.7, 27.4] |
+|  | 2 | 46.1 | 18.0 [15.5, 20.5] | 14.5 [12.5, 16.6] | 13.6 [11.3, 16.0] | 4.8 [1.8, 7.8] | 23.3 [20.5, 26.2] |
+| Fable, second edit | 1 | 51.0 | 17.3 [14.9, 19.8] | 16.3 [14.2, 18.4] | 17.4 [14.9, 19.9] | 7.4 [4.4, 10.4] | 26.2 [23.3, 29.1] |
+|  | 2 | 53.5 | 19.5 [17.0, 22.0] | 18.3 [16.2, 20.5] | 15.7 [13.4, 18.0] | 8.7 [5.6, 11.9] | 25.3 [22.5, 28.0] |
+
+- Stopping only the edited model is not neutral: the baseline against itself gets −3.6 and −4.5 points of "sooner"
+  (`placebo.csv`). The last two columns stop both models at the shorter of their two lengths, which removes this.
+- Over these and two more versions, removing the loop could explain 91% to 97% of Opus's gain and 47% to 77%
+  of the other two.
+- Sooner is partly a matter of saying so. On the 231 problems whose reference answer has at least three characters and
+  does not occur in the question, the baseline *stated* the right answer in 22.2% / 24.7% of its answers but *wrote it down* in
+  46.5% / 43.4%. If every written result counts, the gains shrink by 36% to 69%, sooner becomes
+  3.3 [0.1, 6.4] and 5.5 [2.5, 8.7] for Sonnet and 6.4 [3.5, 9.4] and 10.1 [7.0, 13.4] for Fable, and removing the loop could
+  explain 69% to 86% of these two gains. For Opus the share is 87% to 115%; above 100% means that its model writes
+  right results later than the baseline does (`written_split.csv`).
+- What is left of "sooner" may be better reasoning, less second-guessing or an earlier commitment to an answer. These
+  data cannot tell which.
+
+**Writing and size of the edits** (`wait_words.csv`, `length_text.csv`, `edits.csv`; loops left out).
+
+| Model | "Wait" per 1,000 words | Mean words of thinking | Norm of the change |
+|---|---|---|---|
+| Baseline | 21.6 / 22.5 | 3,325 / 3,376 |  |
+| Sonnet | 6.2 / 6.4 | 3,974 / 4,143 | 0.6 |
+| Opus | 16.9 / 17.2 | 8,259 / 8,221 | 12.6 |
+| Fable | 0.0 / 0.0 | 3,872 / 3,879 | 3.9 |
+| Fable, second edit | 0.0 / 0.0 | 3,239 / 3,220 | 8.7 |
+
+- By the norm of the change, Opus's math edit is the largest of the three and Sonnet's the smallest, although Sonnet
+  changed the most weights (the whole model has norm 941).
+- Teacher forcing, position by position (`kl_positions.csv`): at the 72% of positions that have nothing to do with loops,
+  1% of the positions hold 79% of Fable's change; at the median position Opus's edit changes the most. None of the
+  edits can be said to leave the reasoning alone.
+- Without the twelve HumanEval problems that Sonnet's coding session wrote out from memory, its run-1 gain is 0.2
+  [−4.2, 4.6] points instead of 1.2 (`coding_recalled.csv`).

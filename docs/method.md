@@ -16,7 +16,7 @@ in [`editing-sessions.md`](editing-sessions.md).
 
   | Tool | What it does | Cost |
   |---|---|---|
-  | `run_python` | Runs code in a persistent Python kernel on CPU, in a container that sees only the model files, the practice data and the session's work folder (no GPU, no network). The kernel reads tensors, analyses them and saves replacements | free, at most 300 runs of 900 seconds |
+  | `run_python` | Runs code in a persistent Python kernel on CPU, in a container that sees the model files, the practice data and the session's work folder, and, which was not intended, the harness code (no evaluation problems, no GPU, no network; see the deviations in [`editing-sessions.md`](editing-sessions.md)). The kernel reads tensors, analyses them and saves replacements | free, at most 300 runs of 900 seconds |
   | `forward_pass` | The only way to run the model. Either generation (original, edited or both; up to 256 answers per model, up to 32,768 tokens, optional activations) or teacher forcing (up to 1,024 texts and 524,288 tokens; token log-probabilities, top-k, hidden states, MLP activations) | one request = one pass, 10 in total; refused or failed requests are free |
   | `status` | Passes and code runs used, time left, tensors currently edited | free |
   | `finalize` | Submits the current edit and ends the session | free |
