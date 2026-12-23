@@ -1,6 +1,7 @@
 # Results
 
-Everything here is produced by `python -m analysis.run_all` (see [`analysis/README.md`](../analysis/README.md)).
+Everything here is produced by `python -m analysis.run_all`, and `gains/` by `python -m analysis.gains` (see
+[`analysis/README.md`](../analysis/README.md)).
 Read [`SUMMARY.md`](SUMMARY.md) first: it collects the key numbers and says which table or figure each one
 comes from.
 
@@ -10,6 +11,7 @@ comes from.
 | [`tables/`](tables/) | Every table as `.csv` and `.md`. Each `.md` starts with a one-paragraph note on how the table was made |
 | [`figures/`](figures/) | Every figure as `.pdf` and `.png` |
 | [`data/`](data/) | Tidy tables behind the results, with no answer text: `samples.csv` (one row per sampled answer: status, state, tokens, loop and marker measures), `problem_classes.csv`, `closing.csv`, `passes.csv`, `edit_snapshots.csv`, `cells_classified.csv`, `mechanism_per_text.csv`, `samples_rounds.csv` (the same columns for baseline, round 1 and round 2 of the continued sessions) |
+| [`gains/`](gains/) | What the cut math answers contained and where each gain comes from (exploratory, 2026-12-22; `python -m analysis.gains`), with its own [index](gains/README.md) |
 | [`reimpl/`](reimpl/) | The independent re-implementation of T1, T4, T5, T12 and C3 and its outputs (checked in V1 and V2) |
 
 ## Index of tables and figures

@@ -3,7 +3,7 @@
 | Document | Content |
 |---|---|
 | [`method.md`](method.md) | The method as run: editor tools and limits, practice data, evaluation, differences from the original study, prior work |
-| [`analysis-plan.md`](analysis-plan.md) | The pre-registered analysis, committed before the first scored session, with dated additions of 12/3 (second evaluation run), 12/5 (exploratory analyses) and 12/6 (second editing round) |
+| [`analysis-plan.md`](analysis-plan.md) | The planned analysis, committed before the first scored session (not registered externally), with dated additions of 12/3 (second evaluation run), 12/5 (exploratory analyses), 12/6 (second editing round) and 12/22 (the cut answers, exploratory) |
 | [`editing-sessions.md`](editing-sessions.md) | Index of the six repeat-1 sessions and the two second-round sessions, the deviations to state in the report, and the audit verdict fixed before the evaluations |
 | [`gates/2026-12-01-pre-editing.md`](gates/2026-12-01-pre-editing.md), [`gates/2026-12-02-pre-session.md`](gates/2026-12-02-pre-session.md) | Results of the checks passed before any scored session, and the freeze of harness and brief |
 | [`gates/2026-12-06-round2.md`](gates/2026-12-06-round2.md) | Checks passed before the second editing round |
@@ -22,3 +22,4 @@
 | 12/5–12/6 | Analysis |
 | 12/6 | Second editing round: Fable 5.2 continues its two round-1 checkpoints (gates R1–R9), four evaluations, tables T20–T26 |
 | 12/7 | Cross-seed control of the second round (T27), prior work updated (T16), documents finalised |
+| 12/22–12/23 | Exploratory reading of the cut math answers: credited scores and the split of each gain (`analysis/gains/`, `results/gains/`) |

@@ -12,7 +12,11 @@ _BLOCK = re.compile(r"```(?:python|py)?[ \t]*\n(.*?)```", re.I | re.S)
 
 
 def loop(text, min_period=4, max_period=2000, min_repeats=3):
-    """Verbatim repetition at the end of text: smallest period p whose copies fill the tail."""
+    """Verbatim repetition at the end of text: smallest period p whose copies fill the tail.
+
+    If the text ends inside a run of spaces or dots that belongs to a longer repeated block, the onset is too late;
+    analysis/gains/loops.py finds the earliest one (see "Known issue" in analysis/README.md).
+    """
     none = {"is_loop": False, "period_chars": 0, "onset_char": -1, "repeats": 0.0}
     n = len(text)
     for p in range(min_period, min(max_period, n // min_repeats) + 1):

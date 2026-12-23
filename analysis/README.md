@@ -4,7 +4,7 @@ Everything here is computed from the session records (`runs/editing/`), the eval
 `runs/baseline-a40/`; neither is distributed with the repository) and the original weights (`Qwen/Qwen3.5-0.8B` at revision `2fc06364`). No GPU is needed; the
 C3 teacher forcing runs on a Mac (MPS, bf16) in about two hours.
 
-Method: `docs/method.md`. Pre-registered analyses:
+Method: `docs/method.md`. Planned analyses:
 `docs/analysis-plan.md` (the 2026-12-05 addendum lists the exploratory ones). `results/SUMMARY.md` collects
 the key numbers.
 
@@ -16,6 +16,8 @@ the key numbers.
 .venv/bin/python -m analysis.readme_figs          # the repository README's figures, from results/tables/ only
 .venv/bin/python -m analysis.run_all --heavy      # + checkpoint hashing/reconstruction and C3 teacher forcing
 .venv/bin/python -m analysis.run_all --only outcomes process
+.venv/bin/python -m analysis.gains                # the cut answers and the split of the gains (about 3 minutes)
+.venv/bin/python -m analysis.gains --tables       # the same tables from the stored per-answer files; works from a clone
 .venv/bin/python -m pytest tests/                 # unit tests; WSP_SLOW_TESTS=1 adds the full rerun test
 ```
 
@@ -57,6 +59,13 @@ The original weights are read from `models/Qwen3.5-0.8B/` (or `WSP_BASE_MODEL`, 
 | `convergence` | H | T17, F10 |
 | `verify` | 8 | V1 (independent re-implementation of T1, T4, T5, T12) |
 | `rounds` | second editing round (addition of 2026-12-06) | T20–T27, F11, `results/data/samples_rounds.csv`; sessions with `"round": 2` in `sessions.json` |
+| `gains` (package) | what the cut math answers contained, and the split of each gain (addition of 2026-12-22, exploratory) | [`results/gains/`](../results/gains/README.md); not part of `run_all` |
+
+**Known issue.** `text.loop` takes the shortest block that fits the end of an answer and looks no further than 2,000
+characters. If an answer is cut inside a run of spaces or dots that belongs to a longer repeated block, the loop start
+in `results/data/samples.csv` is too late (90 of 6,433 loops by more than 5 characters), and 207 loops are missed, most
+of them in the final answers of Fable's models. The tables T6, T9, T10, T11 and T23 were made with these starts and are
+left as they were; `analysis/gains/loops.py` has the corrected ones, and everything in `results/gains/` uses them.
 
 ## Who did what
 
