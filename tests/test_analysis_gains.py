@@ -191,7 +191,18 @@ def both_runs(table, model, column, form="{:.1f}"):
 def test_readme_table_of_the_cut_answers():
     scores = csv("stated_scores").set_index(["run", "model"])
     s = csv("length_split")
-    s = s[(s.unit == "words") & (s.rule == "last") & s.stopped.str.startswith("edited")].set_index(["run", "model"])
+    s = s[(s.unit == "words") & (s.rule == "last")]
+    share = {}
+    for way in ("edited", "both"):
+        x = s[s.stopped.str.startswith(way) & s.model.isin([FIRST[0], FIRST[2]])]
+        v = 100 * x.sooner / x.gain
+        share[way] = f"{v.min():.0f}% to {v.max():.0f}%"
+    assert f"sooner makes up {share['both']} of their gains" in README
+    assert f"sooner makes up {share['edited']} of Sonnet's and Fable's gains" in README
+    placebo = csv("placebo")
+    placebo = placebo[(placebo.unedited == placebo.in_place_of_edited) & placebo.stopped.str.startswith("edited")].sooner
+    assert "gets {:.1f} and {:.1f} points of sooner instead of 0".format(*placebo).replace("-", "−") in README
+    s = s[s.stopped.str.startswith("both")].set_index(["run", "model"])
     for label, table, column in (("Score as measured (%)", scores, "score"),
                                  ("Credited score (%)", scores, "score_credited"),
                                  ("Gain (points)", s, "gain"), ("– finishing", s, "finishing"),

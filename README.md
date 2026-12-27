@@ -8,12 +8,12 @@ that the unedited model never finished had already stated the right result, and 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/figures/readme/hero-dark.svg">
-  <img alt="Stacked bars of MATH-500 answer outcomes. The baseline is cut while thinking on 92% of answers and scores 7.6%. Sonnet 5.5 and Opus 5.5 edits score 33.9% and 34.3%, inside the 33.4–39.6% range of decoding-only stopping methods. Fable 5.2 scores 54.1%, above thinking-off at 48.6%, and 58.6% after a second round." src="results/figures/readme/hero-light.svg" width="100%">
+  <img alt="Stacked bars of MATH-500 answer outcomes. The baseline is cut while thinking on 92% of answers and scores 7.6%. Sonnet 5.5 and Opus 5.5 edits score 33.9% and 34.3%, inside the 33.4–39.6% range of methods that stop the unedited model early. Fable 5.2 scores 54.1%, above thinking-off at 48.6% but not above the 55.4% of the unedited model when it is made to answer at the token limit, and 58.6% after a second round." src="results/figures/readme/hero-light.svg" width="100%">
 </picture>
 
-<sub>Every MATH-500 answer (500 problems × 3 samples, seed 0), split by how it ended. The shaded band between the two thin lines
-is what changing only the decoding achieves on the same model and settings (Yang et al.); the dashed line
-is turning thinking off.</sub>
+<sub>Every MATH-500 answer (500 problems × 3 samples, seed 0), split by how it ended. The lines are published scores of the
+unedited model when only the decoding changes: stopping its reasoning early (shaded band) and turning thinking off
+(Yang et al.), and making it answer at the token limit (Hong & Jang).</sub>
 
 ### TL;DR
 
@@ -27,8 +27,10 @@ is turning thinking off.</sub>
   stated the right answer in 18.8% (run 1) and 20.9% (run 2) of its cut answers. Crediting stated answers
   for every model alike lifts the unedited model from 7.6% to 24.9% and removes 16% to 40% of the gains.
 - **Similar scores, different edits.** The three math edits touched different layers through different
-  mechanisms. Nearly all of Opus's gain is answers now delivered or found by reasoning for longer; part of
-  Sonnet's and Fable's gain is right answers stated in fewer words.
+  mechanisms. Nearly all of Opus's gain is answers now delivered or found by reasoning for longer; about half
+  of Sonnet's and Fable's gain comes from stating right answers sooner.
+- **Changing only the decoding can score as high.** Others report 55.4% for the unedited model when it is made
+  to answer at the token limit, so the scores alone give no reason to prefer these edits.
 - **No coding gain replicated.** On HumanEval+ the baseline already finishes 93% of its answers. The one
   significant gain of run 1 (Fable, +4.3 points) shrank to +0.6 in run 2, and gains below about 5 points
   are hard to detect with this design.
@@ -129,11 +131,15 @@ $\Delta f\,(a_0+a_1)/2$, an accuracy term $\Delta a\,(f_0+f_1)/2$ and $\Delta c$
 - **The split cannot rule out better reasoning**: every finished baseline answer was correct, so the
   accuracy term could only be zero or negative, and those answers were concentrated on easy problems. The
   next section therefore reads the answers that were cut.
-- **How far stopping alone goes.** Changing only the decoding on the same model and settings gives 33.6%
-  (stop on a detected loop), 33.4% (budget forcing) and 39.6% (a bias on the end-of-thinking token).
-  Sonnet and Opus (about 34%) are numerically close to these figures, which are external and were not
-  re-run here. Fable (54.1%) exceeds them and even exceeds thinking turned off (48.6%, under other
-  sampling settings), which suggests that reasoning, once it ends, adds to the score.
+- **How far changing only the decoding goes.** Without any edit, the same model reaches 33.6% (stop on a
+  detected loop), 33.4% (budget forcing) and 39.6% (a bias on the end-of-thinking token), and 48.6% with
+  thinking turned off under other sampling settings ([Yang et al.](https://arxiv.org/abs/2611.38097)). It
+  reaches 55.4% when it runs to the token limit and is then made to close its thinking and answer
+  ([Hong & Jang](https://arxiv.org/abs/2612.19633)). Sonnet and Opus (33.1% to 35.4%) are at the lower end of
+  these figures, and Fable's first edit (54.1% and 52.9%) does not exceed the highest one; only its second edit
+  does (58.6% and 60.2%). The scores therefore give no reason to prefer these edits to a change of decoding. The
+  figures are external and were not re-run here, and the edited models might also score higher if they were made
+  to answer.
 - **Finishing more has a price.** After Fable's edit, 22% of the finished answers are wrong, and 20% of all
   answers close their reasoning but are then cut while writing the final answer. Of the 1,323 answers in which
   Fable's model closed its reasoning in run 1, 550 did so right after a line that they already contained at
@@ -151,9 +157,10 @@ outputs of the unedited model only and then applied to all models and to run 2 w
   0.3% and 0.4%. Counting only boxes finds 1.9%, because this model rarely writes a box while it thinks.
 - **Crediting these answers shrinks the gains, but they do not disappear.** The *credited* score below counts a
   cut answer as right if its last stated answer is right, for every model alike.
-- **Each gain then splits into three parts.** *Finishing*: right answers that were stated before and are now
-  delivered. *Longer*: right answers found after the point where the unedited model's text ended or began to
-  loop. *Sooner*: the lead before that point.
+- **Each gain then splits into three parts.** For this we pair the answers of the two models to the same problem
+  and stop both at the length of the shorter one, loops left out. *Finishing*: right answers that were stated
+  before and are now delivered. *Longer*: what the edited model gains beyond that length, less what the unedited
+  model gains there. *Sooner*: the lead of the edited model at that length.
 
 | MATH-500, run 1 / run 2 | Unedited | Sonnet 5.5 | Opus 5.5 | Fable 5.2 |
 |---|---|---|---|---|
@@ -161,13 +168,17 @@ outputs of the unedited model only and then applied to all models and to run 2 w
 | Credited score (%) | 24.9 / 26.2 | 42.6 / 42.1 | 47.4 / 47.5 | 55.6 / 54.3 |
 | Gain (points) | | 26.3 / 26.4 | 26.7 / 28.7 | 46.5 / 46.1 |
 | – finishing | | 8.6 / 10.5 | 4.3 / 7.3 | 15.8 / 18.0 |
-| – longer | | 9.9 / 9.1 | 21.4 / 20.4 | 15.3 / 14.5 |
-| – sooner | | 7.8 / 6.8 | 1.1 / 0.9 | 15.4 / 13.6 |
+| – longer | | 4.2 / 3.1 | 20.3 / 18.8 | 6.2 / 4.8 |
+| – sooner | | 13.5 / 12.8 | 2.2 / 2.6 | 24.5 / 23.3 |
 
 - **The edits got there in different ways.** Opus's model mostly goes on reasoning where the unedited model
-  would have started to loop. Sonnet's and Fable's models also state right answers in fewer words. Finishing and
-  longer together are what removing the loop *could* explain: nearly all of Opus's gain, but only 47% to 86% of
-  the other two, depending on the measure.
+  would have started to loop. Sonnet's and Fable's models also state right answers in fewer words: sooner makes up
+  48% to 53% of their gains. Finishing and longer together are what removing the loop *could* explain: nearly all
+  of Opus's gain, but only 47% to 86% of the other two, depending on the measure.
+- **The split depends on how lengths are matched.** An earlier version of this table stopped only the edited model,
+  which puts it at a disadvantage: the unedited model against itself then gets −3.6 and −4.5 points of sooner
+  instead of 0. Measured that way, sooner makes up 26% to 33% of Sonnet's and Fable's gains.
+  [`length_split.csv`](results/gains/length_split.csv) has both versions.
 - **Sooner need not mean better.** Part of the lead is that the edited models settle sooner on results that the
   unedited model writes down as well. What is left may be better reasoning, less second-guessing or earlier
   commitment to an answer; we cannot tell which.
@@ -320,22 +331,25 @@ Source: [`T27_rounds_cross_seed.md`](results/tables/T27_rounds_cross_seed.md).
 
 | Study | What it did | MATH-500 |
 |---|---|---|
-| [Takehi et al.](https://rikiyat.github.io/blog/weight-space-programming/) (original) | GPT-6 Astra traced the loops to one direction written by the layer-15 and layer-19 MLPs and removed it from their output columns (0.016% of the weights). Gemma 3 270M, which rarely loops, did not improve | 7.9 → 12.3 (10 passes), 48.1 (50 passes) |
+| [Takehi et al.](https://rikiyat.github.io/blog/weight-space-programming/) (original) | Three separate runs. With 50 passes, GPT-6 Astra traced the loops to one direction written by the layer-15 and layer-19 MLPs and removed it from their output columns (0.016% of the weights); the runs with 10 and 25 passes made other edits. Gemma 3 270M, which rarely loops, did not improve | 7.9 → 12.3 (10 passes), 14.1 (25 passes), 48.1 (50 passes) |
 | [Kundu](https://arxiv.org/abs/2611.20953) | Claude Opus 5.5, every edit at the output: scaling the final norm raised the effective sampling temperature, and the logit of "Wait" was lowered | 6.7 → 51.4 (10 passes) |
 | [XLRA](https://github.com/XLRA/weight-space-coding) | Applied the method to coding: a pooled MBPP+ and HumanEval+ score rose from 19.0% to 27.6% in its first 10-pass edit, mostly from ending loops; HumanEval+ was reported not to move | — |
-| [Yang et al.](https://arxiv.org/abs/2611.38097) | Same model and sampling settings as here, decoding only: thinking off 48.6, loop stop 33.6, budget forcing 33.4. The original study's edit, evaluated under the same protocol, scored 51.7 | 7.6 → 33.4–48.6 |
+| [Yang et al.](https://arxiv.org/abs/2611.38097) | Same model, decoding only: loop stop 33.6, budget forcing 33.4 and end-of-thinking bias 39.6 with the sampling settings used here, thinking off 48.6 with others. The original study's edit scored 51.7 there | 7.6 → 33.4–48.6 |
+| [Hong & Jang](https://arxiv.org/abs/2612.19633) | Same model and sampling settings as here, decoding only: answers that reach the token limit are made to close their thinking and answer. The original study's edit scored 49.6 without this step | 8.6 → 55.4 |
 | [Syed](https://arxiv.org/abs/2611.33133) | Added a gradient-trained edit to the original edit (52.1% in that study's reproduction) | 52.1 → 62.2 |
 | [Ling et al.](https://arxiv.org/abs/2611.28833) | The 0.8B model edited itself over several rounds; typical runs made little further progress | 7.0 → as much as 32.2 |
 | **This study** | Three Claude editors, 10 passes, internal weights only, two evaluation seeds | 7.6 → 33.9 / 34.3 / 54.1; 58.6 after round 2 |
 
 Conditions differ (baseline measurement, pass budget, samples, allowed edits): compare gains, not levels.
-The full table is [`results/tables/T16_prior_work.md`](results/tables/T16_prior_work.md).
+The full table, made before Hong & Jang appeared, is [`results/tables/T16_prior_work.md`](results/tables/T16_prior_work.md).
 
 ## Limitations
 
 1. With one editing session per cell, differences between editors cannot be separated from chance between
    sessions; the two evaluations repeat the measurement, not the editing.
-2. The decoding baselines are external figures (four samples per problem), not re-measured here.
+2. The decoding baselines are external figures (four samples per problem), not re-measured here. One
+   of them (55.4%) is as high as the best of the three first edits, and we do not know how much the edited models
+   would gain from the same step.
 3. The coding experiment has little power to detect gains below about 5 points.
 4. The math edits of Sonnet and Fable sit close to the out-of-scope "early closing regardless of the
    problem"; we kept them and report finishing and accuracy separately.
