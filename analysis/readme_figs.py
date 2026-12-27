@@ -155,14 +155,20 @@ def _hero(th):
     ax.axhspan(33.4, 39.6, color=th["band"], linewidth=0, zorder=0.5)
     for edge in (33.4, 39.6):
         ax.axhline(edge, color=th["muted"], linewidth=0.8, zorder=3.5)
-    ax.axhline(48.6, color=th["muted"], linestyle=(0, (4, 3)), linewidth=1.2, zorder=3.5)
-    ax.text(len(d) - 0.35, 36.5, "decoding-only stopping\n33.4–39.6% (Yang et al.)",
+    for level in (48.6, 55.4):
+        ax.axhline(level, color=th["muted"], linestyle=(0, (4, 3)), linewidth=1.2, zorder=3.5)
+    ax.text(len(d) - 0.35, 80, "Unedited model,\nonly the decoding changed:", va="center", ha="left",
+            fontsize=9.5, color=th["text"])
+    ax.text(len(d) - 0.35, 54.0, "made to answer at the\nlimit 55.4% (Hong & Jang)", va="bottom", ha="left",
+            fontsize=9.5, color=th["muted"])
+    ax.text(len(d) - 0.35, 36.5, "stopped early\n33.4–39.6% (Yang et al.)",
             va="center", ha="left", fontsize=9.5, color=th["muted"])
-    ax.text(len(d) - 0.35, 48.6, "thinking off 48.6%", va="center", ha="left", fontsize=9.5,
+    ax.text(len(d) - 0.35, 48.6, "thinking off 48.6% (Yang et al.)", va="center", ha="left", fontsize=9.5,
             color=th["muted"])
+    between_lines = {"Fable 5.2": 52.9, "Fable 5.2 round 2": 54.3}       # tops of labels that a dashed line would cross
     for i, acc in enumerate(d.correct * 100):
         if acc >= 12:
-            ax.text(i, acc - 2.5, f"{acc:.1f}%", ha="center", va="top", fontsize=12,
+            ax.text(i, between_lines.get(d.model[i], acc - 2.5), f"{acc:.1f}%", ha="center", va="top", fontsize=12,
                     fontweight="bold", color=th["on_blue"], zorder=4)
         else:
             ax.text(i, acc + 1.5, f"{acc:.1f}%", ha="center", va="bottom", fontsize=12,
