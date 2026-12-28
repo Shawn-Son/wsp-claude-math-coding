@@ -47,8 +47,8 @@ in [`editing-sessions.md`](editing-sessions.md).
 - MATH-500 is graded with Math-Verify. HumanEval+ is graded with EvalPlus 0.3.1 in an isolated Docker
   container; generated code never runs on the GPU machine.
 - The analysis is fixed in [`analysis-plan.md`](analysis-plan.md): paired bootstrap over problems (10,000
-  resamples), Holm correction within a domain, McNemar's exact test as secondary. Analyses added after the
-  results were seen are labelled exploratory.
+  resamples), Holm correction over the three edits of a domain, separately in each run, McNemar's exact test
+  as secondary. Analyses added after the results were seen are labelled exploratory.
 
 ## Continued editing (round 2)
 
