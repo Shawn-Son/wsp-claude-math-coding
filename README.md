@@ -27,8 +27,9 @@ unedited model when only the decoding changes: stopping its reasoning early (sha
   stated the right answer in 18.8% (run 1) and 20.9% (run 2) of its cut answers. Crediting stated answers
   for every model alike lifts the unedited model from 7.6% to 24.9% and removes 16% to 40% of the gains.
 - **Similar scores, different edits.** The three math edits touched different layers through different
-  mechanisms. Nearly all of Opus's gain is answers now delivered or found by reasoning for longer; about half
-  of Sonnet's and Fable's gain comes from stating right answers sooner.
+  mechanisms. Nearly all of Opus's gain can be explained by answers now delivered or found by reasoning for
+  longer. For Sonnet and Fable this holds for only 47% to 86% of the gain, depending on the measure; the rest
+  comes from stating right answers sooner.
 - **Changing only the decoding can score as high.** Others report 55.4% for the unedited model when it is made
   to answer at the token limit, so the scores alone give no reason to prefer these edits.
 - **No coding gain replicated.** On HumanEval+ the baseline already finishes 93% of its answers. The one
@@ -88,7 +89,7 @@ seed 1000 (run 2, replication), measuring the baseline in each run: **20 evaluat
 | **Allowed edits** | Attention, MLP and layer-norm weights of decoder layers 0–23. The embedding (tied to the output layer), the final norm, rescaling a whole tensor and any training are forbidden (the first three are refused by the tools) |
 | **Practice data** | Math: first 1,024 problems of the GSM8K training split. Coding: MBPP training split, minus 2 problems nearly identical to HumanEval+ (372 left). The editors were given no evaluation problems; one coding session wrote out twelve from memory (limitation 5) |
 | **Evaluation** | MATH-500 (500 problems) graded with Math-Verify; HumanEval+ (164 problems) graded with EvalPlus in an isolated Docker container. One A40, vLLM 0.34.0, 3 samples per problem, temperature 0.6, top-p 0.95, top-k 20, presence penalty 1.5, up to 32,768 tokens |
-| **Statistics** | Problem-level paired bootstrap (10,000 resamples), Holm correction within each domain, exact McNemar test on majority-vote correctness. An effect *replicates* when both runs' differences have the same sign and both intervals exclude zero. The tests were fixed in [`docs/analysis-plan.md`](docs/analysis-plan.md) before the first scored editing session; the second run and the replication rule were added on 12/3, after the six sessions and before any edited checkpoint was evaluated; later analyses are marked exploratory |
+| **Statistics** | Problem-level paired bootstrap (10,000 resamples), Holm correction over the three edits of a domain, separately in each run, exact McNemar test on majority-vote correctness. An effect *replicates* when both runs' differences have the same sign and both intervals exclude zero. The tests were fixed in [`docs/analysis-plan.md`](docs/analysis-plan.md) before the first scored editing session; the second run and the replication rule were added on 12/3, after the six sessions and before any edited checkpoint was evaluated; later analyses are marked exploratory |
 
 **Score decomposition.** Call an answer *finished* if generation stopped before the token limit. The score
 splits as $S = f\,a + c$, where $f$ is the share of finished answers, $a$ their accuracy and $c$ the share
@@ -243,7 +244,7 @@ and lost 25 in run 1 (65 and 17 in run 2). In coding, round 2 brought no gain (r
 <summary><b>Full results table</b> (Table I of the report)</summary>
 
 Scores before and after editing (%). Run 1: seed 0; run 2: seed 1000. CIs from a problem-level paired
-bootstrap; Holm correction within each domain.
+bootstrap; Holm correction over the three edits of a domain, separately in each run.
 
 | Benchmark | Editor | Baseline → edited (run 1) | Difference [95% CI] | Holm p | Run-2 difference | Replicated |
 |---|---|---|---|---|---|---|
